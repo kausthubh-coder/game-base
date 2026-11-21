@@ -21,7 +21,7 @@ export interface Start {
 /** Something that must be true, and whether it is. */
 export type Fact = readonly [what: string, holds: boolean];
 
-export interface Scenario {
+export interface CampaignScenario {
   /** The file's name without `.sim.ts`. */
   name: string;
   /** One sentence: what is played and what must come of it. */
@@ -33,6 +33,20 @@ export interface Scenario {
   /** What must be true at the end. */
   expect(p: Play): Fact[];
 }
+
+/** A small rule experiment can run without booting the campaign or granting any quests. */
+export interface HeadlessScenario {
+  name: string;
+  about: string;
+  seed: number;
+  headless: true;
+  inputs: readonly {
+    name: string;
+    run(): { facts: Fact[]; steps: number; state: unknown };
+  }[];
+}
+
+export type Scenario = CampaignScenario | HeadlessScenario;
 
 export interface Outcome {
   name: string;
@@ -85,7 +99,33 @@ export function listenForErrors(): { readonly heard: string[]; stop(): void } {
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
+function runHeadless(scenario: HeadlessScenario): Outcome {
+  const ears = listenForErrors();
+  let inputs = 0, steps = 0, hash = 2166136261;
+  const done = (reason: string): Outcome => ({ name: scenario.name, passed: reason === '', reason, inputs, steps, hash: (hash >>> 0).toString(16).padStart(8, '0') });
+  try {
+    for (const input of scenario.inputs) {
+      try {
+        const result = input.run();
+        steps += result.steps;
+        const state = JSON.stringify(result.state);
+        for (let i = 0; i < state.length; i++) hash = Math.imul(hash ^ state.charCodeAt(i), 16777619);
+        inputs++;
+        if (ears.heard.length) return done(`after input ${inputs}, ${input.name}, a rule logged an error: ${ears.heard[0]}`);
+        const wrong = result.facts.filter(([, holds]) => !holds).map(([what]) => what);
+        if (wrong.length) return done(`input ${inputs}, ${input.name}: ${wrong.join('; ')}`);
+      } catch (error) {
+        return done(`input ${inputs + 1}, ${input.name}: ${messageOf(error)}`);
+      }
+    }
+    return done('');
+  } finally {
+    ears.stop();
+  }
+}
+
 export function runScenario(scenario: Scenario): Outcome {
+  if ('headless' in scenario) return runHeadless(scenario);
   const invariants = createInvariants();
   const ears = listenForErrors();
   let p: Play | null = null;

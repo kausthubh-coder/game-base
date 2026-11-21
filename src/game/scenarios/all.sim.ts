@@ -6,6 +6,7 @@ import { befriendAPet } from './befriend-a-pet.sim.ts';
 import { buildStroke } from './build-stroke.sim.ts';
 import { calmByTheHeartstone } from './calm-by-the-heartstone.sim.ts';
 import { fellATree } from './fell-a-tree.sim.ts';
+import { farmingLab } from './farming-lab.sim.ts';
 import { fightsInTheWorld } from './fights-in-the-world.sim.ts';
 import { greywoodArrival } from './greywood-arrival.sim.ts';
 import { grantDay } from './grant-day.sim.ts';
@@ -33,6 +34,7 @@ import { wheatThreeNights } from './wheat-three-nights.sim.ts';
 import { workbenchCrafting } from './workbench-crafting.sim.ts';
 
 export const SCENARIOS: readonly Scenario[] = [
+  farmingLab,
   wheatThreeNights,
   wheatSaveLoad,
   buildStroke,
