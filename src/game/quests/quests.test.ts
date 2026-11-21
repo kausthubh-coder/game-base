@@ -455,19 +455,22 @@ test('the first Mossling pen can be placed with one interaction from the bank, e
   const step = () => p.sys.quests.tracked()?.steps.find((entry) => !entry.done);
   expect(step()?.id).toBe('pen');
   expect(step()?.text).toBe('Craft Fence at your workbench');
+  expect(step()?.cue).toContain('2 Planks and 1 Fiber');
   expect(step()?.at).toEqual({ x: 10.5, y: 22, z: -225.5 });
   expect(p.make('fence')).toBe(true);
   p.advance(0.5);
-  expect(step()?.text).toContain('pond marker');
+  expect(step()?.text).toContain('gold outline');
   const at = step()?.at;
-  expect(at).toEqual({ x: 10.5, y: 22, z: -226.5 });
+  expect(at).toEqual({ x: 8.5, y: 22, z: -226.5 });
+  expect(step()?.cue).toMatch(/select Fence|move Fence to a quick slot/);
 
   const continued = p.reload();
   continued.advance(0.5);
   const resumedStep = () => continued.sys.quests.tracked()?.steps.find((entry) => !entry.done);
   expect(resumedStep()?.at).toEqual(at);
-  expect(continued.sys.placeables.place('chest', 10, 22, -230, 0)).not.toBeNull();
+  expect(continued.sys.placeables.place('chest', 8, 22, -227, 0)).not.toBeNull();
   continued.advance(0.5);
+  expect(resumedStep()?.at).toEqual({ x: 7.5, y: 22, z: -226.5 });
   const before = continued.count('fence');
   expect(continued.sys.inventory.held()?.id).not.toBe('fence');
   expect(continued.interact()).toBe('Place 1 Fence');
@@ -476,6 +479,18 @@ test('the first Mossling pen can be placed with one interaction from the bank, e
   continued.advance(3);
   expect(continued.sys.farms.get('moss')?.living).toBe(true);
   expect(resumedStep()?.id).toBe('rooms');
+  expect(resumedStep()?.cue).toContain('Pen ready. Leave it on Give');
+
+  expect(p.take('fence')).toBe(true);
+  const build = p.sys.build;
+  build.setActive(true);
+  p.advance(0.5);
+  expect(step()?.cue).toBe('Left-click the outlined spot once.');
+  build.point({ x: 8, y: 21, z: -227, nx: 0, ny: 1, nz: 0 });
+  expect(build.press()).toBe(true);
+  expect(build.release()).toBe(1);
+  p.advance(3);
+  expect(p.sys.farms.get('moss')?.living).toBe(true);
 });
 
 test('the pen quest points back to a misplaced pond fence when the bag is out of Fence', () => {

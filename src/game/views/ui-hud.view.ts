@@ -81,6 +81,7 @@ const STYLE = /* css */ `
 /* The step to do now is the one line shown. */
 .ui-book .gb-hud-quest li:first-child:not(.is-done), .ui-book .gb-hud-quest li.is-done + li:not(.is-done) { display: grid; }
 .ui-count { font-size: 14px; font-weight: 800; color: var(--ui-gold-bright); font-variant-numeric: tabular-nums lining-nums; white-space: nowrap; }
+.ui-book .ui-quest-cue { margin: 5px 0 0; color: var(--ui-gold-bright); font-size: 13px; font-weight: 800; text-wrap: pretty; }
 
 /* ---- the Almanac: a button of its own at the left of the quick slots, never a slot. It shows once Tamsin has given the book. */
 .ui-bookbtn { position: absolute; right: 100%; bottom: 0; margin-right: 10px; padding: 6px; pointer-events: auto; border-radius: 999px !important; background: linear-gradient(180deg, rgb(22 26 38 / 0.18), rgb(22 26 38 / 0.48)) !important; box-shadow: inset 0 0 0 1px rgb(211 188 142 / 0.28) !important; }
@@ -194,11 +195,20 @@ export function install(view: GameView): void {
   pips.className = 'ui-pips';
   pips.setAttribute('aria-hidden', 'true');
   hud.element.querySelector('.gb-hud-quest h3')?.after(pips);
+  const cue = document.createElement('p');
+  cue.className = 'ui-quest-cue';
+  cue.hidden = true;
+  hud.element.querySelector('.gb-hud-quest ul')?.after(cue);
   const stepText = (step: QuestStepView): string => step.text;
   const stepCount = (step: QuestStepView): string => (step.need !== undefined && !step.done ? `${step.have ?? 0}/${step.need}` : '');
 
   function drawQuest(): void {
     const quest: QuestView | null = sys.quests?.tracked() ?? null;
+    const words = quest?.steps.find((step) => !step.done)?.cue ?? '';
+    if (cue.textContent !== words) {
+      cue.textContent = words;
+      cue.hidden = !words;
+    }
     let signature = quest ? quest.id : '';
     if (quest) for (const step of quest.steps) signature += `|${step.done ? 1 : 0}${stepCount(step)}${step.text}`;
     if (signature === questShown) return;

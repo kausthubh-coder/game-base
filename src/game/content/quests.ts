@@ -217,17 +217,25 @@ export const MOSS_PEN_DIRECTIONS = {
   },
   craft: {
     text: 'Craft Fence at your workbench',
-    hint: 'Walk to the marked workbench and open Craft with E. In Make, craft Fence with 2 planks and 1 fiber. One fence piece is enough.',
+    cue: 'Press E at the bench. Fence costs 2 Planks and 1 Fiber.',
+    hint: 'Walk to the marked workbench and press E. Click Fence in Make. One craft makes four pieces. You only need one for the pen.',
   },
   place: {
-    text: 'Walk to the pond marker and press E to place a fence',
-    hint: 'Look for the gold Mossling pen marker on the grass by the pond. Walk up and use Place 1 Fence. It takes one piece straight from your Bag.',
+    text: 'Place one Fence at the gold outline',
+    hint: 'Follow the marker to the see-through fence on the grass. Select Fence in a quick slot, press G, then left-click the outlined spot once. You can also stand beside the outline and use Place 1 Fence.',
+  },
+  pond: {
+    text: 'Place one Fence by damp, shaded stones',
+    cue: 'Clear a patch of grass beside the pond if the outline is missing.',
+    hint: 'Mosslings need exposed stones in shade with water within two blocks. Set one Fence near those stones.',
   },
   recover: {
     text: 'Pick up a pond fence in Build mode (G)',
     hint: 'Press G and click a fence you placed to take it back. If it was your last build, Z undoes it. Then follow the pond marker.',
   },
 } as const;
+
+export const MOSS_PEN_READY = 'Pen ready. Leave it on Give and walk over the Moss fiber the Mosslings drop.';
 
 export const QUESTS: readonly QuestDef[] = [
   // ---------------------------------------------------------------------------- chapter 1: the Shut Door

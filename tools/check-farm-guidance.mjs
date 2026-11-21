@@ -80,22 +80,23 @@ try{
  if(!args.includes('--anchors-only')&&!args.includes('--budgets-only')){
  for(const [label,width,height] of [['desktop',1366,768],['phone',390,844]])for(const quality of ['high','low']){
   current='farm-help-'+label+'-'+quality;await load(farmRaw,quality,width,height);
-  const hud=await shot(current+'-hud');must(hud.text.includes('Walk to the pond marker and press E to place a fence'),'missing first farm tracker');
-  await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('Place 1 Fence')&&cap.text.includes('straight from your Bag'),'missing first farm hint');
+  const hud=await shot(current+'-hud');must(hud.text.includes('Place one Fence at the gold outline'),'missing first farm tracker');
+  await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('Place 1 Fence')&&cap.text.includes('left-click the outlined spot once'),'missing first farm hint');
  }
  current='pond-interaction';await load(farmRaw,'high',1366,768);report.beforeFarm=await read();
  const destination=await page.evaluate(()=>window.__game.view.game.systems.quests.tracked().steps.find(s=>!s.done).at);
- await walk(destination.x,destination.z,3);await shot('pond-marker');
+ await walk(destination.x+2,destination.z,3);await shot('pond-marker');
  for (let i=0;i<2&&(await read()).camera.mode!=='first';i++) await press('KeyV');
  must((await read()).camera.mode==='first','missing first-person view');
- await walk(destination.x,destination.z,.5);
+ await walk(destination.x+2,destination.z,.5);
  const ready=await wait(s=>s.prompt==='Place 1 Fence','fence interaction');
  const before=ready.bag.find(s=>s.id==='fence')?.count;must(before>0,'missing earned fence');
  must(ready.held!=='fence','checkpoint already has Fence selected');
  await shot('place-fence-prompt');await press('KeyE');await press('KeyE');
  const complete=await wait(s=>s.flags['farm.moss.built']===true&&s.flags['farm.moss.living']===true,'living moss farm',5000);
  must(complete.bag.find(s=>s.id==='fence')?.count===before-1,'the pond interaction must spend exactly one fence');
- await shot('fence-created-farm');await save('earned-farm-targeted');
+ const built=await shot('fence-created-farm');must(built.text.includes('Pen ready. Leave it on Give'),'missing pen completion cue');
+ await save('earned-farm-targeted');
  report.afterFarm=await read();
  await walk(10.5,-228,.3);await shot('farm-approach');
  if((await read()).prompt?.includes('Moss')){await press('KeyE');await shot('farm-panel');await press('Escape');}

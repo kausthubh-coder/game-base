@@ -7,7 +7,7 @@ import type { EventName, Game, NpcId, QuestId, QuestStepView, QuestView, QuestsA
 import type { Kernel } from '../kernel.sim.ts';
 import { distance2d } from '../move.sim.ts';
 import { QUESTS, waitsFor, type QuestDef, type StepDef } from '../content/quests.ts';
-import { joinMossPen, mossPenDirections } from './moss-pen.sim.ts';
+import { joinMossPen, mossPenAftercare, mossPenDirections } from './moss-pen.sim.ts';
 import { apply, bagCount, holds, petOf, placeAt, questState, walk, type QuestState } from './rules.sim.ts';
 
 /** Seconds between two checks when nothing happened. */
@@ -247,7 +247,10 @@ export function createQuests(game: Game, defs: readonly QuestDef[] = QUESTS): Qu
         steps: def.steps.map((step, i) => {
           const open = p.state === 'active' && i === p.step;
           const view = stepView(step, p.state === 'done' || i < p.step, open);
-          if (open && def.id === 'kitchen' && step.id === 'pen') mossPenDirections(game, view);
+          if (open && def.id === 'kitchen') {
+            if (step.id === 'pen') mossPenDirections(game, view);
+            else mossPenAftercare(game, view);
+          }
           return view;
         }),
       };

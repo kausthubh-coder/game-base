@@ -701,6 +701,8 @@ export interface TalkApi {
 export interface QuestStepView {
   id: string;
   text: string;
+  /** A short control or follow-up cue displayed below the active objective. */
+  cue?: string;
   /** One more line for the quest log, when the step text alone does not say how. */
   hint?: string;
   done: boolean;
