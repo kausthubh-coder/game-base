@@ -220,12 +220,12 @@ export const MOSS_PEN_DIRECTIONS = {
     hint: 'Walk to the marked workbench and open Craft with E. In Make, craft Fence with 2 planks and 1 fiber. One fence piece is enough.',
   },
   place: {
-    text: 'Use Build (G) to place Fence on the gold square by the pond',
-    hint: 'Select Fence in your quick slots. Move it there from the Bag if needed. Press G or tap Build, then place it on the gold square beside the shaded stones. One fence piece is enough.',
+    text: 'Walk to the pond marker and press E to place a fence',
+    hint: 'Look for the gold Mossling pen marker on the grass by the pond. Walk up and use Place 1 Fence. It takes one piece straight from your Bag.',
   },
-  pond: {
-    text: 'Place one Fence near damp, shaded stones',
-    hint: 'Look for exposed stones with shade and water within two blocks. Select Fence in your quick slots and use Build to place one piece nearby.',
+  recover: {
+    text: 'Pick up a pond fence in Build mode (G)',
+    hint: 'Press G and click a fence you placed to take it back. If it was your last build, Z undoes it. Then follow the pond marker.',
   },
 } as const;
 

@@ -21,7 +21,6 @@ const record=action=>report.inputs.push({step:current,time:Date.now(),...action}
 const read=()=>page.evaluate(()=>window.__game.state());
 async function wait(test,why,timeout=15000){const until=Date.now()+timeout;while(Date.now()<until){const s=await read();must(!s.viewErrors.length&&!Object.keys(s.failed).length,'runtime errors');if(test(s))return s;await page.waitForTimeout(100);}throw Error('Timed out: '+why);}
 async function press(key){record({type:'press',key});await page.keyboard.press(key);await page.waitForTimeout(150);}
-async function click(selector){record({type:'click',selector});await page.locator(selector).click();}
 async function shot(name){await page.waitForTimeout(400);const data=await page.evaluate(()=>({state:window.__game.state(),text:document.body.innerText,guide:[...document.querySelectorAll('[data-irrigation]')].map(e=>({id:e.dataset.irrigation,visible:e.checkVisibility(),rect:e.getBoundingClientRect().toJSON()}))}));await page.screenshot({path:resolve(out,name+'.png')});writeFileSync(resolve(out,name+'.json'),JSON.stringify(data,null,2));report.captures.push({name,sha256:digest(readFileSync(resolve(out,name+'.png'))),...data});persist();console.log('capture '+name);return data;}
 async function load(raw,quality,width,height){if(page)await page.close();page=await browser.newPage({viewport:{width,height}});page.on('pageerror',e=>report.errors.push(String(e)));await page.goto('http://127.0.0.1:'+port+'/?seed=41&quality='+quality);await page.evaluate(raw=>localStorage.setItem('greenhollow.save',raw),raw);await page.reload();await page.waitForFunction(()=>!!window.__game);await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started&&!s.player.busy,'Continue');}
 async function walk(x,z,near=.3) {
@@ -72,35 +71,6 @@ async function save(name) {
   must(raw, 'save missing'); writeFileSync(resolve(out, name + '.save.json'), raw);
   record({type:'save-sha256',name,sha256:createHash('sha256').update(raw).digest('hex')});return JSON.parse(raw);
 }
-const pointer=(x,y,z,height=.99)=>page.evaluate(([x,y,z,height])=>window.__game.view.project(x+.5,y+height,z+.5),[x,y,z,height]);
-async function point(x,y,z,height=.99) {
- await page.waitForTimeout(500);
- for(let turn=0;turn<4;turn++) {
-  const at=await pointer(x,y,z,height);
-  if(at) {
-   record({type:'pointer',cell:[x,y,z],height,at});await page.mouse.move(at.x,at.y);await page.waitForTimeout(150);
-   const aim=await page.evaluate(()=>{const a=window.__game.view.aim;return a&&[a.x,a.y,a.z]});
-   if(JSON.stringify(aim)===JSON.stringify([x,y,z])) return;
-  }
-  await press('KeyQ');await page.waitForTimeout(800);
- }
- throw Error('pointer cannot reach '+[x,y,z]);
-}
-async function equip(id) {
- const slots=await page.evaluate(()=>window.__game.view.game.systems.inventory.slots);
- let index=slots.findIndex(s=>s?.id===id);must(index>=0,'missing earned item '+id);
- if(index>=9){await press('KeyI');await click(`[data-key="slot:${index}"]`);await click('[data-key="slot:8"]');await press('Escape');index=8;}
- await press('Digit'+(index+1));
-}
-async function place(id,x,y,z){
- if(await page.evaluate(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id))return;
- await walk(x+.5,z+3.5,.3);await equip(id);await point(x,y,z);await press('KeyG');await page.waitForTimeout(200);
- record({type:'build-preview',id,cell:[x,y,z],plan:await page.evaluate(()=>window.__game.view.game.systems.build.plan())});
- const at=await pointer(x,y,z);record({type:'place-mouse',id,cell:[x,y,z],mode:'build'});await page.mouse.click(at.x,at.y);await page.waitForTimeout(500);await press('KeyG');
- await page.waitForFunction(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id,{timeout:3000});
-
-}
-
 try{
  verifyRuntime(dist,manifest);const resources=await sample();report.resources.push(resources);must(canStartHeavy(resources,Number(option('--active-heavy-jobs'))),'resource admission held');
  monitor=setInterval(()=>{pending=pending.then(async()=>{report.resources.push(await sample());persist();});},30000);
@@ -110,12 +80,22 @@ try{
  if(!args.includes('--anchors-only')&&!args.includes('--budgets-only')){
  for(const [label,width,height] of [['desktop',1366,768],['phone',390,844]])for(const quality of ['high','low']){
   current='farm-help-'+label+'-'+quality;await load(farmRaw,quality,width,height);
-  const hud=await shot(current+'-hud');must(hud.text.includes('Use Build (G) to place Fence on the gold square by the pond'),'missing first farm tracker');
-  await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('One fence piece is enough')&&cap.text.includes('Press G or tap Build'),'missing first farm hint');
+  const hud=await shot(current+'-hud');must(hud.text.includes('Walk to the pond marker and press E to place a fence'),'missing first farm tracker');
+  await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('Place 1 Fence')&&cap.text.includes('straight from your Bag'),'missing first farm hint');
  }
- current='ordinary-fence';await load(farmRaw,'high',1366,768);report.beforeFarm=await read();
- const bench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));await walk(bench.x+.5,bench.z+1.5,.15);await wait(s=>s.prompt==='Craft','workbench prompt');await press('KeyE');await shot('fence-recipe');must(await page.locator('[data-key=\"make:fence\"]').count()===1,'Fence recipe absent');await press('Escape');await place('fence',10,21,-230);
- await wait(s=>s.flags['farm.moss.built']===true&&s.flags['farm.moss.living']===true,'living moss farm',5000);await shot('fence-created-farm');await save('earned-farm-targeted');
+ current='pond-interaction';await load(farmRaw,'high',1366,768);report.beforeFarm=await read();
+ const destination=await page.evaluate(()=>window.__game.view.game.systems.quests.tracked().steps.find(s=>!s.done).at);
+ await walk(destination.x,destination.z,3);await shot('pond-marker');
+ for (let i=0;i<2&&(await read()).camera.mode!=='first';i++) await press('KeyV');
+ must((await read()).camera.mode==='first','missing first-person view');
+ await walk(destination.x,destination.z,.5);
+ const ready=await wait(s=>s.prompt==='Place 1 Fence','fence interaction');
+ const before=ready.bag.find(s=>s.id==='fence')?.count;must(before>0,'missing earned fence');
+ must(ready.held!=='fence','checkpoint already has Fence selected');
+ await shot('place-fence-prompt');await press('KeyE');await press('KeyE');
+ const complete=await wait(s=>s.flags['farm.moss.built']===true&&s.flags['farm.moss.living']===true,'living moss farm',5000);
+ must(complete.bag.find(s=>s.id==='fence')?.count===before-1,'the pond interaction must spend exactly one fence');
+ await shot('fence-created-farm');await save('earned-farm-targeted');
  report.afterFarm=await read();
  await walk(10.5,-228,.3);await shot('farm-approach');
  if((await read()).prompt?.includes('Moss')){await press('KeyE');await shot('farm-panel');await press('Escape');}

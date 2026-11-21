@@ -9,6 +9,7 @@ import type { Vec3 } from '../../engine/types.ts';
 import type { Game, ItemId, MachinePart } from '../api.sim.ts';
 import { FLAG } from '../content/flags.ts';
 import type { FarmId, PersonId } from '../content/ids.ts';
+import { MOSS_STONE_REACH, mossStone } from './moss-stone.sim.ts';
 import {
   type At, type BaitLayout, type BaitRun, type FarmCell, type FarmGrid, type FarmScore, type PitLayout, type PitRun,
   scoreBait, scorePit, scoreTerrace,
@@ -27,7 +28,6 @@ const LIGHT = blockId('lantern_light');
 const BARRIER = blockId('barrier');
 const GRASS = blockId('grass');
 const TILLED = blockId('tilled_soil');
-const STONES = new Set([blockId('mossy_stone'), blockId('stone'), blockId('cobble'), blockId('stone_brick')]);
 const DIRS: readonly At[] = [[0, -1], [1, 0], [0, 1], [-1, 0]];
 
 /** How the creatures of a farm are shown walking its rule. */
@@ -272,22 +272,17 @@ export function readSites(game: Game, taking: (farm: FarmId) => boolean, lampBlo
     const seen = new Set<string>();
     /** Stone set inside or beside a fence: a pen being built, good or not yet. */
     let stones = 0;
-    const wet = (x: number, y: number, z: number): boolean => {
-      for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = -1; dy <= 1; dy++) if (world.getBlock(x + dx, y + dy, z + dz) === WATER) return true;
-      return false;
-    };
     for (const f of fences) {
-      for (let dx = -3; dx <= 3; dx++) {
-        for (let dz = -3; dz <= 3; dz++) {
+      for (let dx = -MOSS_STONE_REACH; dx <= MOSS_STONE_REACH; dx++) {
+        for (let dz = -MOSS_STONE_REACH; dz <= MOSS_STONE_REACH; dz++) {
           for (let dy = -2; dy <= 1; dy++) {
             const x = f.x + dx, y = f.y + dy, z = f.z + dz, k = `${x},${y},${z}`;
             if (seen.has(k)) continue;
             seen.add(k);
-            if (!STONES.has(world.getBlock(x, y, z)) || world.getBlock(x, y + 1, z) !== AIR) continue;
+            const stone = mossStone(world, x, y, z);
+            if (!stone) continue;
             stones++;
-            if (world.skyLightAt(x, y + 1, z) > 14 && world.openSky(x, y + 1, z)) continue;
-            if (!wet(x, y, z)) continue;
-            good.push({ x, y, z, yours: true, pond: 0 });
+            if (stone === 2) good.push({ x, y, z, yours: true, pond: 0 });
           }
         }
       }

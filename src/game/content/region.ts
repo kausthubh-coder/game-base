@@ -238,6 +238,11 @@ box(ARRIVAL_FIELD.x0, ARRIVAL_FIELD.soilY, ARRIVAL_FIELD.z0, ARRIVAL_FIELD.x1, A
 
 /** A place for one fence within reach of the pond's damp, shaded stones. */
 export const FIRST_MOSS_PEN = { x: 10.5, y: GRANT_GROUND, z: -229.5 } as const;
+export const MOSS_PEN_APPROACH = { x: 10.5, y: GRANT_GROUND, z: -227.5 } as const;
+export const MOSS_PEN_ALTERNATES = [
+  { x: 10.5, y: GRANT_GROUND, z: -228.5 },
+  { x: 9.5, y: GRANT_GROUND, z: -228.5 },
+] as const;
 
 // ---- the dead garden: four dry beds, a broken fence around them, and the ruin of a house to the north
 {
