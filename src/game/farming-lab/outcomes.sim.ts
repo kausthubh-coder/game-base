@@ -2,8 +2,9 @@
 import { STEP } from '../kernel.sim.ts';
 import { cell, point, inside } from './board.sim.ts';
 
-export type Good = 'moss_fiber' | 'wheat';
-export type OutcomeKind = 'produced' | 'hand' | 'chest';
+import { goodsNames } from './meadows.sim.ts';
+export type Good = keyof typeof goodsNames;
+export type OutcomeKind = 'produced' | 'hand' | 'chest' | 'kitchen';
 export interface Outcome {
   tick: number;
   kind: OutcomeKind;
@@ -16,11 +17,13 @@ export interface Outcome {
 }
 
 export const recentTicks = Math.round(120 / STEP);
-export const emptyCounts = () => ({ moss_fiber: 0, wheat: 0 });
+export const emptyCounts = () =>
+  Object.fromEntries(Object.keys(goodsNames).map((item) => [item, 0])) as Record<Good, number>;
 export const emptyTotals = () => ({
   produced: emptyCounts(),
   hand: emptyCounts(),
   chest: emptyCounts(),
+  kitchen: emptyCounts(),
 });
 
 // Group nearby birthplaces with repeat production during the rolling interval.
@@ -45,8 +48,7 @@ export function clusters(events: readonly Outcome[]) {
         source = sources.get(at)!;
       sources.delete(at);
       count += source.count;
-      goods.moss_fiber += source.goods.moss_fiber;
-      goods.wheat += source.goods.wheat;
+      for (const key of Object.keys(goods) as Good[]) goods[key] += source.goods[key];
       for (let dz = -2; dz <= 2; dz++)
         for (let dx = -2; dx <= 2; dx++) {
           const x = p.x + dx,

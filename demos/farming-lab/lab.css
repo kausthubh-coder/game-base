@@ -272,3 +272,4 @@ dialog::backdrop {
     min-height: 490px;
   }
 }
+#tools button[hidden]{display:none} #tools select{max-width:145px}

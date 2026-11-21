@@ -1,4 +1,13 @@
 import {
+  LESSONS,
+  fieldLabels,
+  goodsNames,
+  isLesson,
+  type FieldTool,
+  type Lesson,
+} from '../../src/game/farming-lab/meadows.sim.ts';
+import type { Good } from '../../src/game/farming-lab/outcomes.sim.ts';
+import {
   createLab,
   WIDTH,
   DEPTH,
@@ -49,7 +58,57 @@ const brushes: ToolInfo[] = [
   ],
   ['clear', 'Clear', 'Lift a fixture or cover, clear a crop, or fill a cut.', 1, 3, 1],
 ];
-const layouts = ['starter', 'open', 'roofed', 'collector', 'broken'] as const;
+const lessonKeys = Object.keys(LESSONS) as Lesson[];
+const layouts: Layout[] = ['starter', 'open', 'roofed', 'collector', 'broken', ...lessonKeys];
+const extraHints: Record<FieldTool, string> = {
+  carrot:
+    'Plant roots in dark soil. Enclose the roots to keep the bait while the Burrower digs outside.',
+  post: 'Place beside a creature’s route so it can rub against the wood.',
+  wheel: 'Put a wheel in the wet ditch to attract a Gearling.',
+  pusher: 'Place beside a pit to release a stopped Gearling.',
+  clapper: 'Place beside a thistle patch to startle the grazing hog into a run.',
+  hedge: 'A berry hedge needs a wet bank.',
+  hive: 'Place a box within flying reach of flowers.',
+  flower: 'Grow a flower to supply pollen.',
+  thistle: 'Plant two patches with a walkable strip between them.',
+  lamp: 'Light attracts lanternflies and repels tunneling Burrowers.',
+  stove: 'Leave room beside the stove for Dax and Hobb to meet.',
+};
+for (const id of Object.keys(fieldLabels) as FieldTool[])
+  brushes.push([
+    id,
+    fieldLabels[id],
+    extraHints[id],
+    2,
+    ...(
+      {
+        carrot: [0, 1],
+        post: [0, 0],
+        wheel: [1, 2],
+        pusher: [0, 2],
+        clapper: [0, 2],
+        hedge: [0, 1],
+        hive: [3, 2],
+        flower: [0, 1],
+        thistle: [0, 1],
+        lamp: [0, 3],
+        stove: [1, 2],
+      } as const
+    )[id],
+  ]);
+const lessonTools: Record<Lesson, Brush[]> = {
+  terrace: ['dig', 'lower', 'seed', 'chest'],
+  bait: ['carrot', 'fence', 'lamp'],
+  thistle: ['post', 'thistle', 'clapper', 'fence'],
+  pit: ['wheel', 'stone', 'lower', 'pusher', 'fence', 'lamp'],
+  hedge: ['hedge', 'dig'],
+  apiary: ['hive', 'flower', 'fence'],
+  pond: ['lamp', 'dig'],
+  trap: ['lamp', 'chest'],
+  roots: ['clear', 'roof'],
+  furrow: ['post', 'thistle', 'fence'],
+  kitchen: ['stove', 'seed', 'dig', 'fence'],
+};
 const storageKey = 'game-base.farming-lab.v1';
 function read(key: string) {
   try {
@@ -58,7 +117,7 @@ function read(key: string) {
     return null;
   }
 }
-const last = read(storageKey);
+const last = new URLSearchParams(location.search).get('farm') ?? read(storageKey);
 let layout: Layout = layouts.find((name) => name === last) ?? 'starter';
 let lab = createLab(layout),
   brush: Brush = 'dig',
@@ -68,6 +127,18 @@ let messageUntil = 0,
   nextRender = 0;
 const layoutMenu = $<HTMLSelectElement>('layout'),
   scene = $('scene');
+const group = document.createElement('optgroup');
+group.label = 'Working farms';
+for (const key of lessonKeys) group.append(new Option(LESSONS[key].name, key));
+layoutMenu.append(group);
+const more = document.createElement('select');
+more.setAttribute('aria-label', 'Other building tools');
+more.addEventListener('change', () => {
+  if (more.value) {
+    choose(more.value as Brush);
+    more.value = '';
+  }
+});
 const buttons = new Map<Brush, HTMLButtonElement>();
 function persist() {
   try {
@@ -92,13 +163,22 @@ function open(which: Layout, restore: boolean) {
   layoutMenu.value = which;
   inspected = { x: 3, z: 2 };
   $('feedback').hidden = true;
-  choose(which === 'starter' ? 'dig' : 'inspect');
+  more.replaceChildren(new Option('More tools…', ''));
+  for (const [id, btn] of buttons) {
+    const show = isLesson(which)
+      ? [...lessonTools[which], 'gather', 'inspect', 'clear'].includes(id)
+      : !Object.hasOwn(fieldLabels, id);
+    btn.hidden = !show;
+    if (!show) more.append(new Option(btn.textContent ?? id, id));
+  }
+  choose(isLesson(which) ? LESSONS[which].tool : which === 'starter' ? 'dig' : 'inspect');
   hud();
 }
 function choose(id: Brush) {
   brush = id;
   for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(id === name));
-  $('tool-help').textContent = brushes.find((b) => b[0] === id)![2];
+  const entry = brushes.find((b) => b[0] === id)!;
+  $('tool-help').textContent = buttons.get(id)?.hidden ? entry[1] + ' · ' + entry[2] : entry[2];
   nextRender = 0;
 }
 for (const [id, label, hint, sheet, col, row] of brushes) {
@@ -116,6 +196,7 @@ for (const [id, label, hint, sheet, col, row] of brushes) {
   buttons.set(id, button);
   $('tools').append(button);
 }
+$('tools').append(more);
 function pick(x: number, z: number) {
   inspected = { x, z };
   if (brush === 'inspect') {
@@ -123,7 +204,9 @@ function pick(x: number, z: number) {
     return;
   }
   const tool =
-    layout === 'starter' && brush === 'dig' && lab.drops.some((d) => d.x === x && d.z === z)
+    ((layout === 'starter' && brush === 'dig') ||
+      (isLesson(layout) && brush === LESSONS[layout].tool)) &&
+    lab.drops.some((d) => d.x === x && d.z === z)
       ? 'gather'
       : brush;
   $('feedback').textContent = lab.use(tool, x, z);
@@ -141,6 +224,50 @@ const view = createLabView(scene, pick, (x, z) => {
 let hint: { x: number; z: number } | null = null;
 function guide() {
   hint = null;
+  if (isLesson(layout)) {
+    const lesson = LESSONS[layout],
+      good = goodsNames[lesson.item],
+      seen = lab.totals.produced[lesson.item];
+    const drop =
+      lab.drops.find((d) => d.item === lesson.item) ??
+      (seen > 0 ? lab.drops.find((d) => d.item !== 'wheat') : undefined);
+    if (drop) {
+      hint = drop;
+      return [
+        lesson.name,
+        'Gather ' + goodsNames[drop.item].toLowerCase() + ' from the marked tile.',
+      ];
+    }
+    if (seen > 0)
+      return [
+        lesson.name,
+        lab.totals.chest[lesson.item] > 0
+          ? 'The collector received ' + good.toLowerCase() + '.'
+          : 'Collected ' + good.toLowerCase() + '. Try moving a piece to change the route.',
+      ];
+    const target = lab.tile(lesson.x, lesson.z);
+    const started =
+      lesson.tool === 'clear'
+        ? target.cover === 'none'
+        : lesson.tool === 'dig'
+          ? target.wet
+          : target.fixture === lesson.tool || target.plant === lesson.tool;
+    if (!started) hint = { x: lesson.x, z: lesson.z };
+    const wait: Record<Lesson, string> = {
+      terrace: 'Watch the wheat float downstream.',
+      bait: 'Watch the Burrower tunnel to the carrot.',
+      thistle: 'Watch the hog brush past the post.',
+      pit: 'Watch the Gearling roll toward the wheel.',
+      hedge: 'Follow the fox back to its den.',
+      apiary: 'Follow the pollen back to the box.',
+      pond: 'Watch the frog as the lanternfly approaches.',
+      trap: 'Follow the lanternfly to the lit collector.',
+      roots: 'Watch the sleeping Rootsnare grow a vine.',
+      furrow: 'Watch Bramble turn the soil behind Wren.',
+      kitchen: 'Follow the grain from the field to the stove.',
+    };
+    return [lesson.name, started ? wait[layout] : lesson.instruction];
+  }
   if (layout === 'starter') {
     if (lab.totals.hand.moss_fiber > 0)
       return [
@@ -205,10 +332,27 @@ function hud() {
             : { ditch: 'Ditch', stone: 'Stone', spring: 'Spring', grass: 'Grass' }[t.surface];
   const stored = lab.stored(x, z);
   const states = [t.damp ? 'Damp' : 'Dry', t.shaded ? 'Shaded' : 'Sunlit'];
+  if (t.lamplit) states.push('Lamplit');
+  else if (layout === 'bait' || layout === 'trap' || layout === 'pond') states[1] = 'Dark';
   if (t.wet) states.push(t.flow ? 'Flowing' : 'Pool');
   if (t.height < 0) states.push('Lower bank ' + Math.abs(t.height));
+  if (t.plant !== 'none')
+    $('subject').textContent = {
+      carrot: 'Carrot bait',
+      flower: 'Flowers',
+      hedge: 'Berry hedge',
+      thistle: 'Thistles',
+    }[t.plant];
+  if (t.fixture !== 'none' && t.fixture !== 'chest' && t.fixture !== 'fence')
+    $('subject').textContent = fieldLabels[t.fixture];
+  if (t.furrow) states.push('Turned earth');
   if (t.fixture === 'chest')
-    states.push(stored.moss_fiber + ' fiber · ' + stored.wheat + ' wheat inside');
+    states.push(
+      (Object.keys(stored) as Good[])
+        .filter((k) => stored[k])
+        .map((k) => stored[k] + ' ' + goodsNames[k])
+        .join(', ') || 'Empty',
+    );
   $('conditions').textContent = states.join(' · ');
   const totals = lab.totals;
   $('counts').textContent =
@@ -222,11 +366,45 @@ function hud() {
   if (totals.produced.wheat)
     $('counts').textContent +=
       '   /   Wheat   ' + totals.hand.wheat + ' picked  ·  ' + totals.chest.wheat + ' delivered';
-  $('thought').textContent = 'Mossling · ' + thoughts[lab.mob.state];
+  if (isLesson(layout)) {
+    const id = LESSONS[layout].item;
+    $('counts').textContent =
+      goodsNames[id] +
+      ' · ' +
+      totals.produced[id] +
+      ' produced · ' +
+      totals.hand[id] +
+      ' picked · ' +
+      totals.chest[id] +
+      ' delivered';
+    for (const secondary of ['wax', 'old_brass', 'sunroot_seeds'] as const) {
+      if (totals.produced[secondary])
+        $('counts').textContent +=
+          '  /  ' + goodsNames[secondary] + ' · ' + totals.hand[secondary] + ' picked';
+    }
+    $('thought').textContent = lab.actors
+      .map(
+        (a) =>
+          ((
+            ({
+              'boar-calmed': 'Bramble',
+              'thistlehog-calmed': 'Thistlehog',
+              'lanternfly-world': 'Lanternfly',
+              'rootsnare-calmed': 'Rootsnare',
+            }) as Record<string, string>
+          )[a.kind] ?? a.kind[0].toUpperCase() + a.kind.slice(1)) +
+          ' · ' +
+          a.action,
+      )
+      .join('  /  ');
+  } else $('thought').textContent = 'Mossling · ' + thoughts[lab.mob.state];
 }
 layoutMenu.addEventListener('change', () => {
   persist();
   open(layoutMenu.value as Layout, true);
+  const url = new URL(location.href);
+  url.searchParams.set('farm', layout);
+  history.replaceState(null, '', url);
   persist();
 });
 const confirm = $<HTMLDialogElement>('confirm-reset');

@@ -6,6 +6,7 @@ import { befriendAPet } from './befriend-a-pet.sim.ts';
 import { buildStroke } from './build-stroke.sim.ts';
 import { calmByTheHeartstone } from './calm-by-the-heartstone.sim.ts';
 import { fellATree } from './fell-a-tree.sim.ts';
+import { farmRoster } from './farm-roster.sim.ts';
 import { farmingLab } from './farming-lab.sim.ts';
 import { fightsInTheWorld } from './fights-in-the-world.sim.ts';
 import { greywoodArrival } from './greywood-arrival.sim.ts';
@@ -35,6 +36,7 @@ import { workbenchCrafting } from './workbench-crafting.sim.ts';
 
 export const SCENARIOS: readonly RunnableScenario[] = [
   farmingLab,
+  farmRoster,
   wheatThreeNights,
   wheatSaveLoad,
   buildStroke,

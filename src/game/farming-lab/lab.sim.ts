@@ -23,6 +23,9 @@ import {
   type Outcome,
 } from './outcomes.sim.ts';
 
+import { fieldLabels, goodsNames, isLesson, type FieldTool } from './meadows.sim.ts';
+import { residents, stepWildlife } from './wildlife.sim.ts';
+import { routeTo } from './route.sim.ts';
 export { WIDTH, DEPTH };
 export type { Layout, Tile } from './board.sim.ts';
 export type Tool =
@@ -34,7 +37,8 @@ export type Tool =
   | 'chest'
   | 'lower'
   | 'clear'
-  | 'gather';
+  | 'gather'
+  | FieldTool;
 type Behavior = 'searching' | 'walking' | 'settling' | 'shedding' | 'resting' | 'startled';
 type Mob = { x: number; z: number; state: Behavior };
 interface Drop {
@@ -55,6 +59,8 @@ export function createLab(layout: Layout = 'starter') {
   const tiles = groundFor(layout);
   const board = createBoard(tiles);
   const mob: Mob = { x: 5, z: 1, state: 'searching' };
+  const actors = residents(layout);
+  let hasMossling = !isLesson(layout);
   const drops: Drop[] = [];
   const events: Outcome[] = [];
   const storage = tiles.map(emptyCounts);
@@ -72,22 +78,11 @@ export function createLab(layout: Layout = 'starter') {
     drops.some((d) => cell(d.x, d.z) === i && d.item === 'moss_fiber');
 
   function pathToBed(start: number) {
-    const via = new Map<number, number>([[start, -1]]),
-      queue = [start];
-    for (let n = 0; n < queue.length; n++) {
-      const i = queue[n];
-      if (bed(i) && !occupied(i)) {
-        const path = [];
-        for (let at = i; at !== start; at = via.get(at)!) path.push(at);
-        return { goal: i, path: path.reverse() };
-      }
-      for (const j of neighbors[i]) {
-        if (via.has(j) || !walkable(j) || Math.abs(tiles[i].height - tiles[j].height) > 1) continue;
-        via.set(j, i);
-        queue.push(j);
-      }
-    }
-    return null;
+    return routeTo(
+      start,
+      (i) => bed(i) && !occupied(i),
+      (i, j) => walkable(j) && Math.abs(tiles[i].height - tiles[j].height) <= 1,
+    );
   }
 
   function record(kind: OutcomeKind, d: Drop, at: number) {
@@ -112,6 +107,7 @@ export function createLab(layout: Layout = 'starter') {
       origin: i,
       born: tick,
       tended:
+        tiles[i].modified ||
         tiles[i].crop >= 0 ||
         tiles[i].cover === 'roof' ||
         tiles[i].laidStone ||
@@ -191,9 +187,10 @@ export function createLab(layout: Layout = 'starter') {
       if (tick - d.born < 18) continue; // Show the good at the place it fell before the current catches it.
       const i = cell(d.x, d.z),
         t = tiles[i];
-      const chest = t.wet
-        ? neighbors[i].find((j) => tiles[j].fixture === 'chest' && tiles[j].height === t.height)
-        : undefined;
+      const chest =
+        t.wet || (d.item === 'glow_dust' && t.fixture === 'lamp')
+          ? neighbors[i].find((j) => tiles[j].fixture === 'chest' && tiles[j].height === t.height)
+          : undefined;
       if (chest !== undefined) {
         storage[chest][d.item] += d.count;
         collect(k, 'chest', chest);
@@ -205,11 +202,36 @@ export function createLab(layout: Layout = 'starter') {
         if (chute !== undefined) next = point(chute);
       }
       // A stopped good blocks the one behind it, all the way back to the bed.
-      if (next && !drops.some(other => other.x === next.x && other.z === next.z)) {
+      if (next && !drops.some((other) => other.x === next.x && other.z === next.z)) {
         Object.assign(d, next);
       }
     }
   }
+  let hauled: Drop | null = null;
+  const habitat = {
+    tiles,
+    actors,
+    emit,
+    hasDrop: (item: Good, i: number) => drops.some((d) => d.item === item && cell(d.x, d.z) === i),
+    harvest: (i: number) => {
+      emit('wheat', wheat.gives[0].count, i);
+      hauled = drops.pop()!;
+      return hauled.count;
+    },
+    unload: (i: number) => {
+      if (!hauled) return;
+      Object.assign(hauled, point(i));
+      drops.push(hauled);
+      hauled = null;
+    },
+    useGrain: (i: number) => {
+      const index = drops.findIndex((d) => d.item === 'wheat' && cell(d.x, d.z) === i);
+      if (index < 0) return 0;
+      const [sheaf] = drops.splice(index, 1);
+      record('kitchen', sheaf, i);
+      return sheaf.count;
+    },
+  };
   function step() {
     tick++;
     while (events.length && tick - events[0].tick >= recentTicks) events.shift();
@@ -226,7 +248,8 @@ export function createLab(layout: Layout = 'starter') {
         t.growth = 0;
       }
     }
-    creature();
+    if (hasMossling) creature();
+    if (actors.length) stepWildlife(habitat);
     if (tick % 8 === 0) transport();
   }
 
@@ -239,14 +262,13 @@ export function createLab(layout: Layout = 'starter') {
       if (pick >= 0) {
         const d = drops[pick];
         collect(pick, 'hand', i);
-        return d.item === 'wheat' ? 'Picked up wheat.' : 'Picked up Moss fiber.';
+        return 'Picked up ' + goodsNames[d.item] + '.';
       }
       if (t.fixture === 'chest') {
         const bin = storage[i];
-        if (!bin.moss_fiber && !bin.wheat) return 'The collector is empty.';
-        const message = `Took ${bin.moss_fiber} fiber and ${bin.wheat} wheat from storage.`;
-        bag.moss_fiber += bin.moss_fiber;
-        bag.wheat += bin.wheat;
+        if (!Object.values(bin).some(Boolean)) return 'The collector is empty.';
+        const message = 'Emptied the collector into your bag.';
+        for (const key of Object.keys(bin) as Good[]) bag[key] += bin[key];
         Object.assign(bin, emptyCounts());
         return message;
       }
@@ -256,15 +278,31 @@ export function createLab(layout: Layout = 'starter') {
         board.refresh();
         return 'Harvested wheat. Pick up the sheaf.';
       }
-      return 'Gather a loose tuft or ripe wheat.';
+      return 'Gather a loose good, ripe wheat or a filled collector.';
     }
-    if (t.surface === 'spring') return 'The spring feeds the ditch.';
+    if (Object.hasOwn(fieldLabels, tool)) {
+      if (t.fixture !== 'none' || t.crop >= 0 || t.plant !== 'none')
+        return 'Clear this tile first.';
+      const part = tool as FieldTool;
+      if (part === 'wheel' ? !t.wet || (t.surface === 'spring' && !t.flow) : t.wet)
+        return part === 'wheel' ? 'Place the wheel in running water.' : 'Place this on dry ground.';
+      if (part === 'flower' || part === 'thistle' || part === 'hedge' || part === 'carrot') {
+        if (t.surface !== 'grass') return 'Plant on a soil bank.';
+        t.plant = part;
+      } else t.fixture = part;
+      t.modified = true;
+      board.refresh();
+      return part === 'carrot' ? 'Carrot planted.' : fieldLabels[part] + ' placed.';
+    }
+    if (t.surface === 'spring' && !(tool === 'clear' && t.fixture !== 'none'))
+      return 'The spring feeds the ditch.';
     switch (tool) {
       case 'clear':
-        if (t.fixture === 'chest' && (storage[i].moss_fiber || storage[i].wheat))
+        if (t.fixture === 'chest' && Object.values(storage[i]).some(Boolean))
           return 'Gather from the collector before removing it.';
         if (t.fixture !== 'none') t.fixture = 'none';
         else if (t.cover !== 'none') t.cover = 'none';
+        else if (t.plant !== 'none') t.plant = 'none';
         else if (t.crop >= 0) {
           t.crop = -1;
           t.growth = 0;
@@ -288,12 +326,13 @@ export function createLab(layout: Layout = 'starter') {
       case 'seed':
       case 'fence':
       case 'chest': {
-        if (t.fixture !== 'none' || t.crop >= 0) return 'Clear this tile first.';
+        if (t.fixture !== 'none' || t.crop >= 0 || t.plant !== 'none')
+          return 'Clear this tile first.';
         if (tool === 'seed' && (t.wet || (t.surface !== 'grass' && t.surface !== 'ditch')))
           return 'Sow wheat on soil or a dry ditch bed.';
         if ((tool === 'chest' || tool === 'fence') && t.surface === 'ditch')
           return 'Place this on the bank.';
-        if ((tool === 'chest' || tool === 'fence' || tool === 'dig') && i === here())
+        if ((tool === 'chest' || tool === 'fence' || tool === 'dig') && hasMossling && i === here())
           return 'The Mossling is standing here.';
         if (tool === 'seed') {
           t.crop = 0;
@@ -329,13 +368,14 @@ export function createLab(layout: Layout = 'starter') {
           lower: 'Ground lowered.',
           fence: 'Fence placed.',
           chest: 'Collector placed.',
-        }[tool];
+        }[tool as 'roof' | 'stone' | 'seed' | 'clear' | 'lower' | 'fence' | 'chest'];
   }
   function save() {
     return structuredClone({
       version: 1,
+      hasMossling,
       tiles: tiles.map(
-        ({ surface, cover, fixture, height, crop, growth, modified, laidStone }): Ground => ({
+        ({
           surface,
           cover,
           fixture,
@@ -344,9 +384,26 @@ export function createLab(layout: Layout = 'starter') {
           growth,
           modified,
           laidStone,
+          plant,
+          furrow,
+          buriedBrass,
+        }): Ground => ({
+          surface,
+          cover,
+          fixture,
+          height,
+          crop,
+          growth,
+          modified,
+          laidStone,
+          plant,
+          furrow,
+          buriedBrass,
         }),
       ),
       mob,
+      actors,
+      hauled,
       drops,
       events,
       storage,
@@ -363,17 +420,29 @@ export function createLab(layout: Layout = 'starter') {
     if (data.version !== 1 || data.tiles.length !== tiles.length)
       throw new Error('Unknown Farming Lab save.');
     const s = structuredClone(data);
-    s.tiles.forEach((ground, i) => Object.assign(tiles[i], ground));
+    s.tiles.forEach((ground, i) =>
+      Object.assign(tiles[i], { plant: 'none', furrow: false, buriedBrass: undefined }, ground),
+    );
     board.refresh();
-    s.storage.forEach((bin, i) => Object.assign(storage[i], bin));
+    s.storage.forEach((bin, i) => Object.assign(storage[i], emptyCounts(), bin));
+    actors.splice(0, actors.length, ...(s.actors ?? []));
+    hasMossling = s.hasMossling ?? true;
+    hauled = s.hauled ?? null;
     Object.assign(mob, s.mob);
-    Object.assign(bag, s.bag);
+    Object.assign(bag, emptyCounts(), s.bag);
     drops.splice(0, drops.length, ...s.drops);
     events.splice(0, events.length, ...s.events);
-    ({ totals, tick, nextId, phase, destination, route } = s);
+    totals = emptyTotals();
+    for (const key of Object.keys(totals) as OutcomeKind[])
+      Object.assign(totals[key], s.totals[key]);
+    ({ tick, nextId, phase, destination, route } = s);
   }
   return {
     mob,
+    actors,
+    get hasMossling() {
+      return hasMossling;
+    },
     drops,
     events,
     bag,

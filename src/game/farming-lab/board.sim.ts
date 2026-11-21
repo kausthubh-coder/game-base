@@ -1,4 +1,5 @@
 // A bounded patch of real block columns. The water graph is recomputed only after a terrain edit.
+import type { FieldTool, Lesson } from './meadows.sim.ts';
 import { AIR, blockId } from '../../content/blocks.ts';
 import { World } from '../../features/world/world.sim.ts';
 
@@ -9,11 +10,18 @@ export const inside = (x: number, z: number) =>
 export const cell = (x: number, z: number) => z * WIDTH + x;
 export const point = (i: number) => ({ x: i % WIDTH, z: Math.floor(i / WIDTH) });
 export type Point = ReturnType<typeof point>;
-export type Layout = 'starter' | 'open' | 'roofed' | 'collector' | 'broken';
+export type Layout = 'starter' | 'open' | 'roofed' | 'collector' | 'broken' | Lesson;
 export interface Ground {
   surface: 'grass' | 'stone' | 'ditch' | 'spring';
   cover: 'none' | 'tree' | 'roof';
-  fixture: 'none' | 'fence' | 'chest';
+  fixture:
+    | 'none'
+    | 'fence'
+    | 'chest'
+    | Exclude<FieldTool, 'carrot' | 'hedge' | 'flower' | 'thistle'>;
+  plant: 'none' | 'carrot' | 'hedge' | 'flower' | 'thistle';
+  furrow: boolean;
+  buriedBrass?: boolean;
   height: number;
   crop: number;
   growth: number;
@@ -24,6 +32,7 @@ export interface Tile extends Ground {
   wet: boolean;
   damp: boolean;
   shaded: boolean;
+  lamplit: boolean;
   moss: boolean;
   flow: Point | null;
 }
@@ -41,6 +50,8 @@ export const neighbors: readonly number[][] = Array.from({ length: SIZE }, (_, i
 });
 export const blank = (): Tile => ({
   surface: 'grass',
+  plant: 'none',
+  furrow: false,
   cover: 'none',
   fixture: 'none',
   height: 0,
@@ -51,6 +62,7 @@ export const blank = (): Tile => ({
   wet: false,
   damp: false,
   shaded: false,
+  lamplit: false,
   moss: false,
   flow: null,
 });
@@ -84,6 +96,29 @@ export function groundFor(layout: Layout): Tile[] {
     set(3, 2, { surface: 'stone', cover: 'roof', modified: true });
     set(8, 4, { fixture: 'chest', height: -1, modified: true });
   }
+  if (layout === 'terrace') {
+    for (let x = 2; x <= 8; x++) set(x, 3, { surface: 'ditch', height: -1, modified: true });
+    set(1, 2, { surface: 'ditch', modified: true });
+    for (const x of [3, 4, 5]) set(x, 2, { surface: 'ditch', crop: 3, modified: true });
+    set(8, 4, { fixture: 'chest', height: -1, modified: true });
+  }
+  if (layout === 'thistle') for (const x of [2, 8]) set(x, 3, { plant: 'thistle' });
+  if (layout === 'pit') set(4, 3, { surface: 'stone', height: -1, modified: true });
+  if (layout === 'apiary')
+    for (const [x, z] of [
+      [5, 2],
+      [6, 3],
+      [4, 4],
+    ])
+      set(x, z, { plant: 'flower' });
+  if (layout === 'pond') set(1, 4, { surface: 'ditch', modified: true });
+  if (layout === 'furrow') {
+    set(8, 3, { plant: 'thistle' });
+    set(6, 3, { buriedBrass: true });
+  }
+  if (layout === 'trap') set(4, 3, { fixture: 'chest', modified: true });
+  if (layout === 'roots') set(4, 2, { cover: 'roof', modified: true });
+  if (layout === 'kitchen') set(1, 2, { crop: 3, modified: true });
   return tiles;
 }
 
@@ -138,6 +173,7 @@ export function createBoard(tiles: Tile[]) {
         }
         if (best >= 0) t.flow = point(best);
       }
+      t.lamplit = t.fixture === 'lamp' || neighbors[i].some((j) => tiles[j].fixture === 'lamp');
       t.damp =
         t.wet ||
         neighbors[i].some((j) => tiles[j].wet && Math.abs(t.height - tiles[j].height) <= 1);
