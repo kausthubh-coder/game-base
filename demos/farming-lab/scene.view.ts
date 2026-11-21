@@ -130,6 +130,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
   let special: THREE.AnimationAction | null = null;
   let action: THREE.AnimationAction | null = null;
   let lastTime = 0;
+  let previousX = 0, previousZ = 0;
   new GLTFLoader().load(new URL('../../public/assets/models/cast-mossling.glb', import.meta.url).href, (gltf) => {
     if (disposed) {
       gltf.scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const ms = Array.isArray(object.material) ? object.material : [object.material]; for (const m of ms) m.dispose(); } });
@@ -266,6 +267,9 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
     const resting = lab.mob.state === 'settling' || lab.mob.state === 'resting';
     const shedding = lab.mob.state === 'shedding';
     const bob = moving ? Math.abs(Math.sin(time * 9)) * 0.055 : 0;
+    const dx = lab.mob.x - previousX, dz = lab.mob.z - previousZ;
+    if (moving && Math.hypot(dx, dz) > 0.001) mob.rotation.y = Math.atan2(dx, dz);
+    previousX = lab.mob.x; previousZ = lab.mob.z;
     mob.position.set(lab.mob.x, my + 0.08 + bob, lab.mob.z);
     mob.scale.set(1, resting ? 0.78 : 1, 1);
     if (shedding) mob.rotation.z = Math.sin(time * 23) * 0.075; else mob.rotation.z = 0;
