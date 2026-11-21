@@ -38,9 +38,11 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
   const pen = new THREE.Object3D();
   const tint = new THREE.Color();
   const vector = new THREE.Vector3();
+  const pickVector = new THREE.Vector3();
   const ray = new THREE.Raycaster();
   const mouse = new THREE.Vector2();
   let current: Lab | null = null;
+  let hintX = -1, hintZ = -1;
   let disposed = false;
   const material = (color: number | string, extra: THREE.MeshStandardMaterialParameters = {}) => {
     const m = new THREE.MeshStandardMaterial({ color, roughness: 0.94, ...extra });
@@ -72,7 +74,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
     pen.updateMatrix(); mesh.setMatrixAt(mesh.count++, pen.matrix);
   }
 
-  const earth = batch(box, material('#8d7150'));
+  const earth = batch(box, material('#ffffff'));
   const top = batch(box, material('#ffffff'));
   const wetBank = batch(disc, material('#394f37', { transparent: true, opacity: 0.42, depthWrite: false }));
   const water = batch(box, material('#589fa6', { roughness: 0.22, metalness: 0.08, transparent: true, opacity: 0.85 }));
@@ -92,10 +94,18 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
   const coverBeam = batch(box, material('#94774c', { transparent: true, opacity: 0.53, depthWrite: false }));
   const shade = batch(disc, material('#283f37', { transparent: true, opacity: 0.17, depthWrite: false }));
   const leavesShape = new Shape(484);
-  for (let i = 0; i < 5; i++) leavesShape.rock(Math.cos(i * 2.4) * 0.23, Math.sin(i) * 0.06, Math.sin(i * 2.4) * 0.2, 0.7, 0.24, 0.65, RAMP.oakLeaf, { level: 1, seat: false });
-  const leaves = batch(leavesShape.done(), material('#ffffff', { vertexColors: true, transparent: true, opacity: 0.27, depthWrite: false }));
+  leavesShape.rock(0, 0.1, 0, 0.95, 0.62, 0.9, RAMP.oakLeaf, { level: 2, seat: false });
+  for (let i = 0; i < 5; i++) leavesShape.rock(Math.cos(i * 2.4) * 0.37, Math.sin(i) * 0.09, Math.sin(i * 2.4) * 0.32, 0.85, 0.42, 0.8, RAMP.oakLeaf, { level: 1, seat: false });
+  const leaves = batch(leavesShape.done(), material('#ffffff', { vertexColors: true, transparent: true, opacity: 0.36, depthWrite: false }));
   const trunks = batch(box, material(P.bark, { transparent: true, opacity: 0.7 }));
-  const fiber = batch(grassTuft(2), material('#d1daa0', { vertexColors: true }));
+  const fiberGeometry = grassTuft(2);
+  const fiberPositions = fiberGeometry.getAttribute('position'), fiberColors = fiberGeometry.getAttribute('color');
+  const fiberBase = new THREE.Color('#a7cdb7'), fiberTip = new THREE.Color('#fff3cf');
+  for (let i = 0; i < fiberPositions.count; i++) {
+    tint.copy(fiberBase).lerp(fiberTip, Math.min(1, fiberPositions.getY(i) * 3));
+    fiberColors.setXYZ(i, tint.r, tint.g, tint.b);
+  }
+  const fiber = batch(fiberGeometry, material('#ffffff', { vertexColors: true }));
   const grainShape = new Shape(501);
   for (let i = 0; i < 4; i++) {
     const x = grainShape.rr(-0.12, 0.12), z = grainShape.rr(-0.08, 0.08);
@@ -157,13 +167,31 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
     canvas.dataset.mossling = 'loaded';
   });
 
-  const ringMaterial = new THREE.MeshBasicMaterial({ color: '#fff0a8', transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false });
+  const ringMaterial = new THREE.MeshBasicMaterial({ color: '#ffc43d', transparent: true, opacity: 0.97, side: THREE.DoubleSide, depthWrite: false, depthTest: false, toneMapped: false });
   materials.add(ringMaterial);
-  const ringGeometry = new THREE.RingGeometry(0.46, 0.49, 4, 1, Math.PI / 4);
+  const ringGeometry = new THREE.RingGeometry(0.43, 0.5, 4, 1, Math.PI / 4);
   geometries.add(ringGeometry);
   const selection = new THREE.Mesh(ringGeometry, ringMaterial);
   selection.rotation.x = -Math.PI / 2; selection.scale.setScalar(1.38);
   selection.visible = false; scene.add(selection);
+  selection.renderOrder = 9;
+  const guideFillMaterial = new THREE.MeshBasicMaterial({ color: '#ffcf59', transparent: true, opacity: 0.28, depthWrite: false, depthTest: false, side: THREE.DoubleSide, toneMapped: false });
+  materials.add(guideFillMaterial);
+  const guideFill = new THREE.Mesh(plane, guideFillMaterial);
+  guideFill.rotation.x = -Math.PI / 2; guideFill.scale.setScalar(0.9); guideFill.renderOrder = 8;
+  scene.add(guideFill);
+  const arrowCanvas = document.createElement('canvas'); arrowCanvas.width = 96; arrowCanvas.height = 112;
+  const arrowContext = arrowCanvas.getContext('2d');
+  if (arrowContext) {
+    arrowContext.fillStyle = '#65482e'; arrowContext.beginPath(); arrowContext.roundRect(11, 3, 74, 65, 18); arrowContext.fill();
+    arrowContext.fillStyle = '#ffdb71'; arrowContext.beginPath(); arrowContext.roundRect(15, 7, 66, 57, 14); arrowContext.fill();
+    arrowContext.fillStyle = '#65482e'; arrowContext.beginPath(); arrowContext.moveTo(16, 72); arrowContext.lineTo(80, 72); arrowContext.lineTo(48, 106); arrowContext.closePath(); arrowContext.fill();
+    arrowContext.fillStyle = '#ffdb71'; arrowContext.beginPath(); arrowContext.moveTo(26, 76); arrowContext.lineTo(70, 76); arrowContext.lineTo(48, 99); arrowContext.closePath(); arrowContext.fill();
+    arrowContext.fillStyle = '#65482e'; arrowContext.font = 'bold 42px Georgia'; arrowContext.textAlign = 'center'; arrowContext.fillText('!', 48, 49);
+  }
+  const arrowTexture = new THREE.CanvasTexture(arrowCanvas); arrowTexture.colorSpace = THREE.SRGBColorSpace; textures.add(arrowTexture);
+  const arrowMaterial = new THREE.SpriteMaterial({ map: arrowTexture, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }); materials.add(arrowMaterial);
+  const guideArrow = new THREE.Sprite(arrowMaterial); guideArrow.scale.set(0.7, 0.82, 1); guideArrow.renderOrder = 10; scene.add(guideArrow);
   const emoteMaterial = new THREE.SpriteMaterial({ transparent: true, depthTest: false });
   materials.add(emoteMaterial);
   const emoteCanvas = document.createElement('canvas');
@@ -191,6 +219,21 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
   const observer = new ResizeObserver(resize); observer.observe(host); resize();
   function tileAt(clientX: number, clientY: number) {
     const rect = canvas.getBoundingClientRect();
+    const pixels = rect.height / (camera.top - camera.bottom);
+    // Raised goods and the instruction marker belong to their own tile, even when their picture
+    // sits above a different tile in this oblique camera. The visible thing is the click target.
+    if (guideArrow.visible && hintX >= 0) {
+      pickVector.copy(guideArrow.position).project(camera);
+      const px = rect.left + (pickVector.x + 1) * rect.width / 2, py = rect.top + (1 - pickVector.y) * rect.height / 2;
+      if (Math.abs(clientX - px) <= guideArrow.scale.x * pixels / 2 + 5 && Math.abs(clientY - py) <= guideArrow.scale.y * pixels / 2 + 5) return { x: hintX, z: hintZ };
+    }
+    if (current) for (const drop of current.drops) {
+      const x = Math.round(drop.x), z = Math.round(drop.z), t = current.tile(x, z);
+      const y = t.height + (t.surface === 'stone' ? 0.31 : t.wet ? -0.02 : 0.12);
+      pickVector.set(drop.x + 0.21, y + 0.27, drop.z + 0.3).project(camera);
+      const px = rect.left + (pickVector.x + 1) * rect.width / 2, py = rect.top + (1 - pickVector.y) * rect.height / 2;
+      if (Math.hypot(clientX - px, clientY - py) <= Math.max(18, 0.3 * pixels)) return { x, z };
+    }
     mouse.set((clientX - rect.left) / rect.width * 2 - 1, 1 - (clientY - rect.top) / rect.height * 2);
     ray.setFromCamera(mouse, camera);
     const hit = ray.intersectObject(earth, false)[0];
@@ -216,9 +259,9 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
       const ditch = tile.surface === 'ditch' || tile.surface === 'spring';
       const floor = y - (ditch ? 0.22 : 0);
       const bottom = Math.min(-1.65, floor - 0.45);
-      put(earth, x, (bottom + floor) / 2, z, 0.99, floor - bottom, 0.99, 0, ((x + z) % 3 === 0 ? 0x94754e : 0x826548));
+      put(earth, x, (bottom + floor) / 2, z, 1.001, floor - bottom, 1.001, 0, ((x + z) % 3 === 0 ? 0xb49a70 : 0xa78d66));
       const grassColor = ((x * 7 + z * 3) % 4 === 0) ? 0x81914e : ((x + z) % 2 ? 0x75864c : 0x7d8b50);
-      put(top, x, floor + 0.025, z, 0.97, 0.05, 0.97, 0, ditch ? 0x564e38 : tile.surface === 'stone' ? 0x797d75 : grassColor);
+      put(top, x, floor + 0.025, z, 1.001, 0.05, 1.001, 0, ditch ? 0x564e38 : tile.surface === 'stone' ? 0x797d75 : grassColor);
       if (tile.damp && !ditch) flat(wetBank, x, y + 0.055, z, 0.95, 0.9);
       if (tile.wet) {
         put(water, x, floor + 0.085, z, 0.97, 0.08, 0.97);
@@ -235,7 +278,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
         if (tile.moss) put(moss, x, y + 0.055, z, 1, 1, 1);
       }
       if (!ditch && tile.surface === 'grass' && tile.crop < 0 && tile.fixture === 'none') {
-        put(grasses, x - 0.31, y + 0.05, z - 0.28, 0.6, 0.65, 0.6, x * 1.3 + z);
+        put(grasses, x + Math.sin(x * 9.1 + z * 1.7) * 0.32, y + 0.05, z + Math.cos(x * 7.3 - z * 2.9) * 0.31, 0.6, 0.65, 0.6, x * 1.3 + z);
         if ((x * 3 + z * 7) % 11 === 0) put(flowers, x + 0.25, y + 0.05, z + 0.2, 0.7, 0.7, 0.7);
       }
       if (tile.crop >= 0) {
@@ -251,16 +294,17 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
           put(coverBeam, x, y + 1.76, z - 0.48, 1.03, 0.045, 0.04);
           put(coverBeam, x - 0.46, y + 0.85, z - 0.45, 0.055, 1.7, 0.055);
         } else {
-          put(trunks, x - 0.38, y + 0.88, z - 0.38, 0.1, 1.75, 0.1);
-          put(leaves, x, y + 1.77, z, 1.12, 1.1, 1.12, x + z);
+          put(trunks, x - 0.38, y + 1.03, z - 0.38, 0.12, 2.06, 0.12);
+          put(leaves, x - 0.14, y + 1.94, z - 0.13, 1.05, 1, 1.05, x + z);
         }
       }
     }
     for (const drop of lab.drops) {
       const tile = lab.tile(Math.max(0, Math.min(WIDTH - 1, Math.round(drop.x))), Math.max(0, Math.min(DEPTH - 1, Math.round(drop.z))));
-      const y = tile.height + (tile.wet ? -0.02 : 0.16);
-      flat(dropShadows, drop.x, tile.height + 0.065, drop.z, 0.42, 0.3);
-      put(drop.item === 'wheat' ? grain : fiber, drop.x, y + Math.sin(time * 3 + drop.id) * 0.025, drop.z, 0.85, 0.85, 0.85, time * 0.08);
+      const y = tile.height + (tile.surface === 'stone' ? 0.31 : tile.wet ? -0.02 : 0.12);
+      flat(dropShadows, drop.x + 0.21, y + 0.015, drop.z + 0.3, 0.45, 0.33);
+      const scale = drop.item === 'wheat' ? 1 : 1.25;
+      put(drop.item === 'wheat' ? grain : fiber, drop.x + 0.21, y + Math.sin(time * 3 + drop.id) * 0.025, drop.z + 0.3, scale, scale, scale, -0.25);
     }
     const mx = Math.max(0, Math.min(WIDTH - 1, Math.round(lab.mob.x))), mz = Math.max(0, Math.min(DEPTH - 1, Math.round(lab.mob.z)));
     const my = lab.tile(mx, mz).height;
@@ -285,7 +329,15 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
       put(motes, lab.mob.x + Math.cos(a) * r, my + 0.5 + (n % 3) * 0.18, lab.mob.z + Math.sin(a) * r);
     }
     selection.visible = hint !== null;
-    if (hint) selection.position.set(hint.x, lab.tile(hint.x, hint.z).height + 0.09, hint.z);
+    hintX = hint?.x ?? -1; hintZ = hint?.z ?? -1;
+    guideFill.visible = guideArrow.visible = hint !== null;
+    if (hint) {
+      const hy = lab.tile(hint.x, hint.z).height;
+      selection.position.set(hint.x, hy + 0.09, hint.z);
+      guideFill.position.set(hint.x, hy + 0.08, hint.z);
+      guideArrow.position.set(hint.x, hy + 0.94 + Math.sin(time * 3.8) * 0.1, hint.z);
+      guideFillMaterial.opacity = 0.22 + Math.sin(time * 3.8) * 0.06;
+    }
     for (const b of batches) { b.instanceMatrix.needsUpdate = true; if (b.instanceColor) b.instanceColor.needsUpdate = true; }
     renderer.render(scene, camera);
     canvas.dataset.calls = String(renderer.info.render.calls);
