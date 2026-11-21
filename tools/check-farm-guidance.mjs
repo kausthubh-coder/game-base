@@ -109,7 +109,9 @@ try{
  browser=await launchChrome();report.renderer=browser.gameRenderer;
  if(!args.includes('--anchors-only')&&!args.includes('--budgets-only')){
  for(const [label,width,height] of [['desktop',1366,768],['phone',390,844]])for(const quality of ['high','low']){
-  current='farm-help-'+label+'-'+quality;await load(farmRaw,quality,width,height);await shot(current+'-hud');await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('2 planks and 1 fiber')&&cap.text.includes('One fence piece is enough'),'missing first farm hint');
+  current='farm-help-'+label+'-'+quality;await load(farmRaw,quality,width,height);
+  const hud=await shot(current+'-hud');must(hud.text.includes('Use Build (G) to place Fence on the gold square by the pond'),'missing first farm tracker');
+  await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('One fence piece is enough')&&cap.text.includes('Press G or tap Build'),'missing first farm hint');
  }
  current='ordinary-fence';await load(farmRaw,'high',1366,768);report.beforeFarm=await read();
  const bench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));await walk(bench.x+.5,bench.z+1.5,.15);await wait(s=>s.prompt==='Craft','workbench prompt');await press('KeyE');await shot('fence-recipe');must(await page.locator('[data-key=\"make:fence\"]').count()===1,'Fence recipe absent');await press('Escape');await place('fence',10,21,-230);

@@ -200,7 +200,7 @@ export function install(view: GameView): void {
   function drawQuest(): void {
     const quest: QuestView | null = sys.quests?.tracked() ?? null;
     let signature = quest ? quest.id : '';
-    if (quest) for (const step of quest.steps) signature += `|${step.done ? 1 : 0}${stepCount(step)}`;
+    if (quest) for (const step of quest.steps) signature += `|${step.done ? 1 : 0}${stepCount(step)}${step.text}`;
     if (signature === questShown) return;
     questShown = signature;
     hud.setQuest(quest ? { title: quest.title, steps: quest.steps.map((step) => ({ text: stepText(step), done: step.done })) } : null);

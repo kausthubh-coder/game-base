@@ -2,11 +2,13 @@
 // second and after any event, keeps the flags `quest.<id>.started`, `quest.<id>.done` and
 // `quest.<id>.step`, and puts the quest mark over whoever the open step asks the player to talk to.
 
+import { AIR, BLOCKS } from '../../content/blocks.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import type { EventName, Game, NpcId, QuestId, QuestStepView, QuestView, QuestsApi, SimSystem } from '../api.sim.ts';
 import type { Kernel } from '../kernel.sim.ts';
 import { distance2d } from '../move.sim.ts';
-import { QUESTS, waitsFor, type QuestDef, type StepDef } from '../content/quests.ts';
+import { MOSS_PEN_DIRECTIONS, QUESTS, waitsFor, type QuestDef, type StepDef } from '../content/quests.ts';
+import { FIRST_MOSS_PEN } from '../content/region.ts';
 import { apply, bagCount, holds, petOf, placeAt, questState, walk, type QuestState } from './rules.sim.ts';
 
 /** Seconds between two checks when nothing happened. */
@@ -233,6 +235,39 @@ export function createQuests(game: Game, defs: readonly QuestDef[] = QUESTS): Qu
     return view;
   }
 
+  /** The pen is one saved step. Its directions follow the bag and the player's own bench. */
+  function mossPenDirections(view: QuestStepView): void {
+    if (bagCount(game, 'fence') === 0) {
+      let nearest: Vec3 | undefined;
+      let distance = Infinity;
+      for (const placed of game.systems.placeables?.all() ?? []) {
+        if (placed.kind !== 'workbench') continue;
+        const at = { x: placed.x + 0.5, y: placed.y, z: placed.z + 0.5 };
+        const candidate = distance2d(at, game.player.pos);
+        if (candidate >= distance) continue;
+        nearest = at;
+        distance = candidate;
+      }
+      Object.assign(view, nearest ? MOSS_PEN_DIRECTIONS.craft : MOSS_PEN_DIRECTIONS.bench);
+      view.at = nearest;
+      return;
+    }
+
+    const { world, systems } = game;
+    const { x, y, z } = FIRST_MOSS_PEN;
+    const col = Math.floor(x), row = Math.floor(z);
+    // Point toward the pond from afar. Once loaded, an edited or occupied square falls back to the pond.
+    if (world.isLoaded(col, row) && (
+      !BLOCKS[world.getBlock(col, y - 1, row)].solid || world.getBlock(col, y, row) !== AIR
+      || systems.placeables?.at(col, y, row) || systems.crops?.at(col, y - 1, row)
+    )) {
+      Object.assign(view, MOSS_PEN_DIRECTIONS.pond);
+      return;
+    }
+    Object.assign(view, MOSS_PEN_DIRECTIONS.place);
+    view.at = FIRST_MOSS_PEN;
+  }
+
   /** Rebuilds what `all()` and `tracked()` hand out. They return the same objects until the next check. */
   function refresh(): void {
     views = defs.map((def) => {
@@ -243,7 +278,12 @@ export function createQuests(game: Game, defs: readonly QuestDef[] = QUESTS): Qu
         summary: def.summary,
         state: p.state,
         chapter: def.chapter,
-        steps: def.steps.map((step, i) => stepView(step, p.state === 'done' || i < p.step, p.state === 'active' && i === p.step)),
+        steps: def.steps.map((step, i) => {
+          const open = p.state === 'active' && i === p.step;
+          const view = stepView(step, p.state === 'done' || i < p.step, open);
+          if (open && def.id === 'kitchen' && step.id === 'pen') mossPenDirections(view);
+          return view;
+        }),
       };
     });
     tracked = views.find((view) => view.id === follow && view.state === 'active') ?? views.find((view) => view.state === 'active') ?? null;

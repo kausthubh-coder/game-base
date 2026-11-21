@@ -236,6 +236,9 @@ export const ARRIVAL_IRRIGATION = {
 } as const;
 box(ARRIVAL_FIELD.x0, ARRIVAL_FIELD.soilY, ARRIVAL_FIELD.z0, ARRIVAL_FIELD.x1, ARRIVAL_FIELD.soilY, ARRIVAL_FIELD.z1, 'tilled_soil');
 
+/** A place for one fence within reach of the pond's damp, shaded stones. */
+export const FIRST_MOSS_PEN = { x: 10.5, y: GRANT_GROUND, z: -229.5 } as const;
+
 // ---- the dead garden: four dry beds, a broken fence around them, and the ruin of a house to the north
 {
   const g = GARDEN_GROUND, cx = GARDEN.x, cz = GARDEN.z;

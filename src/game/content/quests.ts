@@ -210,6 +210,25 @@ const uphill = stub('uphill'), gallery = stub('gallery'), lights = stub('lights'
 const itself = stub('itself'), roofs = stub('roofs'), keystones = stub('keystones'), green = stub('green');
 const pilgrimage = stub('pilgrimage');
 
+export const MOSS_PEN_DIRECTIONS = {
+  bench: {
+    text: 'Make and place a workbench',
+    hint: 'Open the Bag and choose By hand. Craft a Workbench with 4 planks, then set it down.',
+  },
+  craft: {
+    text: 'Craft Fence at your workbench',
+    hint: 'Walk to the marked workbench and open Craft with E. In Make, craft Fence with 2 planks and 1 fiber. One fence piece is enough.',
+  },
+  place: {
+    text: 'Use Build (G) to place Fence on the gold square by the pond',
+    hint: 'Select Fence in your quick slots. Move it there from the Bag if needed. Press G or tap Build, then place it on the gold square beside the shaded stones. One fence piece is enough.',
+  },
+  pond: {
+    text: 'Place one Fence near damp, shaded stones',
+    hint: 'Look for exposed stones with shade and water within two blocks. Select Fence in your quick slots and use Build to place one piece nearby.',
+  },
+} as const;
+
 export const QUESTS: readonly QuestDef[] = [
   // ---------------------------------------------------------------------------- chapter 1: the Shut Door
   quest({
@@ -296,7 +315,7 @@ export const QUESTS: readonly QuestDef[] = [
       scene('gate', 18, 'Meet Hobb and Dax at your gate', { at: 'plot', place: 'grant.stone' }),
       kitchen('kitchen', 'do', 'Build an oven and a table: a kitchen', { at: 'plot', place: 'grant.center' }),
       kitchen('mosslings', 'watch', 'Watch the mosslings on the wet stones by your pond', { at: 'plot.pond', place: 'grant.rocks', hint: 'The field book draws their page: damp stone, shade, and they pay in moss.' }),
-      { id: 'pen', kind: 'do', text: 'Place a fence beside the shaded pond stones', done: { flag: FLAG.farmBuilt('moss') }, gate: true, at: 'plot', place: 'grant.rocks', hint: 'At your workbench, open Make and craft Fence with 2 planks and 1 fiber. Select Fence in your quick slots. Press G, or tap Build, then place it beside the shaded stones at the pond. One fence piece is enough to start. When the Mossling pen label appears, walk up and press E to check it.' },
+      { id: 'pen', kind: 'do', text: 'Build a Mossling pen', done: { flag: FLAG.farmBuilt('moss') }, gate: true, at: 'plot', place: 'grant.rocks' },
       // The settlement's card: "E" by Hobb, pick a room, and she follows you there (src/game/settlement, `lead`).
       choice('rooms', ['hobb', 'dax'], 'Walk Hobb to her room, then Dax to his', { at: 'plot', place: 'grant.center', hint: 'Press E by Hobb for her card, pick a room, and walk her to it.' }),
       kitchen('beds', 'do', 'Stuff two more beds with moss, under a roof', { at: 'plot', place: 'grant.center' }),

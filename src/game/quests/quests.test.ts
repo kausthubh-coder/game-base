@@ -441,3 +441,39 @@ test('the grey fox pack marker points at its authored encounter, rather than the
  const at=p.sys.region.place(pack.place!).at;
  expect(Math.hypot(at.x-4,at.z+328)).toBeLessThan(1);
 });
+
+test('the first Mossling pen points to the workbench, then to a spot where one fence starts the farm', () => {
+  const p = newPlay({ seed: 41 });
+  p.sys.quests.skipTo('kitchen');
+  for (const flag of ['scene.18', 'step.kitchen.kitchen', 'step.kitchen.mosslings']) p.game.flags.set(flag, true);
+  p.teleport({ x: 10.5, z: -227.5 });
+  expect(p.sys.placeables.place('workbench', 10, 22, -226, 0)).not.toBeNull();
+  p.sys.inventory.add('plank', 2);
+  p.sys.inventory.add('fiber', 1);
+  p.advance(0.5);
+
+  const step = () => p.sys.quests.tracked()?.steps.find((entry) => !entry.done);
+  expect(step()?.id).toBe('pen');
+  expect(step()?.text).toBe('Craft Fence at your workbench');
+  expect(step()?.at).toEqual({ x: 10.5, y: 22, z: -225.5 });
+  expect(p.make('fence')).toBe(true);
+  p.advance(0.5);
+  expect(step()?.text).toContain('gold square');
+  const at = step()?.at;
+  expect(at).toEqual({ x: 10.5, y: 22, z: -229.5 });
+
+  const continued = p.reload();
+  continued.advance(0.5);
+  const resumedStep = () => continued.sys.quests.tracked()?.steps.find((entry) => !entry.done);
+  expect(resumedStep()?.at).toEqual(at);
+  expect(continued.sys.placeables.place('workbench', 10, 22, -230, 0)).not.toBeNull();
+  continued.advance(0.5);
+  expect(resumedStep()?.text).toBe('Place one Fence near damp, shaded stones');
+  expect(resumedStep()?.at).toEqual(continued.sys.region.place('grant.rocks').at);
+
+  expect(p.take('fence')).toBe(true);
+  expect(p.use(Math.floor(at!.x), at!.y - 1, Math.floor(at!.z))).toBe(true);
+  p.advance(3);
+  expect(p.sys.farms.get('moss')?.living).toBe(true);
+  expect(step()?.id).toBe('rooms');
+});
