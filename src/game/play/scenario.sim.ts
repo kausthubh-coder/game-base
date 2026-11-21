@@ -21,7 +21,7 @@ export interface Start {
 /** Something that must be true, and whether it is. */
 export type Fact = readonly [what: string, holds: boolean];
 
-export interface CampaignScenario {
+export interface Scenario {
   /** The file's name without `.sim.ts`. */
   name: string;
   /** One sentence: what is played and what must come of it. */
@@ -46,7 +46,7 @@ export interface HeadlessScenario {
   }[];
 }
 
-export type Scenario = CampaignScenario | HeadlessScenario;
+export type RunnableScenario = Scenario | HeadlessScenario;
 
 export interface Outcome {
   name: string;
@@ -124,7 +124,7 @@ function runHeadless(scenario: HeadlessScenario): Outcome {
   }
 }
 
-export function runScenario(scenario: Scenario): Outcome {
+export function runScenario(scenario: RunnableScenario): Outcome {
   if ('headless' in scenario) return runHeadless(scenario);
   const invariants = createInvariants();
   const ears = listenForErrors();

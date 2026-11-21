@@ -168,6 +168,25 @@ describe('the editable farming lab', () => {
     conserve(lab);
   });
 
+  test('a blocked outlet backs up to the bed, then drains when the chest returns', () => {
+    const lab = createLab('collector');
+    lab.use('clear', 8, 4);
+    advance(lab, 120);
+    const backup = lab.totals.produced.moss_fiber;
+    expect(backup).toBeGreaterThan(1);
+    advance(lab, 100);
+    expect(lab.totals.produced.moss_fiber).toBe(backup);
+    expect(lab.totals.chest.moss_fiber).toBe(0);
+    lab.use('chest', 8, 4);
+    until(lab, () => lab.totals.produced.moss_fiber > backup);
+    const delivered = lab.stored(8, 4).moss_fiber;
+    expect(delivered).toBeGreaterThan(0);
+    lab.use('gather', 8, 4);
+    expect(lab.bag.moss_fiber).toBe(delivered);
+    expect(lab.stored(8, 4).moss_fiber).toBe(0);
+    conserve(lab);
+  });
+
   test('several origins feed one chest and receipts keep their birthplace and tended state', () => {
     const lab = createLab('collector');
     for (const x of [4, 5]) lab.use('seed', x, 2);
