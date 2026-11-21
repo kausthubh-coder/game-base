@@ -215,7 +215,8 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
       const y = tile.height;
       const ditch = tile.surface === 'ditch' || tile.surface === 'spring';
       const floor = y - (ditch ? 0.22 : 0);
-      put(earth, x, (-1.65 + floor) / 2, z, 0.99, floor + 1.65, 0.99, 0, ((x + z) % 3 === 0 ? 0x94754e : 0x826548));
+      const bottom = Math.min(-1.65, floor - 0.45);
+      put(earth, x, (bottom + floor) / 2, z, 0.99, floor - bottom, 0.99, 0, ((x + z) % 3 === 0 ? 0x94754e : 0x826548));
       const grassColor = ((x * 7 + z * 3) % 4 === 0) ? 0x81914e : ((x + z) % 2 ? 0x75864c : 0x7d8b50);
       put(top, x, floor + 0.025, z, 0.97, 0.05, 0.97, 0, ditch ? 0x564e38 : tile.surface === 'stone' ? 0x797d75 : grassColor);
       if (tile.damp && !ditch) flat(wetBank, x, y + 0.055, z, 0.95, 0.9);
