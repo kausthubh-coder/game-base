@@ -9,6 +9,8 @@ import { WIDTH, DEPTH, type createLab } from '../../src/game/farming-lab/lab.sim
 
 type Lab = ReturnType<typeof createLab>;
 type Batch = THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
+// Keep each terrace lip, but shorten its display height so the near bank cannot hide the current.
+const elevation = (height: number) => height * 0.35;
 
 /** A small, real-art garden. The lab owns every rule; this module only reads and draws it. */
 export function createLabView(host: HTMLElement, pick: (x: number, z: number) => void, hover: (x: number, z: number) => void) {
@@ -141,6 +143,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
   let action: THREE.AnimationAction | null = null;
   let lastTime = 0;
   let previousX = 0, previousZ = 0;
+  let previousState: Lab['mob']['state'] | null = null, startledAt = 0;
   new GLTFLoader().load(new URL('../../public/assets/models/cast-mossling.glb', import.meta.url).href, (gltf) => {
     if (disposed) {
       gltf.scene.traverse((object) => { if (object instanceof THREE.Mesh) { object.geometry.dispose(); const ms = Array.isArray(object.material) ? object.material : [object.material]; for (const m of ms) m.dispose(); } });
@@ -229,7 +232,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
     }
     if (current) for (const drop of current.drops) {
       const x = Math.round(drop.x), z = Math.round(drop.z), t = current.tile(x, z);
-      const y = t.height + (t.surface === 'stone' ? 0.31 : t.wet ? -0.02 : 0.12);
+      const y = elevation(t.height) + (t.surface === 'stone' ? 0.31 : t.wet ? -0.02 : 0.12);
       pickVector.set(drop.x + 0.21, y + 0.27, drop.z + 0.3).project(camera);
       const px = rect.left + (pickVector.x + 1) * rect.width / 2, py = rect.top + (1 - pickVector.y) * rect.height / 2;
       if (Math.hypot(clientX - px, clientY - py) <= Math.max(18, 0.3 * pixels)) return { x, z };
@@ -255,7 +258,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
     for (const b of batches) b.count = 0;
     for (let z = 0; z < DEPTH; z++) for (let x = 0; x < WIDTH; x++) {
       const tile = lab.tile(x, z);
-      const y = tile.height;
+      const y = elevation(tile.height);
       const ditch = tile.surface === 'ditch' || tile.surface === 'spring';
       const floor = y - (ditch ? 0.22 : 0);
       const bottom = Math.min(-1.65, floor - 0.45);
@@ -301,23 +304,27 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
     }
     for (const drop of lab.drops) {
       const tile = lab.tile(Math.max(0, Math.min(WIDTH - 1, Math.round(drop.x))), Math.max(0, Math.min(DEPTH - 1, Math.round(drop.z))));
-      const y = tile.height + (tile.surface === 'stone' ? 0.31 : tile.wet ? -0.02 : 0.12);
+      const y = elevation(tile.height) + (tile.surface === 'stone' ? 0.31 : tile.wet ? -0.02 : 0.12);
       flat(dropShadows, drop.x + 0.21, y + 0.015, drop.z + 0.3, 0.45, 0.33);
       const scale = drop.item === 'wheat' ? 1 : 1.25;
       put(drop.item === 'wheat' ? grain : fiber, drop.x + 0.21, y + Math.sin(time * 3 + drop.id) * 0.025, drop.z + 0.3, scale, scale, scale, -0.25);
     }
     const mx = Math.max(0, Math.min(WIDTH - 1, Math.round(lab.mob.x))), mz = Math.max(0, Math.min(DEPTH - 1, Math.round(lab.mob.z)));
-    const my = lab.tile(mx, mz).height;
-    const moving = lab.mob.state === 'walking' || lab.mob.state === 'searching';
+    const my = elevation(lab.tile(mx, mz).height);
+    const moving = lab.mob.state === 'walking';
     const resting = lab.mob.state === 'settling' || lab.mob.state === 'resting';
     const shedding = lab.mob.state === 'shedding';
+    if (lab.mob.state === 'startled' && previousState !== 'startled') startledAt = time;
+    previousState = lab.mob.state;
+    const flinch = lab.mob.state === 'startled' ? Math.max(0, 1 - (time - startledAt) / 0.35) : 0;
     const bob = moving ? Math.abs(Math.sin(time * 9)) * 0.055 : 0;
     const dx = lab.mob.x - previousX, dz = lab.mob.z - previousZ;
     if (moving && Math.hypot(dx, dz) > 0.001) mob.rotation.y = Math.atan2(dx, dz);
     previousX = lab.mob.x; previousZ = lab.mob.z;
     mob.position.set(lab.mob.x, my + 0.08 + bob, lab.mob.z);
-    mob.scale.set(1, resting ? 0.78 : 1, 1);
-    if (shedding) mob.rotation.z = Math.sin(time * 23) * 0.075; else mob.rotation.z = 0;
+    mob.scale.set(1 + flinch * 0.1, resting ? 0.78 : 1 - flinch * 0.12, 1 + flinch * 0.1);
+    mob.rotation.x = flinch * -0.16;
+    if (shedding) mob.rotation.z = Math.sin(time * 23) * 0.075; else mob.rotation.z = flinch * 0.08;
     const next = moving ? walk : shedding ? special : idle;
     if (next && next !== action) { action?.fadeOut(0.15); next.reset().fadeIn(0.15).play(); action = next; }
     mixer?.update(Math.min(Math.max(0, time - lastTime), 0.1));
@@ -332,7 +339,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
     hintX = hint?.x ?? -1; hintZ = hint?.z ?? -1;
     guideFill.visible = guideArrow.visible = hint !== null;
     if (hint) {
-      const hy = lab.tile(hint.x, hint.z).height;
+      const hy = elevation(lab.tile(hint.x, hint.z).height);
       selection.position.set(hint.x, hy + 0.09, hint.z);
       guideFill.position.set(hint.x, hy + 0.08, hint.z);
       guideArrow.position.set(hint.x, hy + 0.94 + Math.sin(time * 3.8) * 0.1, hint.z);
@@ -347,7 +354,7 @@ export function createLabView(host: HTMLElement, pick: (x: number, z: number) =>
   return {
     draw,
     screenAt(x: number, z: number) {
-      const y = current?.tile(x, z).height ?? 0;
+      const y = elevation(current?.tile(x, z).height ?? 0);
       vector.set(x, y + 0.05, z).project(camera);
       const rect = canvas.getBoundingClientRect();
       return { x: rect.left + (vector.x + 1) * rect.width / 2, y: rect.top + (1 - vector.y) * rect.height / 2 };
