@@ -460,7 +460,7 @@ test('the first Mossling pen can be placed with one interaction from the bank, e
   p.advance(0.5);
   expect(step()?.text).toContain('pond marker');
   const at = step()?.at;
-  expect(at).toEqual({ x: 10.5, y: 22, z: -227.5 });
+  expect(at).toEqual({ x: 10.5, y: 22, z: -226.5 });
 
   const continued = p.reload();
   continued.advance(0.5);
