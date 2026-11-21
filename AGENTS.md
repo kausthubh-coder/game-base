@@ -32,6 +32,7 @@ They are in `.agents/skills`. Load the one that fits before you start.
 | Build or change a rule, a system, something drawn, a panel | `make-feature` |
 | Add a check, test something, or a bug was reported | `test-game` |
 | Play like a person to find what scripts miss: bugs, polish, how it looks and feels | `playtest-game` |
+| Open the game at a quest and hand the browser to Kausthubh | `play-from-quest` |
 | Prove a change works before saying done | `verify-game` |
 | A rule where the order of events is the risk, or "model-check this" | `formal-game`, then `verify-build-stroke` for build mode |
 | A menu, a panel, the HUD, dialogue, the map, or how any of it looks | `make-ui` |
