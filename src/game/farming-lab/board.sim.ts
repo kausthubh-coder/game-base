@@ -59,7 +59,10 @@ export function groundFor(layout: Layout): Tile[] {
   const tiles = Array.from({ length: SIZE }, blank);
   const set = (x: number, z: number, ground: Partial<Ground>) =>
     Object.assign(tiles[cell(x, z)], ground);
-  set(1, 3, { surface: 'spring' });
+  set(0, 4, { surface: 'spring' });
+  // A working irrigation ditch already waters wheat. The first two digs extend it towards the tree.
+  for (const x of [0, 1]) set(x, 3, { surface: 'ditch', modified: true });
+  if (layout === 'starter' || layout === 'open') set(0, 2, { crop: 1, modified: true });
   // The starting patch has one natural tree shading a rock. The other examples are ordinary edits.
   if (layout === 'starter' || layout === 'open' || layout === 'broken')
     set(3, 2, { surface: 'stone', cover: 'tree' });

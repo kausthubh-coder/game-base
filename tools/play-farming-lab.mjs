@@ -27,7 +27,7 @@ try {
     counts = page.locator('#counts'),
     thought = page.locator('#thought');
   const checkText = (loc, text) => loc.filter({ hasText: text }).waitFor({ timeout: 8500 });
-  await checkText(title, 'Branch the spring');
+  await checkText(title, 'Branch the wheat ditch');
   await page.screenshot({ path: root + '/before.png' });
   // Use keyboard inspection to locate a tile, then real pointer input at its indicated position.
   async function arrowPick(keys) {
@@ -74,12 +74,27 @@ try {
   const menu = test.locator('#layout');
   const observe = async (layout, text) => {
     await menu.selectOption(layout);
+    await checkText(
+      test.locator('#objective'),
+      { open: 'Open riverbank', roofed: 'Roofed pen', collector: 'Downhill collector' }[layout],
+    );
     await checkText(test.locator('#counts'), text);
     await test.screenshot({ path: root + '/' + layout + '.png' });
     return test.locator('#counts').innerText();
   };
   const roofed = await observe('roofed', '1 shed');
   const open = await observe('open', '1 shed');
+  // Sow on a wet sunny bank, harvest its sheaf, and see the two units reach the bag.
+  await test.getByRole('button', { name: 'Sow wheat', exact: true }).click();
+  await test.locator('#scene').focus();
+  await test.keyboard.press('ArrowLeft');
+  await test.keyboard.press('Enter');
+  await test.locator('#subject').filter({ hasText: 'Ripe wheat' }).waitFor({ timeout: 20000 });
+  await test.getByRole('button', { name: 'Gather', exact: true }).click();
+  await test.locator('#scene').focus();
+  await test.keyboard.press('Enter');
+  await test.keyboard.press('Enter');
+  await checkText(test.locator('#counts'), /Wheat\s+2 picked/);
   const collector = await observe('collector', /\b[1-9]\d* delivered/);
   // Record the saved contents at the ordinary pagehide boundary before reloading.
   await test.reload();

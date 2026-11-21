@@ -93,6 +93,7 @@ function open(which: Layout, restore: boolean) {
   inspected = { x: 3, z: 2 };
   $('feedback').hidden = true;
   choose(which === 'starter' ? 'dig' : 'inspect');
+  hud();
 }
 function choose(id: Brush) {
   brush = id;
@@ -115,7 +116,6 @@ for (const [id, label, hint, sheet, col, row] of brushes) {
   buttons.set(id, button);
   $('tools').append(button);
 }
-open(layout, true);
 function pick(x: number, z: number) {
   inspected = { x, z };
   if (brush === 'inspect') {
@@ -161,7 +161,7 @@ function guide() {
       if (missing !== undefined) {
         hint = { x: missing, z: 3 };
         return [
-          missing === 2 ? 'Branch the spring' : 'Reach the rock',
+          missing === 2 ? 'Branch the wheat ditch' : 'Reach the rock',
           'Use Dig ditch on the marked tile.',
         ];
       }
@@ -300,4 +300,5 @@ window.addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) persist();
 });
+open(layout, true);
 requestAnimationFrame(frame);

@@ -27,9 +27,10 @@ const conserve = (lab: Lab): void => {
 };
 
 describe('the editable farming lab', () => {
-  test('two missing cuts connect the starter spring to the shaded stone', () => {
+  test('two missing cuts branch the existing wheat ditch to the shaded stone', () => {
     const lab = createLab();
-    expect(lab.tile(1, 3).surface).toBe('spring');
+    expect(lab.tile(1, 3)).toMatchObject({surface:'ditch', wet:true});
+    expect(lab.tile(0, 2)).toMatchObject({crop:1, damp:true});
     expect(lab.tile(3, 2).moss).toBe(false);
     lab.use('dig', 2, 3);
     lab.step();
