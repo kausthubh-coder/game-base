@@ -29,3 +29,5 @@ Run `bun tools/demo.mjs dev farming-lab <your checkout port>` and open the print
 To test the same current with wheat, sow on a sunny bank beside the collector ditch, harvest the ripe sheaf and watch it fall into the stream. For a water harvest, sow in a dry level trench alongside a lower wet channel. When the crop ripens, connect the higher trench to the spring. The water uproots the wheat and carries it to the same inlet.
 
 Reproduce the three-design comparison with `bun tools/sim.ts scenarios farming-lab`. Run `bun test src/game/farming-lab` for the dry-fence control, broken water paths, blocked approaches, false collector intakes, crop flushing, save continuity and rolling production records. The prototype groups nearby drop origins with repeated output over two simulated minutes. Collection receipts preserve each good's birthplace.
+
+Run `bun tools/play-farming-lab.mjs <lab-url>` for the browser replay. It records the two digs, arrival, shedding and pickup. It also checks the other layouts, a collector reload and phone-width controls. The clip, screenshots and observed counts land in `.artifacts/farming-lab/`.
