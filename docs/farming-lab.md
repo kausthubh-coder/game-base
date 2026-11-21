@@ -21,3 +21,11 @@ Build an editable patch of the homestead on the farm-directions branch. The lab 
 ## Interface between the simulation and the demo
 
 `src/game/farming-lab/lab.sim.ts` exports `createLab(layout?: Layout)`, `WIDTH=10`, `DEPTH=7`, types `Layout` (starter, open, roofed, collector, broken), `Tool` (dig, roof, fence, stone, seed, chest, lower, clear, gather). `lab.use(tool,x,z)` returns a short player-facing result. `lab.step()` advances one kernel STEP. `lab.tile(x,z)` returns surface (grass, stone, ditch, spring), cover (none, tree, roof), fixture (none, fence, chest), height, damp, wet, moss, crop (-1 for none, otherwise stage 0–3), and flow (null or {x,z}). `lab.mob` has continuous x,z at tile centers in tile-index coordinates (integer means centered), and state (searching, walking, settling, shedding, resting, startled). `lab.drops` have x,z,item,count,id. `lab.totals` exposes produced, hand and chest, each with moss_fiber and wheat counts. `lab.save()` and `lab.load(data)` round-trip all progress. Starter spring at (1,3), missing cuts at (2,3) and (3,3), tree-shaded stone at (3,2). Coordinates refer only to fixtures and starter hints.
+
+## Playing the lab
+
+Run `bun tools/demo.mjs dev farming-lab <your checkout port>` and open the printed URL. The first meadow starts with the spade selected. Dig both marked tiles, watch the Mossling settle, then click its tuft. Each meadow keeps its own local save. **Reset** restores the selected example.
+
+To test the same current with wheat, sow on a sunny bank beside the collector ditch, harvest the ripe sheaf and watch it fall into the stream. For a water harvest, sow in a dry level trench alongside a lower wet channel. When the crop ripens, connect the higher trench to the spring. The water uproots the wheat and carries it to the same inlet.
+
+Reproduce the three-design comparison with `bun tools/sim.ts scenarios farming-lab`. Run `bun test src/game/farming-lab` for the dry-fence control, broken water paths, blocked approaches, false collector intakes, crop flushing, save continuity and rolling production records. The prototype groups nearby drop origins with repeated output over two simulated minutes. Collection receipts preserve each good's birthplace.

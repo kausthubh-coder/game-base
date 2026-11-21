@@ -1,0 +1,274 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #292e34;
+  color: var(--ui-paper);
+  font:
+    650 15px Nunito,
+    sans-serif;
+}
+main {
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  height: 100svh;
+}
+header,
+#workbench {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(100deg, #282d37, #373c46 58%, #272c35);
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px clamp(16px, 3vw, 54px);
+  border-bottom: 1px solid var(--ui-gold);
+  min-height: 58px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1,
+h2,
+#subject {
+  font-family: Fraunces, Georgia, serif;
+}
+h1 {
+  font-weight: 650;
+  font-size: clamp(22px, 2.3vw, 34px);
+  letter-spacing: -0.04em;
+}
+.designs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.designs label {
+  color: var(--ui-gold);
+}
+button,
+select {
+  font: inherit;
+  border: 1px solid #ad9c7d;
+  background: #3b4353;
+  color: #fff5df;
+  padding: 6px 12px;
+  border-radius: 20px;
+  cursor: pointer;
+}
+button:focus-visible,
+select:focus-visible,
+#scene:focus-visible {
+  outline: 3px solid #f4d784;
+  outline-offset: -2px;
+}
+#scene {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  min-height: 240px;
+  overflow: hidden;
+  background: #b6c6a0;
+}
+#scene canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+.objective {
+  position: absolute;
+  z-index: 2;
+  left: clamp(12px, 3vw, 54px);
+  top: clamp(10px, 2.5vh, 36px);
+  pointer-events: none;
+  color: #fff8e7;
+  text-shadow:
+    0 2px 3px #273023,
+    0 0 8px #26352c;
+}
+.objective h2 {
+  font-size: clamp(20px, 2.2vw, 32px);
+  font-weight: 650;
+}
+.objective p {
+  font-size: clamp(14px, 1.25vw, 18px);
+  margin-top: 3px;
+}
+#focus-tile {
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  border: 3px solid #ffd784;
+  transform: translate(-50%, -50%) rotate(45deg);
+  pointer-events: none;
+  z-index: 2;
+}
+#feedback {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #fff5e0;
+  background: #212635e8;
+  border: 1px solid var(--ui-gold);
+  border-radius: 18px;
+  padding: 5px 13px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 2;
+}
+#workbench {
+  border-top: 1px solid var(--ui-gold);
+  padding: 10px clamp(16px, 3vw, 54px) 12px;
+}
+.readings,
+.foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+.readings > div {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+#subject {
+  font-size: 20px;
+  color: #fff2da;
+}
+#conditions,
+.foot {
+  color: #d3d7d5;
+  font-size: 14px;
+}
+#counts {
+  color: #f0d9a8;
+  font-size: 14px;
+}
+#tools {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 9px 0;
+}
+#tools button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px 3px 5px;
+  min-height: 40px;
+  font-size: 14px;
+}
+#tools button[aria-pressed="true"] {
+  background: #e9d3a1;
+  color: #292f36;
+  border-color: #ffeac4;
+}
+.icon {
+  width: 28px;
+  height: 28px;
+  display: block;
+  background-size: 112px 112px;
+  image-rendering: pixelated;
+  flex: none;
+}
+#thought {
+  color: #f4dbaf;
+}
+dialog {
+  border: 2px solid #b8a27a;
+  border-radius: 12px;
+  color: #3b4255;
+  background: #f1e9db;
+  padding: 24px;
+}
+dialog p {
+  margin: 12px 0 20px;
+}
+dialog::backdrop {
+  background: #1e2333a6;
+}
+@media (max-width: 700px) {
+  body {
+    font-size: 14px;
+  }
+  header {
+    padding: 6px 12px;
+    min-height: 50px;
+  }
+  .designs {
+    gap: 5px;
+  }
+  .designs label {
+    display: none;
+  }
+  button,
+  select {
+    font-size: 14px;
+    min-height: 40px;
+    padding: 5px 9px;
+  }
+  .objective {
+    left: 12px;
+    right: 12px;
+    top: 8px;
+  }
+  .objective p {
+    font-size: 13px;
+  }
+  #workbench {
+    padding: 6px 10px;
+  }
+  .readings,
+  .readings > div {
+    align-items: flex-start;
+    gap: 1px;
+    flex-direction: column;
+  }
+  #counts,
+  #conditions,
+  .foot {
+    font-size: 12px;
+  }
+  #subject {
+    font-size: 16px;
+  }
+  #tools {
+    gap: 4px;
+    margin: 5px 0;
+  }
+  #tools button {
+    padding: 2px 6px;
+    gap: 2px;
+    font-size: 12px;
+    min-height: 44px;
+  }
+  .icon {
+    width: 20px;
+    height: 20px;
+    background-size: 80px 80px;
+  }
+  .foot {
+    display: block;
+  }
+  #thought {
+    display: block;
+  }
+  .objective h2 {
+    font-size: 20px;
+  }
+}
+@media (max-height: 560px) {
+  main {
+    min-height: 490px;
+  }
+}

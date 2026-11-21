@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#272b32"><title>Farming Lab · Game Base</title>
+</head>
+<body class="ui-book">
+  <main>
+    <header>
+      <h1>Farming Lab</h1>
+      <div class="designs"><label for="layout">Meadow</label>
+        <select id="layout"><option value="starter">First ditch</option><option value="open">Open riverbank</option><option value="roofed">Roofed pen</option><option value="collector">Downhill collector</option><option value="broken">Dry fence</option></select>
+        <button id="restart" type="button">Reset</button>
+      </div>
+    </header>
+    <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The meadow accepts arrow keys and Enter as its keyboard build controls. -->
+    <div id="scene" role="application" tabindex="0" aria-label="Editable meadow. Use arrow keys to inspect tiles and Enter to use your tool.">
+      <div class="objective"><h2 id="objective">Branch the spring</h2><p id="instruction"></p></div>
+      <div id="focus-tile" hidden></div>
+      <output id="feedback" hidden></output>
+    </div>
+    <section id="workbench" aria-label="Meadow tools">
+      <div class="readings"><div><strong id="subject"></strong><span id="conditions"></span></div>
+        <output id="counts"></output>
+      </div>
+      <div id="tools" role="group" aria-label="Placement tools"></div>
+      <div class="foot"><span id="tool-help"></span><span id="thought"></span></div>
+    </section>
+  </main>
+  <dialog id="confirm-reset"><form method="dialog"><h2>Reset this meadow?</h2><p>This replaces your edits in this layout.</p><button value="cancel" autofocus>Keep playing</button> <button value="reset">Reset meadow</button></form></dialog>
+  <script type="module" src="./main.ui.ts"></script>
+</body></html>
