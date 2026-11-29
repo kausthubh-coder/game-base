@@ -1,139 +1,178 @@
-// The 3D look of a room behind a door (`?interiors=3d`): built in the engine from the room's grid, roofless, with
-// the dark outside round it. This is the one file for the room's pieces. It is grey box now: each kind of cell is a
-// box or two in a flat colour. To dress a room, change what `piece` puts for a cell, or swap a cell's boxes for a
-// model of the props feature, and keep the footprint: the rules walk the grid (src/game/interiors/rooms.sim.ts).
-//
-// Space: the room's north-west corner is at the group's origin, x east and z south, one block a unit, the floor at y 0.
-// Every mesh of one material is merged into one, so a room costs a draw call a material.
+// Grid-aligned cutaway for the room camera. North is -z, and the floor is at y = 0.
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  lodgeBunks,
+  lodgeCounter,
+  lodgeDesk,
+  lodgeHearth,
+  lodgeRack,
+} from '../../features/props/builders/lodge-furniture.ts';
+import { lodgeFloor } from '../../features/props/builders/lodge-floor.ts';
+import { P } from '../../features/props/palette.ts';
+import { Shape } from '../../features/props/shape.ts';
 import { sizeOf, type RoomDef } from '../interiors/rooms.sim.ts';
 
-/** How tall the walls stand. The south wall, between the camera and the room, is low, like a doll's house. */
 export const WALL = 2.8;
 export const FRONT_WALL = 0.5;
 
 export interface Room3d {
   readonly group: THREE.Group;
-  /** Where the hearth's light is, for the flicker. */
   update(time: number): void;
   dispose(): void;
 }
 
-type Paint = 'plaster' | 'timber' | 'stone' | 'wood' | 'cloth' | 'floor' | 'ember' | 'iron' | 'dark';
-
-const COLORS: Record<Paint, number> = {
-  plaster: 0xd9c9a8,
-  timber: 0x6b4a2f,
-  stone: 0x8a8378,
-  wood: 0x9a6b40,
-  cloth: 0x7d8f6a,
-  floor: 0xa8804f,
-  ember: 0xff9a3c,
-  iron: 0x55565c,
-  dark: 0x1a1410,
-};
-
-/** One box: its corner in the room's blocks and its size. */
-type Box = [x: number, y: number, z: number, w: number, h: number, d: number, paint: Paint];
-
-/** The boxes of one cell, by its character in the grid. `front` is true on the south wall's row. */
-function piece(ch: string, x: number, z: number, front: boolean, room: RoomDef): Box[] {
-  const { w } = sizeOf(room);
-  switch (ch) {
-    case '#': {
-      const h = front ? FRONT_WALL : WALL;
-      const boxes: Box[] = [[x, 0, z, 1, h, 1, 'plaster'], [x, 0, z, 1, Math.min(h, 0.35), 1, 'stone']];
-      // A beam along the top of the tall walls, and posts at the corners.
-      if (!front) boxes.push([x, h - 0.2, z, 1, 0.2, 1, 'timber']);
-      if ((x === 0 || x === w - 1) && (z === 0 || front)) boxes.push([x - 0.05, 0, z - 0.05, 1.1, front ? FRONT_WALL + 0.3 : WALL + 0.1, 1.1, 'timber']);
-      return boxes;
-    }
-    case 'D':
-      // The doorway in the low south wall: two posts a little over the wall, and a mat. No lintel: it would hide the hero.
-      return [[x - 0.1, 0, z + 0.3, 0.2, FRONT_WALL + 0.5, 0.4, 'timber'], [x + 0.9, 0, z + 0.3, 0.2, FRONT_WALL + 0.5, 0.4, 'timber'], [x + 0.1, 0, z, 0.8, 0.03, 0.9, 'cloth']];
-    case 'h':
-      // A stone hearth against the north wall with a fire in its mouth.
-      return [[x, 0, z, 1, 1.4, 1, 'stone'], [x + 0.15, 0.1, z + 0.55, 0.7, 0.6, 0.46, 'dark'], [x + 0.3, 0.12, z + 0.6, 0.4, 0.25, 0.3, 'ember'], [x - 0.02, 1.4, z, 1.04, 0.15, 1.04, 'timber']];
-    case 'r':
-      // A board on the wall with pegs, and an axe on them.
-      return [[x, 1.0, z, 1, 0.8, 0.12, 'timber'], [x + 0.2, 1.1, z + 0.1, 0.08, 0.6, 0.08, 'wood'], [x + 0.12, 1.55, z + 0.1, 0.26, 0.18, 0.05, 'iron']];
-    case 'b':
-      // A bunk: a frame, a mattress, a blanket.
-      return [[x + 0.05, 0, z + 0.05, 0.9, 0.45, 0.9, 'timber'], [x + 0.1, 0.45, z + 0.1, 0.8, 0.15, 0.8, 'plaster'], [x + 0.1, 0.6, z + 0.35, 0.8, 0.05, 0.55, 'cloth']];
-    case 't':
-      return [[x + 0.05, 0.7, z + 0.05, 0.9, 0.1, 0.9, 'wood'], [x + 0.4, 0, z + 0.4, 0.2, 0.7, 0.2, 'timber']];
-    case 'c':
-      return [[x, 0, z + 0.1, 1, 1.0, 0.8, 'wood'], [x - 0.02, 1.0, z + 0.05, 1.04, 0.08, 0.9, 'timber']];
-    default:
-      return [];
+function windowBay(s: Shape, glass: Shape, x: number) {
+  const y = 1.2,
+    z = 0.74,
+    radius = 0.6;
+  s.box(x, y, z, 1.42, 0.9, 0.15, P.wood, { bevel: 0.035 });
+  glass.box(x, y + 0.07, z + 0.075, 1.15, 0.8, 0.02, P.lampHot);
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 12,
+      b = ((i + 1) * Math.PI) / 12;
+    const edge = (angle: number, r: number): [number, number, number] => [
+      x + Math.cos(angle) * r,
+      y + 0.89 + Math.sin(angle) * r,
+      z + 0.085,
+    ];
+    glass.poly([[x, y + 0.88, z + 0.085], edge(a, radius), edge(b, radius)], P.lampHot, {
+      toward: [0, 0, 1],
+    });
+    s.poly(
+      [edge(a, radius), edge(a, radius + 0.11), edge(b, radius + 0.11), edge(b, radius)],
+      P.plankLight,
+      { toward: [0, 0, 1] },
+    );
   }
+  for (const dx of [-0.29, 0, 0.29]) {
+    const h = 0.87 + Math.sqrt(radius ** 2 - dx ** 2);
+    s.box(x + dx, y + 0.07, z + 0.1, 0.046, h - 0.07, 0.048, P.ochre);
+  }
+  for (const dy of [0.47, 0.87]) s.box(x, y + dy, z + 0.1, 1.2, 0.05, 0.05, P.plank);
+  s.box(x, y - 0.07, z + 0.06, 1.54, 0.13, 0.31, P.plankLight, { bevel: 0.025 });
 }
 
-function boxGeometry([x, y, z, w, h, d]: Box): THREE.BufferGeometry {
-  const g = new THREE.BoxGeometry(w, h, d);
-  g.translate(x + w / 2, y + h / 2, z + d / 2);
-  return g;
+function shell(s: Shape, glass: Shape, room: RoomDef) {
+  const { w, d } = sizeOf(room);
+  s.box(w / 2, -0.24, d / 2, w, 0.23, d, P.timber, { bevel: 0.045 });
+  s.box(w / 2, 0, 0.43, w - 0.42, WALL, 0.41, P.plaster, { bevel: 0.025 });
+  for (const y of [0.1, 0.84, WALL - 0.18])
+    s.box(w / 2, y, 0.47, w - 0.34, 0.16, 0.53, P.wood, { bevel: 0.025 });
+  for (const x of [0.55, 3.78, 6.5, 9.22, w - 0.55]) {
+    s.box(x, 0, 0.5, 0.22, WALL, 0.5, P.timber, { bevel: 0.025 });
+    for (const side of [-1, 1]) {
+      if (x + side < 0 || x + side > w) continue;
+      s.poly(
+        [
+          [x, 1.98, 0.73],
+          [x + side * 0.72, 2.68, 0.73],
+          [x + side * 0.5, 2.68, 0.73],
+          [x, 2.23, 0.73],
+        ],
+        P.plank,
+        { two: true },
+      );
+    }
+  }
+  windowBay(s, glass, 5.1);
+  windowBay(s, glass, 10.86);
+  for (const x of [0.52, w - 0.52]) {
+    s.box(x, 0, d / 2, 0.34, WALL, d - 1, P.plaster);
+    for (const y of [0.12, 0.81, WALL - 0.16])
+      s.box(x, y, d / 2, 0.43, 0.15, d - 1, P.wood, { bevel: 0.02 });
+    for (const z of [0.55, 3.3, 6.1, d - 1.13])
+      s.box(x, 0, z, 0.52, WALL, 0.22, P.timber, { bevel: 0.025 });
+    // The cutaway ends in a short newel before the entrance.
+    s.box(x, 0, d - 0.64, 0.58, FRONT_WALL, 0.6, P.plankLight, { bevel: 0.035 });
+  }
+  const door = room.grid[d - 1].indexOf('D');
+  for (const [a, b] of [
+    [0.5, door],
+    [door + 1, w - 0.5],
+  ]) {
+    const x = (a + b) / 2;
+    s.box(x, 0, d - 0.48, b - a, 0.42, 0.42, P.sandDark);
+    s.box(x, 0.39, d - 0.48, b - a, 0.11, 0.5, P.plankLight, { bevel: 0.025 });
+    for (const xx of [a + 0.12, b - 0.12])
+      s.box(xx, 0, d - 0.48, 0.24, FRONT_WALL, 0.52, P.wood, { bevel: 0.02 });
+  }
+  s.box(door + 0.5, 0, d - 0.48, 0.98, 0.038, 0.83, P.burlapLight);
+  for (let i = 0; i < 7; i++)
+    s.box(door + 0.5, 0.038, d - 0.81 + i * 0.11, 0.94, 0.012, 0.024, P.plank);
 }
 
 export function buildRoom3d(room: RoomDef): Room3d {
+  const { w, d } = sizeOf(room);
+  const s = new Shape(352),
+    glass = new Shape(353);
+  shell(s, glass, room);
+  let hx = 0,
+    hz = 0,
+    cx = 0,
+    cz = 0;
+  const shade: Array<[number, number, number, number]> = [];
+  for (let z = 0; z < d; z++)
+    for (let x = 0; x < w; x++) {
+      const ch = room.grid[z][x];
+      if (room.grid[z][x - 1] === ch || room.grid[z - 1]?.[x] === ch) continue;
+      switch (ch) {
+        case 'h':
+          lodgeHearth(s, x, z);
+          hx = x + 1.5;
+          hz = z + 0.74;
+          shade.push([hx, z + 0.63, 1.75, 0.97]);
+          break;
+        case 'c':
+          lodgeCounter(s, x, z);
+          cx = x + 0.4;
+          cz = z + 0.47;
+          shade.push([x + 2, z + 0.58, 2.55, 0.8]);
+          break;
+        case 't':
+          lodgeDesk(s, x, z);
+          shade.push([x + 1, z + 0.91, 1.4, 1.28]);
+          break;
+        case 'r':
+          lodgeRack(s, x, z);
+          shade.push([x + 1, z + 0.45, 1.19, 0.62]);
+          break;
+        case 'b':
+          lodgeBunks(s, x, z);
+          shade.push([x + 1, z + 1.02, 1.29, 1.39]);
+          break;
+      }
+    }
   const group = new THREE.Group();
   group.name = 'interior-3d';
-  const { w, d } = sizeOf(room);
-  const byPaint = new Map<Paint, THREE.BufferGeometry[]>();
-  const add = (box: Box): void => {
-    const list = byPaint.get(box[6]) ?? [];
-    list.push(boxGeometry(box));
-    byPaint.set(box[6], list);
-  };
-  for (let z = 0; z < d; z++) for (let x = 0; x < w; x++) for (const box of piece(room.grid[z][x], x, z, z === d - 1, room)) add(box);
-  // The floor under everything, and a rug in the middle.
-  add([0, -0.1, 0, w, 0.1, d, 'floor']);
-  add([3, 0, 6.5, 6, 0.02, 2, 'cloth']);
-
-  const materials: THREE.Material[] = [];
-  const geometries: THREE.BufferGeometry[] = [];
-  for (const [paint, list] of byPaint) {
-    const merged = mergeGeometries(list, false);
-    for (const g of list) g.dispose();
-    if (!merged) continue;
-    const material = paint === 'ember'
-      ? new THREE.MeshBasicMaterial({ color: COLORS.ember, fog: false })
-      : new THREE.MeshLambertMaterial({ color: COLORS[paint], fog: false });
-    const mesh = new THREE.Mesh(merged, material);
-    mesh.name = `interior-${paint}`;
-    group.add(mesh);
-    materials.push(material);
-    geometries.push(merged);
-  }
-
-  // Light: a warm room light, the hearth's flicker and a lamp over the counter.
-  const fill = new THREE.HemisphereLight(0xfff0d8, 0x40302a, 1.3);
-  const hearthAt = firstCell(room, 'h');
-  const hearth = new THREE.PointLight(0xff9a50, 14, 9, 1.6);
-  hearth.position.set(hearthAt.x + 1, 1.0, hearthAt.z + 1.2);
-  const lampAt = firstCell(room, 'c');
-  const lamp = new THREE.PointLight(0xffd6a0, 10, 10, 1.6);
-  lamp.position.set(lampAt.x + 1.5, 2.4, lampAt.z + 0.5);
-  group.add(fill, hearth, lamp);
-
+  const paint = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false });
+  const lit = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
+  const floorMap = lodgeFloor(w, d, shade);
+  const boards = new THREE.MeshLambertMaterial({ map: floorMap, fog: false });
+  const wood = new THREE.Mesh(s.done(), paint),
+    windows = new THREE.Mesh(glass.done(), lit);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(w, d), boards);
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(w / 2, -0.001, d / 2);
+  const fill = new THREE.HemisphereLight(0xfff0dc, 0xc5a8a3, 1.53);
+  const key = new THREE.DirectionalLight(0xffebc8, 1.5);
+  key.position.set(-4, 8, 5);
+  const hearth = new THREE.PointLight(0xff963e, 6, 5, 1.65);
+  hearth.position.set(hx, 0.66, hz + 0.27);
+  const lamp = new THREE.PointLight(0xffcc79, 2.4, 4, 1.7);
+  lamp.position.set(cx, 1.59, cz);
+  group.add(wood, windows, floor, fill, key, key.target, hearth, lamp);
   return {
     group,
     update(time) {
-      hearth.intensity = 14 * (0.85 + 0.1 * Math.sin(time * 7.3) + 0.05 * Math.sin(time * 17.9));
+      hearth.intensity = 6 + 0.55 * Math.sin(time * 7.3) + 0.31 * Math.sin(time * 17.9);
     },
     dispose() {
-      for (const m of materials) m.dispose();
-      for (const g of geometries) g.dispose();
+      for (const mesh of [wood, windows, floor]) {
+        mesh.geometry.dispose();
+        mesh.material.dispose();
+      }
+      floorMap.dispose();
       group.removeFromParent();
     },
   };
-}
-
-function firstCell(room: RoomDef, ch: string): { x: number; z: number } {
-  for (let z = 0; z < room.grid.length; z++) {
-    const x = room.grid[z].indexOf(ch);
-    if (x >= 0) return { x, z };
-  }
-  return { x: 1, z: 1 };
 }
