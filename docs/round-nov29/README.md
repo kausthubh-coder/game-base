@@ -1,0 +1,75 @@
+# Round of 2026-11-29
+
+Kausthubh's asks for this round, in his words: redo the farming lab; try a Pokemon-style "separate independent
+thing so when the player goes to the door it teleports into another" place; improve bridges and water; improve
+the characters' personas and the loading screens; take less memory and improve the tooling. And: "try not to use
+all my usage", use Opus for most things, and don't take too much of the Mac mini's resources.
+
+The coordinator (the thread Kausthubh talks to) owns this file, the branch `round/nov29`, every merge and every
+brief. Helpers write only inside the paths their brief names.
+
+## Where things stand (checked 2026-11-29)
+
+- `main` (live) has not moved since 2026-11-11.
+- `release/act1-first-half-beta` is the first half of Act 1 through Lamp Gallery: sprites only, real combat,
+  digging and water fixed, mobile controls. Never published. Its tracker is `docs/act1-beta-tracker.md`.
+- `t3/farming-lab` is that beta plus the Farming Lab (`demos/farming-lab`, `src/game/farming-lab/`,
+  `docs/farming-lab.md`): eleven farms on shared water, shade and flow rules. Kausthubh has not played it and wants it
+  redone with a real game design.
+- `round/nov29` starts from `t3/farming-lab`. Every helper's worktree is cut from it.
+- The campaign still uses the one-fence Mossling pen (`src/game/farms/sites.sim.ts`,
+  `src/game/quests/moss-pen.sim.ts`). He called it "so stupid". His plan for farming is in
+  `docs/round-nov29/his-farming-plan.md`.
+
+## Who does what this round
+
+Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game` skill for this round.
+
+| Model | Use it for | Cost |
+|---|---|---|
+| Fable 5.2 | Game design and deep thinking: the farming design, the cast's personas | Very expensive: design docs only, no building |
+| Astra 6.2 | 3D worlds: water, bridges, rooms, the lab's ground | Expensive: look work only |
+| Opus 5.5 | Most building: systems, rules, interface, tools | The default builder |
+| Sol 6.2 | Testing, playing in the browser, checks, 2D art, chores | Cheap: every builder is followed by a Sol tester |
+
+## Workstreams
+
+| # | Work | Who | Branch | Owns (writes only here) | Wave |
+|---|---|---|---|---|---|
+| F1 | Farming design | Fable | `round/farm-design` | `docs/round-nov29/farming-design.md` | 1 |
+| F2 | Cast personas | Fable | `round/personas` | `docs/round-nov29/personas.md` | 1 |
+| I1 | Interiors: a door takes you to a separate place and back | Opus | `round/interiors` | `src/game/interiors/`, new `src/game/views/interior*.ts`, `docs/round-nov29/interiors.md`; one hook at the door interaction, reported | 1 |
+| W1 | Water and bridges look | Astra | `round/water-bridges` | `src/features/water/`, the bridge code wherever it lives under `src/features/props/builders/` (city-2, hall, rooms, valley), their entries in `src/content/props.ts`, `docs/round-nov29/water-bridges.md` | 1 |
+| T1 | Lighter tools, less memory | Opus | `round/tooling` | `tools/`, `docs/round-nov29/tooling.md`, `docs/fast-everywhere.md`; game-side memory fixes only in `src/features/assets/` | 1 |
+| F3 | Farming Lab rebuilt to F1's design | Opus (rules) then Astra (its world) | `round/farm-lab` | `src/game/farming-lab/`, `demos/farming-lab/`, `docs/farming-lab.md` | 2 |
+| L1 | Loading screen: honest progress, Gilded Hearth look | Opus | `round/loading` | the boot and loading screen files it names in its report | 2 |
+| P1 | Dialogue rewritten to F2's personas | Opus | `round/dialogue` | `src/game/content/dialogue.ts` and the scene line files | 2 |
+| S* | Test each finished build like a player | Sol | `round/test-<x>` | `docs/bugs/`, `.artifacts/` | 2-3 |
+
+Wave 2 starts as wave 1 frees room. Nothing in this round touches the campaign's farm quest: that waits until
+Kausthubh has played the new lab.
+
+## Rules for every helper this round
+
+**Mac mini first.** It has 16 GB and is shared with other threads.
+
+- Run `memory_pressure` before you start Chrome or a full check. Below 35% free, wait five minutes and look again.
+- One Chrome per helper, through `bun tools/play.mjs start` or `bun tools/shot.mjs`. Close it when you finish a look.
+- No dev server with hot reload left running. Serve a build, and stop every server you start by the pid it printed.
+- `bun run verify` (or `--full`) once, at the end. During work use `bun tools/typecheck.mjs <feature>` and
+  `bun test <your folder>`.
+- Keep `.artifacts/` under 300 MB. Delete failed captures you won't cite.
+
+**Usage.** Don't spawn helpers of your own. Don't use fast mode. Keep exploring reads targeted: `git grep`, not
+whole-folder dumps.
+
+**Branches.** Commit on your branch as you go, one commit per slice. Never push, never merge, never touch `main`
+or `release/*`: the coordinator merges. The repo's `AGENTS.md` rules hold (`.sim.ts` purity, quality table,
+draw budgets, bun only, your own port from `bun tools/doctor.mjs`).
+
+**Sounds and voices.** Never run `tools/voice.ts` or `tools/sound.ts` without a `--dry` first, and never spend on
+ElevenLabs in this round: changed lines get new clips only after Kausthubh says yes.
+
+**Report** in this order: PASS, ISSUES or BLOCKED; what changed for a player, in plain words; the proof (commands
+and their output, screenshots with paths, commit SHAs); what you did not check; and any taste call you made, with
+the other option, so the coordinator can show him both.
