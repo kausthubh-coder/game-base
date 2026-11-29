@@ -213,10 +213,11 @@ export function install(view: GameView): void {
         _piece.makeTranslation(model.pivot.x, model.pivot.y, model.pivot.z).multiply(_m.makeRotationX(model.rest)).multiply(_turn);
         add(`${key}:${variant}:m`, model.moving, _m.multiplyMatrices(_station, _piece));
       }
-      // Holes: a dry one is a pit, a wet one a ditch.
+      // A filled hole has a real water block. Its bed and banks follow the
+      // excavation, including elbows and junctions. Only dry pits need a prop.
       for (const hole of machines.holes()) {
-        if (Math.abs(hole.x - me.x) > FAR || Math.abs(hole.z - me.z) > FAR) continue;
-        const key: PartKind = hole.wet ? 'partDitch' : 'partPit';
+        if (hole.wet || Math.abs(hole.x - me.x) > FAR || Math.abs(hole.z - me.z) > FAR) continue;
+        const key: PartKind = 'partPit';
         const model = modelOf(key, 0);
         _pos.set(hole.x + 0.5, hole.y + 1 + PART_PLACEMENT[key], hole.z + 0.5);
         _station.compose(_pos, _q.identity(), _one);

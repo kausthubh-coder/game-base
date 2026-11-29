@@ -27,7 +27,10 @@ import { groundHeight } from '../../features/world/index.ts';
 import { hallDoorParts } from '../../features/props/builders/group-3.ts';
 import { pumpHouseParts, weirWater } from '../../features/props/builders/group-4.ts';
 import { HIGH_ROAD, RIVER, toMap, toWorld } from '../content/greenhollow.ts';
-import { HALL } from '../content/region.ts';
+import { townCrossing } from '../../features/props/builders/valley.ts';
+import { blockId } from '../../content/blocks.ts';
+import { onPath } from '../region/land.sim.ts';
+import { HALL, REGION } from '../content/region.ts';
 import { WATER_Y, highRoadSpans, landmarkSites, siteBase, type Site } from '../region/greenhollow-land.sim.ts';
 import { readLandState, type LandState } from '../region/story.sim.ts';
 import type { RuinsView, Systems } from '../api.sim.ts';
@@ -333,6 +336,30 @@ export function install(view: GameView): void {
     view.onFrame((dt) => { falling.value += dt; });
   }
 
+  // Fit the model to the plank cells of the grant-to-town road on this seed.
+  // A broken deck falls back to the surviving blocks until it is repaired.
+  const road = REGION.paths[0]!, [ax, az] = road.points[1]!, [bx, bz] = road.points[2]!;
+  const spanAngle = Math.atan2(bx - ax, bz - az), ux = Math.sin(spanAngle), uz = Math.cos(spanAngle);
+  const deckY = WATER_Y + 2, plank = blockId('oak_plank'), cells: { x: number; z: number }[] = [];
+  let start = Infinity, end = -Infinity;
+  for (let z = az; z <= bz; z++) for (let x = ax; x <= bx; x++) {
+    if (!onPath(x, z) || groundHeight(seed, x, z) >= deckY) continue;
+    const along = (x - ax) * ux + (z - az) * uz;
+    start = Math.min(start, along); end = Math.max(end, along); cells.push({ x, z });
+  }
+  let crossing: THREE.Mesh | undefined, spanTriangles = 0;
+  if (cells.length) {
+    const mid = (start + end) * .5, x = ax + .5 + ux * mid, z = az + .5 + uz * mid;
+    const geometry = townCrossing(end - start + 1.5, road.half * 2 + 1.4, (side, along) =>
+      groundHeight(seed, Math.floor(x + uz * side + ux * along), Math.floor(z - ux * side + uz * along)) - deckY);
+    crossing = new THREE.Mesh(geometry, material);
+    crossing.name = 'landmarks: town road bridge';
+    crossing.position.set(x, deckY, z); crossing.rotation.y = spanAngle;
+    crossing.receiveShadow = true; crossing.visible = false;
+    spanTriangles = (geometry.index?.count ?? geometry.attributes.position!.count) / 3;
+    group.add(crossing);
+  }
+
   // ---------------------------------------------------------------- choosing what is drawn
   let lastX = NaN, lastZ = NaN, since = EVERY;
   const chosen: { kind: Kind; site: Site; matrix: THREE.Matrix4; weight: number; near: boolean }[] = [];
@@ -352,6 +379,11 @@ export function install(view: GameView): void {
     chosen.sort((a, b) => b.weight - a.weight);
     for (const kind of kinds.values()) { kind.mesh.count = kind.far.count = 0; kind.farMatrices.length = 0; }
     let budget = q.landmarkTriangles;
+    if (crossing) {
+      crossing.visible = Math.hypot(crossing.position.x - p.x, crossing.position.z - p.z) < q.landmarkReach
+        && cells.every(c => view.world.sim.getBlock(c.x, deckY - 1, c.z) === plank);
+      if (crossing.visible) budget -= spanTriangles;
+    }
     pumpWheel.visible = false;
     if (weirSheet) weirSheet.visible = false;
     for (const c of chosen) {
