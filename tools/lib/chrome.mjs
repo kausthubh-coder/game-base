@@ -1,5 +1,6 @@
 import { chromeExecutable } from './chrome-path.mjs';
 import { chromium } from 'playwright-core';
+import { waitForRoom } from './room.mjs';
 
 export async function rendererOf(page) {
   return page.evaluate(() => {
@@ -11,8 +12,12 @@ export async function rendererOf(page) {
   });
 }
 
-/** All browser tools use the same graphics policy. Explicit software selection wins. */
+/**
+ * All browser tools use the same graphics policy. Explicit software selection wins. A Chrome with the game holds
+ * 1.5 to 2.5 GB on this Mac, so it waits first for room (tools/lib/room.mjs).
+ */
 export async function launchChrome(options = {}) {
+  await waitForRoom('Chrome');
   const { software = process.argv.includes('--software') || process.env.CHROME_SOFTWARE === '1', ...rest } = options;
   const args = (rest.args ?? []).filter(arg => !arg.includes('swiftshader'));
   if (software) args.push('--enable-unsafe-swiftshader', '--use-angle=swiftshader');

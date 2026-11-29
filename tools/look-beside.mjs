@@ -17,6 +17,7 @@ import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, resolve } from 'node:path';
 import sharp from 'sharp';
+import { latestBuild, sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 import { MOMENTS, SETUPS } from './look/moments.mjs';
 
@@ -37,7 +38,7 @@ if (unknown.length) { console.error(`FAIL: no moment called ${unknown.join(', ')
 const chosen = asked.includes('all') ? MOMENTS : asked.map((id) => byId.get(id));
 
 const out = resolve(root, opt('out', '.artifacts/look'));
-const site = resolve(root, opt('site', '.artifacts/look/site'));
+let site = opt('site') ? resolve(root, opt('site')) : null;
 const port = Number(opt('port', process.env.LOOK_PORT || (process.env.PLAY_PORT ? Number(process.env.PLAY_PORT) + 2 : 5527)));
 const [width, height] = opt('size', '1280x720').split('x').map(Number);
 const PLAYTHROUGH = join(homedir(), 'dev/sandbox/game-look-test/playthrough/assets');
@@ -46,10 +47,9 @@ mkdirSync(join(out, 'game'), { recursive: true });
 const started = Date.now();
 const seconds = (from) => Math.round((Date.now() - from) / 100) / 10;
 
-if (!args.includes('--site') && (!args.includes('--no-build') || !existsSync(join(site, 'index.html')))) {
-  const build = spawnSync('bun', ['x', 'vite', 'build', '--outDir', site, '--emptyOutDir', '--logLevel', 'error'], { cwd: root, stdio: 'inherit' });
-  if (build.status !== 0) { console.error('FAIL: the build'); process.exit(1); }
-}
+// The checkout's shared build (tools/lib/build.mjs), built only when the source changed. --no-build takes the newest.
+if (!site && args.includes('--no-build')) site = latestBuild();
+if (!site) site = await sharedBuild({ quiet: true }).catch((error) => { console.error(`FAIL: the build: ${error.message}`); process.exit(1); });
 const buildSeconds = seconds(started);
 
 const server = spawn('bun', ['tools/serve.mjs', site, String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });

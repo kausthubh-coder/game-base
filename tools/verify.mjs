@@ -22,7 +22,8 @@ const PARTS = [
   { name: 'tools', what: 'the tools\' own tests', run: [['bun', 'test', 'tools/doctor.test.mjs', 'tools/art', 'tools/workflow', 'tools/lib/beta-chain.test.mjs'], ['bun', 'tools/workflow/break-checks.mjs']] },
   { name: 'bots', what: 'three bots, 20,000 steps each, rules only', run: [['bun', 'tools/sim.ts', 'bot', '--seed', '1,2,3', '--steps', '20000']] },
   { name: 'assets', what: 'every asset against the asset contract', run: [['bun', 'tools/verify-assets.mjs']] },
-  { name: 'build', what: 'a production build', run: [['bun', 'run', 'build']] },
+  // The shared build (tools/lib/build.mjs): shots and play below serve this same folder instead of building again.
+  { name: 'build', what: 'a production build', run: [['bun', 'tools/build.mjs']] },
   { name: 'shots', what: 'six scenes against their approved pictures, and the draw budgets', run: [['bun', 'tools/shots.mjs', 'all', '--check']] },
   {
     onFailure: [['bun', 'tools/play.mjs', 'stop']],

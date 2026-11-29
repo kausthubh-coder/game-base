@@ -21,6 +21,7 @@ import { resolve } from 'node:path';
 import { firstnightFrame, firstnightIssues, settleDialogue } from './lib/firstnight-framing.mjs';
 import { splitCues } from '../src/game/talk/cues.sim.ts';
 import { cameraStill } from './play/wait.mjs';
+import { latestBuild, sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 import { CONVERSATIONS } from '../src/game/content/dialogue.ts';
 import { QUESTS, satisfy } from '../src/game/content/quests.ts';
@@ -36,7 +37,8 @@ if (args.includes('--out') && (!explicitOut || explicitOut.startsWith('--'))) th
 const out = resolve(root, explicitOut || '.artifacts/sight');
 if (explicitOut && existsSync(out) && readdirSync(out).length) throw Error('Choose an empty --out directory to preserve evidence');
 const PORT = Number(opt('port', process.env.PLAY_PORT || '5541'));
-const dist = opt('dist', 'dist-sight');
+// Without --dist it serves the checkout's shared build (tools/lib/build.mjs), built only when the source changed.
+const dist = opt('dist', null);
 const quality = opt('quality', 'high');
 /** `--shots` photographs every line, not only each scene's first. */
 const EVERY_SHOT = args.includes('--shots');
@@ -53,13 +55,14 @@ async function admitCostLaunch() {
 let base = opt('url', '');
 let serverPid = 0;
 if (!base) {
-  if (!args.includes('--no-build')) {
+  if (dist && !args.includes('--no-build')) {
     const build = spawnSync('bun', ['x', 'vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
     if (build.status !== 0) { console.error('FAIL: the build'); process.exit(1); }
   }
+  const served = dist ?? (args.includes('--no-build') ? latestBuild() : null) ?? await sharedBuild();
   // The server prints its pid, and it is stopped by that pid, never by port.
   await admitCostLaunch();
-  const server = spawn('bun', ['tools/serve.mjs', dist, String(PORT)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+  const server = spawn('bun', ['tools/serve.mjs', served, String(PORT)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
   serverPid = await new Promise((done, fail) => {
     let text = '';
     server.stdout.on('data', (chunk) => { text += chunk; const pid = /pid (\d+)/.exec(text); if (pid) done(Number(pid[1])); });

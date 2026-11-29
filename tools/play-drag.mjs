@@ -4,24 +4,26 @@
 // The 2.5D camera glides to the nearest quarter when let go, and on Smooth stays where it was let go. Then the Mouse
 // setting: Lock to turn takes the mouse on a click, as Genshin does, and Drag to turn gives it back. In first person
 // a panel gives the mouse back and takes it again when closed by its key or its close button, not after Esc or Alt.
-//   bun tools/play-drag.mjs [--port 5391] [--dist dist-drag] [--no-build] [--shots <folder>]
+//   bun tools/play-drag.mjs [--port 5391] [--dist <folder> [--no-build]] [--shots <folder>]
 // With --shots it writes before, mid-drag and after frames at the spawn and the town square, the 2.5D view at a
 // quarter turn and between two, and the Settings rows, at 1440 by 900. This Mac draws WebGL in software, so it
 // checks what the game does and draws, never how fast, and never how a real mouse feels.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const root = resolve(import.meta.dirname, '..');
 const PORT = Number(opt('port', process.env.PLAY_PORT || '5391'));
-const dist = opt('dist', 'dist-drag');
+// Without --dist it serves the checkout's shared build (tools/lib/build.mjs), built only when the source changed.
+const dist = opt('dist', null) ?? await sharedBuild();
 const shots = opt('shots', null);
 if (shots) mkdirSync(resolve(shots), { recursive: true });
 
-if (!args.includes('--no-build')) {
+if (opt('dist', null) && !args.includes('--no-build')) {
   const build = spawnSync('bun', ['x', 'vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
   if (build.status !== 0) { console.error(`FAIL: the build into ${dist}`); process.exit(1); }
 }
