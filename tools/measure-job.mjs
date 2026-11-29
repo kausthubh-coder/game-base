@@ -21,7 +21,8 @@ if (!label || command.length === 0) {
 
 const CHROME = /(Google Chrome|Chromium|chrome-headless-shell)(\.app\/Contents\/MacOS\/[^/]*)?( |$)/;
 // Headless Chrome runs its helpers from the main binary with a --type flag; only the browser process has none.
-const isChromeMain = (cmd) => CHROME.test(cmd) && !/Helper|crashpad|--type=/i.test(cmd);
+// A process caught while it starts shows as "(Google Chrome He)": a helper, not a browser.
+const isChromeMain = (cmd) => CHROME.test(cmd) && !cmd.startsWith('(') && !/Helper|crashpad|--type=/i.test(cmd);
 const isServer = (cmd) => /tools\/serve\.mjs|vite( |$)(?!build)|wrangler dev|tools\/dev\.mjs/.test(cmd);
 
 const table = () => {
@@ -58,7 +59,7 @@ const freeBefore = freePercent();
 const child = spawn(command[0], command.slice(1), { cwd: root, stdio: 'inherit' });
 const ours = new Map([[child.pid, { cmd: command.join(' '), first: 0 }]]);
 let peak = 0, peakAt = 0, peakChromeRss = 0, samples = 0;
-const chromes = new Set(), servers = new Set();
+const chromes = new Set(), servers = new Set(), chromeRows = [];
 
 const sampleOnce = () => {
   const rows = table();
@@ -79,7 +80,7 @@ const sampleOnce = () => {
     ours.get(pid).cmd = row.cmd;
     rss += row.rss;
     if (CHROME.test(row.cmd)) chromeRss += row.rss;
-    if (isChromeMain(row.cmd)) chromes.add(pid);
+    if (isChromeMain(row.cmd) && !chromes.has(pid)) { chromes.add(pid); chromeRows.push({ pid, ppid: row.ppid, cmd: row.cmd.slice(0, 300) }); }
     if (isServer(row.cmd)) servers.add(pid);
   }
   samples++;
@@ -101,7 +102,7 @@ const result = {
   peakMiB: Math.round(peak / 2 ** 20), peakAtSeconds: Math.round(peakAt / 100) / 10, peakChromeMiB: Math.round(peakChromeRss / 2 ** 20),
   processes: ours.size, chromes: chromes.size, servers: servers.size,
   diskWrittenMiB: Math.round((disk.bytes / 2 ** 20) * 10) / 10, filesWritten: disk.files,
-  left, freePercentBefore: freeBefore, samples, at: new Date(started).toISOString(),
+  chromeProcesses: chromeRows, left, freePercentBefore: freeBefore, samples, at: new Date(started).toISOString(),
 };
 mkdirSync(join(root, '.artifacts/measure'), { recursive: true });
 writeFileSync(join(root, '.artifacts/measure', `${label}.json`), JSON.stringify(result, null, 2));
