@@ -66,7 +66,7 @@ export const PROPS = {
   rigLampSpent: { name: 'Spent lure lamp', group: 'station', builder: 'rigLampSpent', variants: ['spent'], triangles: 140, ...still, vary: SNUG },
 
   pastureFence: { name: 'Pasture fence', group: 'town', builder: 'pastureFence', variants: ['valley'], triangles: 130, wind: false, light: 0, vary: SNUG },
-  footbridge: { name: 'Wooden footbridge', group: 'town', builder: 'footbridge', variants: ['valley'], triangles: 240, wind: false, light: 0, vary: SNUG },
+  footbridge: { name: 'Wooden footbridge', group: 'town', builder: 'footbridge', variants: ['valley'], triangles: 300, wind: false, light: 0, vary: SNUG },
   mossStump: { name: 'Mossy stump', group: 'ground', builder: 'mossStump', variants: ['valley'], triangles: 120, wind: false, light: 0, vary: WILD },
   wildflowers: { name: 'Wildflower clump', group: 'plant', builder: 'wildflowers', variants: ['valley'], triangles: 150, wind: true, light: 0, vary: WILD },
   hayBale: { name: 'Bound hay bale', group: 'clutter', builder: 'hayBale', variants: ['valley'], triangles: 200, wind: false, light: 0, vary: LOOSE },

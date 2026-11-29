@@ -716,17 +716,22 @@ export function vaultBridge(_v: number, _d: unknown, detail = 1): THREE.BufferGe
   const s = new Shape(7724, detail), d = VAULT_TRENCH, crown = (t: number): number => 0.14 * Math.sin(Math.PI * t);
   for (let k = 0; k < 8; k++) {
     const t = (k + 0.5) / 8;
-    s.box(0, d - 0.22 + crown(t), -3 + t * 6, 3, 0.24, 0.75, FLAGS[k % FLAGS.length]!, { bevel: 0.03, skin: 'limestone' });
+    s.box(0, d - 0.22 + crown(t), -3 + t * 6, 3, 0.24, 0.735, FLAGS[k % FLAGS.length]!, { bevel: 0.03, skin: 'limestone' });
   }
   for (const side of [-1, 1]) {
     // The spandrel over its arch, on each side.
     const upper: XY[] = [], lower: XY[] = [];
     for (let i = 0; i <= 12; i++) {
       const t = i / 12, z = -3 + t * 6, u = Math.abs(z) / 2.5;
-      upper.push([z, d + 0.1 + crown(t)]); lower.push([z, u < 1 ? 0.62 * Math.sqrt(1 - u * u) : 0]);
+      upper.push([z, d - 0.04 + crown(t)]); lower.push([z, u < 1 ? 0.62 * Math.sqrt(1 - u * u) : 0]);
     }
-    s.at(side * 1.5, 0, 0, -Math.PI / 2, () => slab(s, upper, lower, 0, 0.3, STONE, { skin: 'limestone', key: 0.3 }));
-    balustrade(s, [side * 1.32, d + 0.08, -2.8], [side * 1.32, d + 0.08, 2.8], { n: 7, rise: crown });
+    s.at(side * 1.33, 0, 0, -Math.PI / 2, () => slab(s, upper, lower, 0, 0.3, STONE, { skin: 'limestone', key: 0.3 }));
+    // A continuous sill beds each baluster on its own deck slab.
+    for (let k = 0; k < 8; k++) {
+      const t = (k + 0.5) / 8;
+      s.box(side * 1.32, d + crown(t), -3 + t * 6, 0.31, 0.09, 0.742, STONE, { skin: 'limestone' });
+    }
+    balustrade(s, [side * 1.32, d + 0.07, -2.8], [side * 1.32, d + 0.07, 2.8], { n: 7, rise: crown });
   }
   return s.done();
 }
