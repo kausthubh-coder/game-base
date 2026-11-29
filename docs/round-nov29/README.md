@@ -39,7 +39,7 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | F1 | Farming design | Fable | `round/farm-design` | `docs/round-nov29/farming-design.md` | 1 |
 | F2 | Cast personas | Fable | `round/personas` | `docs/round-nov29/personas.md` | 1 |
 | I1 | Interiors: a door takes you to a separate place and back | Opus | `round/interiors` | `src/game/interiors/`, new `src/game/views/interior*.ts`, `docs/round-nov29/interiors.md`; one hook at the door interaction, reported | 1 |
-| W1 | Water and bridges look | Astra | `round/water-bridges` | `src/features/water/`, the bridge code wherever it lives under `src/features/props/builders/` (city-2, hall, rooms, valley), their entries in `src/content/props.ts`, `docs/round-nov29/water-bridges.md` | 1 |
+| W1 | Water and bridges look | Astra | `round/water-bridges` | `src/features/water/`, `src/features/painted/water.ts`, a small river hook in `src/game/views/world-painted.view.ts`, the bridge code wherever it lives under `src/features/props/builders/` (city-2, hall, rooms, valley), their entries in `src/content/props.ts`, `docs/round-nov29/water-bridges.md` | 1 |
 | T1 | Lighter tools, less memory | Opus | `round/tooling` | `tools/`, `docs/round-nov29/tooling.md`, `docs/fast-everywhere.md`; game-side memory fixes only in `src/features/assets/` | 1 |
 | F3 | Farming Lab rebuilt to F1's design | Opus (rules) then Astra (its world) | `round/farm-lab` | `src/game/farming-lab/`, `demos/farming-lab/`, `docs/farming-lab.md` | 2 |
 | L1 | Loading screen: honest progress, Gilded Hearth look | Opus | `round/loading` | the boot and loading screen files it names in its report | 2 |
