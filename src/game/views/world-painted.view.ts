@@ -140,7 +140,7 @@ export async function install(view: GameView): Promise<void> {
   // out, and the rings the game starts on it (a foot, a thrown stone) spread on this water instead.
   const waterRings = view.water.material.uniforms as { uRipples?: { value: THREE.Vector4[] }; uTime?: { value: number } };
   const current = createCurrent(RIVER.points.map(toWorld), RIVER.half, () => sys.machines?.holes() ?? [],
-    (x, y, z) => sim.getBlock(x, y, z) === WATER);
+    (x, y, z) => sim.getBlock(x, y, z) === WATER, REGION.basins);
   const water = createWater(blocks, land, PAINTED_WATER, waterRings.uRipples && waterRings.uTime ? { rings: waterRings.uRipples, time: waterRings.uTime } : undefined, current);
   view.water.material.visible = false;
   let grassLevel = view.ctx.quality;

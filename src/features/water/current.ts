@@ -5,7 +5,8 @@ const directions = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 const key = (x: number, y: number, z: number) => x + ',' + y + ',' + z;
 
 export function createCurrent(river: readonly Point[], widths: readonly number[],
-  holes: () => readonly WetCell[], waterAt: (x: number, y: number, z: number) => boolean) {
+  holes: () => readonly WetCell[], waterAt: (x: number, y: number, z: number) => boolean,
+  riverBasins: readonly { x0: number; z0: number; x1: number; z1: number }[] = []) {
   const segments = river.slice(1).map((b, i) => {
     const a = river[i]!, dx = b.x - a.x, dz = b.z - a.z, length = Math.hypot(dx, dz);
     return { x: a.x, z: a.z, dx: dx / length, dz: dz / length, length, width: Math.max(widths[i]!, widths[i + 1]!) + 3 };
@@ -44,12 +45,14 @@ export function createCurrent(river: readonly Point[], widths: readonly number[]
         }
         if (count) { out.x /= count; out.z /= count; return; }
       }
+      // The town has widened the Mere for its quay and mill race.
+      const dredged = riverBasins.some(b => x >= b.x0 - 1 && x <= b.x1 + 1 && z >= b.z0 - 1 && z <= b.z1 + 1);
       let best = Infinity;
       for (const s of segments) {
         const dx = x - s.x, dz = z - s.z;
         const t = Math.max(0, Math.min(s.length, dx * s.dx + dz * s.dz));
         const d2 = (dx - t * s.dx) ** 2 + (dz - t * s.dz) ** 2;
-        if (d2 >= best || d2 > s.width * s.width) continue;
+        if (d2 >= best || (!dredged && d2 > s.width * s.width)) continue;
         best = d2; out.x = s.dx; out.z = s.dz;
       }
     },

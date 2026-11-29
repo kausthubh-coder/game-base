@@ -96,23 +96,28 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
         if (depth < -0.02) discard;
         // The day's light on the water: the sun's colour in the open, dimmer under a cloud, dark at night.
         vec3 light = mix(uShadeTint * 1.5, uSunTint, 0.8) * paintClouds();
-        vec3 color = mix(uShallow, uDeep, smoothstep(0.05, 1.6, depth + wobble * 0.4)) * light;
+        vec3 color = mix(uShallow, uDeep, smoothstep(0.01, 1.32, depth + wobble * 0.14)) * light;
         // The sky lies on the water, more of it the flatter you look across.
         vec3 view = normalize(cameraPosition - vPaintWorld);
         float across = pow(1.0 - max(view.y, 0.0), 2.5);
         color = mix(color, mix(uSkyLow, uSkyHigh, 0.35 + wobble), 0.08 + 0.48 * across);
-        // Ripples: long thin dashes that slide across, cut hard, brightest on the way to the sun.
-        // Two overlapping strokes travel downstream. Restart each while it is
-        // invisible so the pattern never stretches at a bend or a confluence.
-        vec2 velocity = vFlow * 0.95 + (1.0 - min(length(vFlow), 1.0)) * vec2(0.05, 0.025);
-        float phase = fract(uTime / 5.0);
-        vec2 scale = vec2(0.14, 0.43);
-        float first = texture2D(uCloudMap, (p - velocity * phase * 5.0) * scale).r;
-        float second = texture2D(uCloudMap, (p - velocity * fract(phase + 0.5) * 5.0) * scale + 0.37).r;
-        float dash = mix(second, first, 1.0 - abs(phase * 2.0 - 1.0));
+        // Short wave crests cross each other in still water. In a current
+        // the stronger set moves down the channel, including around a bend.
+        vec2 velocity = vFlow * 0.68 + (1.0 - min(length(vFlow), 1.0)) * vec2(0.035, 0.06);
+        vec2 direction = sign(velocity);
+        float rate = mix(0.32, 2.7, step(0.01, length(vFlow)));
+        vec2 swells = sin(p * 0.83 + p.yx * 0.37) + sin(p.yx * 0.49 - p * 0.64);
+        vec2 phase = p * 4.0 - direction * uTime * rate + swells * 1.8
+          + 0.55 * sin(p.yx * 2.1 + wobble * 1.8);
+        vec2 crest = 0.5 + 0.5 * cos(phase);
+        vec2 ripple = smoothstep(vec2(0.88), vec2(0.995), crest)
+          * (1.0 - smoothstep(vec2(0.35), vec2(2.8), fwidth(phase)));
+        float alongX = abs(vFlow.x) / max(0.001, abs(vFlow.x) + abs(vFlow.y));
         float patches = texture2D(uCloudMap, p * 0.09 + uTime * 0.004).r;
+        vec2 tips = smoothstep(vec2(0.32), vec2(0.86), 0.5 + 0.5 * sin(p.yx * 2.4 + swells + sin(p * 1.25)));
         float toSun = pow(max(dot(reflect(-view, vec3(0.0, 1.0, 0.0)), uSunDir), 0.0), 6.0);
-        float glint = smoothstep(0.70, 0.89, dash) * smoothstep(0.36, 0.66, patches) * smoothstep(0.02, 0.48, depth);
+        float glint = mix(ripple.y * tips.y, ripple.x * tips.x, alongX)
+          * (0.06 + 0.60 * smoothstep(0.48, 0.82, patches)) * smoothstep(0.02, 0.28, depth);
         // Rings from feet and thrown things, and small ones where rain falls.
         float ring = 0.0;
         for (int i = 0; i < ${RINGS}; i++) {
@@ -120,22 +125,22 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
           float age = uRingTime - r.z;
           if (r.w > 0.0 && age >= 0.0 && age < 1.6) {
             float d = length(p - r.xy), fade = (1.0 - age / 1.6) * r.w;
-            ring += smoothstep(0.09, 0.0, abs(d - (0.15 + age * 1.3))) * fade + smoothstep(0.07, 0.0, abs(d - age * 0.8)) * fade * 0.5;
+            ring += (1.0 - smoothstep(0.0, 0.09, abs(d - (0.15 + age * 1.3)))) * fade + (1.0 - smoothstep(0.0, 0.07, abs(d - age * 0.8))) * fade * 0.5;
           }
         }
         if (uRain > 0.02) {
           vec2 cell = floor(p * 1.4);
           float own = hash21(cell), age = fract(uTime * 0.9 + own);
           vec2 middle = (cell + 0.3 + 0.4 * vec2(hash21(cell + 3.1), hash21(cell + 7.7))) / 1.4;
-          ring += smoothstep(0.045, 0.0, abs(length(p - middle) - age * 0.3)) * (1.0 - age) * step(1.0 - uRain * 0.85, hash21(cell + 11.3)) * 0.8;
+          ring += (1.0 - smoothstep(0.0, 0.045, abs(length(p - middle) - age * 0.3))) * (1.0 - age) * step(1.0 - uRain * 0.85, hash21(cell + 11.3)) * 0.8;
         }
-        color = mix(color, uFoam * light, clamp(glint * (0.55 + 1.2 * toSun) + ring * 0.7, 0.0, 1.0));
+        color = mix(color, uFoam * light, clamp(glint * (0.42 + 0.52 * toSun) + ring * 0.7, 0.0, 1.0));
         // The shore line breathes in and out a little.
         float edge = 0.08 + 0.035 * sin(uTime * 0.9 + p.x * 0.8 + p.y * 0.6) + wobble * 0.08;
         float foam = (1.0 - smoothstep(0.015, edge + 0.10, depth)) * (0.35 + 0.35 * patches);
         color = mix(color, uFoam * light, foam * 0.75);
         // Shallow water lets the bed show. Deep water, foam and the mirrored sky do not.
-        float alpha = max(mix(0.5, 0.95, smoothstep(0.0, 1.3, depth)), max(foam * 0.9, across * 0.9));
+        float alpha = max(mix(0.54, 0.94, smoothstep(0.0, 0.85, depth)), max(foam * 0.9, across * 0.9));
         gl_FragColor = vec4(paintHaze(color), alpha * smoothstep(-0.02, 0.12, depth));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
