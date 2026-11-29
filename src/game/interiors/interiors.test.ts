@@ -110,6 +110,17 @@ test('walls stop the hero, and walking onto the door goes out', () => {
   expect(rooms.takeReturn()).not.toBeNull();
 });
 
+test('walking at the door from a little to one side still goes out through it', () => {
+  for (const off of [-0.8, -0.45, 0.45, 0.8]) {
+    const { p, rooms } = atTheLodge();
+    goIn(p, rooms);
+    const door = doorOf(ROOMS.lodge);
+    walkTo(rooms, door.x + off, 7.5);
+    for (let i = 0; i < 60 && !rooms.fading(); i++) rooms.walk(0, 1, 0.05);
+    expect(rooms.fading(), `${off}`).toBe(true);
+  }
+});
+
 test('inside, E answers only the room: its things, its keeper and its door', () => {
   const { p, rooms } = atTheLodge({ home: () => true });
   goIn(p, rooms);
@@ -133,6 +144,17 @@ test('inside, E answers only the room: its things, its keeper and its door', () 
   expect(rooms.refusal()).toBe('talking');
   p.talkThrough();
   expect(rooms.refusal()).toBeNull();
+});
+
+test('the keeper, when home, is in the way: the hero walks round them, not through', () => {
+  const { p, rooms } = atTheLodge({ home: () => true });
+  goIn(p, rooms);
+  const keeper = ROOMS.lodge.keeper!;
+  // Behind the counter from the west, then straight east at them.
+  walkTo(rooms, 6.5, 3.6);
+  walkTo(rooms, 7.5, keeper.z);
+  for (let i = 0; i < 60; i++) rooms.walk(1, 0, 0.05);
+  expect(rooms.inside()!.x).toBeLessThan(keeper.x - 0.6);
 });
 
 test('with nobody home the keeper is not there to talk to', () => {

@@ -101,6 +101,7 @@ export function install(view: GameView): void {
     savedBackground = view.scene.background;
     view.scene.background = OUTSIDE;
     view.claim('interiors', ['use']);
+    view.root.classList.add('gb-interior');
     shown = { id, origin, dispose: built.dispose, update: (time) => built.update?.(time) };
   }
 
@@ -114,6 +115,7 @@ export function install(view: GameView): void {
     lens.layers.mask = savedLayers;
     view.scene.background = savedBackground;
     view.claim('interiors', null);
+    view.root.classList.remove('gb-interior');
   }
 
   // ---------------------------------------------------------------- the keys walk the room, not the body
@@ -125,7 +127,8 @@ export function install(view: GameView): void {
     input.moveZ = 0;
     input.jump = false;
   };
-  const away = (): boolean => rooms.inside() !== null || rooms.fading() && rooms.refusal() === 'fading';
+  // Through the fade after leaving too, so the hero is seen standing where they went in before they walk on.
+  const away = (): boolean => rooms.inside() !== null || rooms.fading();
 
   view.onSimStep(() => {
     // Going in or out, or inside: the body stands still on the doorstep.
@@ -134,6 +137,12 @@ export function install(view: GameView): void {
     const back = rooms.takeReturn();
     if (back) view.hero.teleport(back.x, back.y, back.z, back.facing);
   });
+
+  // ---------------------------------------------------------------- what the world puts on the page
+  // The waypoint's arrow points at the world, which is not there inside: hidden while `gb-interior` is on the root.
+  const style = document.createElement('style');
+  style.textContent = '.gb-interior .gb-beacon { display: none !important; }';
+  document.head.append(style);
 
   // ---------------------------------------------------------------- the fade
   const sheet = document.createElement('div');

@@ -25,6 +25,10 @@ export const SOFT = 2.0;
 export const BODY = 0.3;
 /** Within this many blocks of a thing or the keeper, its prompt shows. */
 export const REACH = 1.5;
+/** The keeper's half width: the hero walks round them, not through. */
+export const KEEPER = 0.35;
+/** Within this many blocks east or west of the door's middle, walking at the door draws the hero into it. */
+export const FUNNEL = 0.9;
 /** The keeper counts as home when their actor in the world is this close to the room's door. */
 export const HOME = 16;
 
@@ -168,9 +172,17 @@ export function createInteriors(game: Game, options: InteriorsOptions = {}): { a
     const room = ROOMS[inside.room];
     const speed = (soft ? SOFT : WALK) * Math.min(1, length);
     const dx = (x / length) * speed * dt, dz = (z / length) * speed * dt;
+    // Walking at the door from a little to one side: drawn into the doorway, so a one-block door is easy to find.
+    const door = doorOf(room);
+    let ax = dx;
+    if (dz > 0 && Math.abs(inside.x - door.x) < FUNNEL && door.z - inside.z < 1.5) {
+      const pull = door.x - inside.x;
+      ax += Math.sign(pull) * Math.min(Math.abs(pull), speed * dt);
+    }
     // One axis at a time, so the hero slides along a wall, and up against it.
-    inside.x = slide(room, inside.x, inside.z, dx, true);
-    inside.z = slide(room, inside.x, inside.z, dz, false);
+    const keeper = room.keeper && keeperHome(room.id) ? room.keeper : null;
+    inside.x = slide(room, inside.x, inside.z, ax, true, keeper);
+    inside.z = slide(room, inside.x, inside.z, dz, false, keeper);
     inside.facing = facingOf(x, z);
     inside.moving = true;
     // On the door's cell, past its middle: out, as a door in Pokemon is walked through.
@@ -295,17 +307,19 @@ export function createInteriors(game: Game, options: InteriorsOptions = {}): { a
   return { api, system };
 }
 
-/** Where a move of `d` along one axis ends: all of it, or flush against the wall in the way. */
-function slide(room: RoomDef, x: number, z: number, d: number, alongX: boolean): number {
+/** Where a move of `d` along one axis ends: all of it, or flush against the wall in the way, or short of the keeper. */
+function slide(room: RoomDef, x: number, z: number, d: number, alongX: boolean, keeper: { x: number; z: number } | null): number {
   const from = alongX ? x : z;
-  const at = (v: number): boolean => (alongX ? clear(room, v, z) : clear(room, x, v));
+  const at = (v: number): boolean => (alongX ? clear(room, v, z, keeper) : clear(room, x, v, keeper));
   if (d === 0 || at(from + d)) return from + d;
   // The wall's cell is the one the body's leading edge would enter; stop a hair short of its face.
   const edge = d > 0 ? Math.floor(from + d + BODY) - BODY - 1e-4 : Math.floor(from + d - BODY) + 1 + BODY + 1e-4;
   return (d > 0 ? edge > from : edge < from) && at(edge) ? edge : from;
 }
 
-function clear(room: RoomDef, x: number, z: number): boolean {
+/** True when the hero's body fits here: clear of solid cells, and of the keeper while they are home. */
+function clear(room: RoomDef, x: number, z: number, keeper: { x: number; z: number } | null): boolean {
+  if (keeper && Math.hypot(x - keeper.x, z - keeper.z) < BODY + KEEPER) return false;
   return !isSolid(room, x - BODY, z - BODY) && !isSolid(room, x + BODY, z - BODY) && !isSolid(room, x - BODY, z + BODY) && !isSolid(room, x + BODY, z + BODY);
 }
 
