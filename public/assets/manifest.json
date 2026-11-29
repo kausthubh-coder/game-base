@@ -4130,6 +4130,11 @@
     "list": "sound/sound.json",
     "model": "eleven_text_to_sound_v3"
   },
+  "interiors": {
+    "textures": {
+      "lodge": "interiors/lodge-2d.png"
+    }
+  },
   "painted": {
     "textures": {
       "brush": "painted/brush.webp",

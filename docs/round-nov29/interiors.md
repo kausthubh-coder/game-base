@@ -133,3 +133,14 @@ the floor clear. The placeholder in `interior-2d.ts` shows the layout.
 - Browser recordings of door, walk, hearth, Tamsin and out for both looks at low and high:
   `.artifacts/interiors/<look>-<quality>/recording.webm`, with pictures and `report.json` beside each. The high
   runs also save inside, reload the page, continue and check the room comes back.
+
+## 2D look
+
+The Lodge now has a painted timber-and-plaster room. The hearth lights the oak floor and the woven rug
+stays flat underfoot. The axe rack, two bunks, ledger table and service counter sit on their collision
+cells, with bare planks behind the counter for Tamsin.
+
+The finished image is `public/assets/interiors/lodge-2d.png`. The manifest lists it under
+`interiors.textures.lodge`. The room loads it on entry. Run `bun assets-src/interiors/build-lodge.mjs`
+to fit the generated paintings to the grid and export the 1040 by 800 PNG. The source images,
+layout stencil and prompts are beside that script.

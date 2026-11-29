@@ -1,19 +1,17 @@
 // The 2D look of a room behind a door (`?interiors=2d`): one painted picture of the whole room, seen from above and
 // a little to the south, laid flat on the room's floor. The characters stand on it as sprites, as in the world.
 //
-// The picture is a placeholder painted here in code until the real one exists. The real one is a PNG of
-// ROOM_PIXELS a block: for the Lodge, 13 by 10 blocks, so 1040 by 800 pixels, at `ART.lodge`. Its top row of
-// blocks is the north wall's face, painted standing up; the rest is the floor and the furniture on it, each piece
-// over the cells the grid in src/game/interiors/rooms.sim.ts makes solid, so the hero walks where the picture
-// shows floor. Add the file to public/assets/manifest.json as the other textures are, then set its path in `ART`.
+// The north wall's face fills the top row. The painted furniture sits over the solid cells in rooms.sim.ts.
 import * as THREE from 'three';
 import { sizeOf, type RoomDef, type RoomId } from '../interiors/rooms.sim.ts';
 
 /** Pixels a block in a room's picture. */
 export const ROOM_PIXELS = 80;
 
-/** The painted pictures, by room. Empty until they are painted: the placeholder stands in. */
-export const ART: Partial<Record<RoomId, string>> = {};
+/** The painted pictures, by room. An unpainted room uses the placeholder. */
+export const ART: Partial<Record<RoomId, string>> = {
+  lodge: '/assets/interiors/lodge-2d.png',
+};
 
 export interface Room2d {
   readonly group: THREE.Group;
