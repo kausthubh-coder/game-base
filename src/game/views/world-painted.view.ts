@@ -24,7 +24,8 @@ import { QUALITY } from '../../content/quality.ts';
 import { PROPS } from '../../content/props.ts';
 import { STANDING_STONE, buildTree, createBackdrop, createBoulders, createBushes, createFarLand, createGrass, createImpostors, createLand, createShafts, createStand, createWater, createWilds, foliageMaterials, loadTextures, shared, type LandBlocks, type Nature, type Placement, type Sitter, type SkyWeather, type Stand, type TreeSpec } from '../../features/painted/index.ts';
 import { buildProp } from '../../features/props/index.ts';
-import { BIOMES } from '../content/greenhollow.ts';
+import { createCurrent } from '../../features/water/current.ts';
+import { BIOMES, RIVER, toWorld } from '../content/greenhollow.ts';
 import { biomeMix, blightAt } from '../region/greenhollow.sim.ts';
 import { readLandState, type LandState } from '../region/story.sim.ts';
 import { blockId } from '../../content/blocks.ts';
@@ -138,7 +139,9 @@ export async function install(view: GameView): Promise<void> {
   // The water is a sheet at its own level that the land rises through. The block world's square water is left
   // out, and the rings the game starts on it (a foot, a thrown stone) spread on this water instead.
   const waterRings = view.water.material.uniforms as { uRipples?: { value: THREE.Vector4[] }; uTime?: { value: number } };
-  const water = createWater(blocks, land, PAINTED_WATER, waterRings.uRipples && waterRings.uTime ? { rings: waterRings.uRipples, time: waterRings.uTime } : undefined);
+  const current = createCurrent(RIVER.points.map(toWorld), RIVER.half, () => sys.machines?.holes() ?? [],
+    (x, y, z) => sim.getBlock(x, y, z) === WATER);
+  const water = createWater(blocks, land, PAINTED_WATER, waterRings.uRipples && waterRings.uTime ? { rings: waterRings.uRipples, time: waterRings.uTime } : undefined, current);
   view.water.material.visible = false;
   let grassLevel = view.ctx.quality;
   const grass = createGrass(land, textures, grassLevel);

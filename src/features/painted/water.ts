@@ -54,7 +54,8 @@ interface Sheet { cx: number; cz: number; slot: number; index: Uint16Array; ball
 const RUN = SIDE * SIDE, RUN_INDEX = CHUNK * CHUNK * 6;
 const EMPTY = new Uint16Array(0);
 
-export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rings?: WaterRings): PaintedWater {
+export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rings?: WaterRings,
+  current?: { prepare(): void; at(x: number, y: number, z: number, out: { x: number; z: number }): void }): PaintedWater {
   const group = new THREE.Group();
   group.name = 'painted-water';
   const uniforms = {
@@ -69,10 +70,13 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
     uniforms, transparent: true, depthWrite: false,
     vertexShader: /* glsl */ `
       attribute float aDepth;
+      attribute vec2 aFlow;
+      varying vec2 vFlow;
       varying vec3 vPaintWorld;
       varying float vDepth;
       void main() {
         vDepth = aDepth;
+        vFlow = aFlow;
         vPaintWorld = (modelMatrix * vec4(position, 1.0)).xyz;
         gl_Position = projectionMatrix * viewMatrix * vec4(vPaintWorld, 1.0);
       }`,
@@ -82,11 +86,12 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
       uniform float uRain, uRingTime;
       uniform vec4 uRings[${RINGS}];
       varying float vDepth;
+      varying vec2 vFlow;
       float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       void main() {
         vec2 p = vPaintWorld.xz;
         float wobble = texture2D(uBrush, p * 0.06 + uTime * 0.008).r - 0.5;
-        float depth = vDepth + wobble * 0.12;
+        float depth = vDepth;
         // Above the water line there is no water: the land has risen through the sheet.
         if (depth < -0.02) discard;
         // The day's light on the water: the sun's colour in the open, dimmer under a cloud, dark at night.
@@ -95,12 +100,19 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
         // The sky lies on the water, more of it the flatter you look across.
         vec3 view = normalize(cameraPosition - vPaintWorld);
         float across = pow(1.0 - max(view.y, 0.0), 2.5);
-        color = mix(color, mix(uSkyLow, uSkyHigh, 0.35 + wobble), 0.12 + 0.56 * across);
+        color = mix(color, mix(uSkyLow, uSkyHigh, 0.35 + wobble), 0.08 + 0.48 * across);
         // Ripples: long thin dashes that slide across, cut hard, brightest on the way to the sun.
-        float dash = texture2D(uCloudMap, vec2(p.x * 0.035 + uTime * 0.012, p.y * 0.55 - uTime * 0.03)).r;
+        // Two overlapping strokes travel downstream. Restart each while it is
+        // invisible so the pattern never stretches at a bend or a confluence.
+        vec2 velocity = vFlow * 0.95 + (1.0 - min(length(vFlow), 1.0)) * vec2(0.05, 0.025);
+        float phase = fract(uTime / 5.0);
+        vec2 scale = vec2(0.14, 0.43);
+        float first = texture2D(uCloudMap, (p - velocity * phase * 5.0) * scale).r;
+        float second = texture2D(uCloudMap, (p - velocity * fract(phase + 0.5) * 5.0) * scale + 0.37).r;
+        float dash = mix(second, first, 1.0 - abs(phase * 2.0 - 1.0));
         float patches = texture2D(uCloudMap, p * 0.09 + uTime * 0.004).r;
         float toSun = pow(max(dot(reflect(-view, vec3(0.0, 1.0, 0.0)), uSunDir), 0.0), 6.0);
-        float glint = smoothstep(0.86, 0.875, dash) * smoothstep(0.5, 0.56, patches) * smoothstep(0.1, 0.5, depth);
+        float glint = smoothstep(0.70, 0.89, dash) * smoothstep(0.36, 0.66, patches) * smoothstep(0.02, 0.48, depth);
         // Rings from feet and thrown things, and small ones where rain falls.
         float ring = 0.0;
         for (int i = 0; i < ${RINGS}; i++) {
@@ -120,11 +132,11 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
         color = mix(color, uFoam * light, clamp(glint * (0.55 + 1.2 * toSun) + ring * 0.7, 0.0, 1.0));
         // The shore line breathes in and out a little.
         float edge = 0.08 + 0.035 * sin(uTime * 0.9 + p.x * 0.8 + p.y * 0.6) + wobble * 0.08;
-        float foam = 1.0 - smoothstep(edge, edge + 0.035, depth);
+        float foam = (1.0 - smoothstep(0.015, edge + 0.10, depth)) * (0.35 + 0.35 * patches);
         color = mix(color, uFoam * light, foam * 0.75);
         // Shallow water lets the bed show. Deep water, foam and the mirrored sky do not.
         float alpha = max(mix(0.5, 0.95, smoothstep(0.0, 1.3, depth)), max(foam * 0.9, across * 0.9));
-        gl_FragColor = vec4(paintHaze(color), alpha);
+        gl_FragColor = vec4(paintHaze(color), alpha * smoothstep(-0.02, 0.12, depth));
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
@@ -158,7 +170,7 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
   /** Makes room for `count` sheets, keeping what is there. */
   function grow(count: number): void {
     const old = mesh.geometry, geometry = new THREE.BufferGeometry();
-    for (const [name, size] of [['position', 3], ['aDepth', 1]] as const) {
+    for (const [name, size] of [['position', 3], ['aDepth', 1], ['aFlow', 2]] as const) {
       const array = new Float32Array(count * RUN * size), before = old.getAttribute(name) as THREE.BufferAttribute | undefined;
       if (before) array.set(before.array as Float32Array);
       const attribute = new THREE.BufferAttribute(array, size);
@@ -175,7 +187,7 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
     listed = -1;
   }
   /** Sends one run of a vertex attribute to the graphics chip. */
-  function sendRun(name: 'position' | 'aDepth', slot: number): void {
+  function sendRun(name: 'position' | 'aDepth' | 'aFlow', slot: number): void {
     const attribute = mesh.geometry.getAttribute(name) as THREE.BufferAttribute;
     attribute.addUpdateRange(slot * RUN * attribute.itemSize, RUN * attribute.itemSize);
     attribute.needsUpdate = true;
@@ -185,7 +197,7 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
     const last = live.pop() as Sheet;
     if (last !== sheet) {
       // The last run moves into the freed one.
-      for (const name of ['position', 'aDepth'] as const) {
+      for (const name of ['position', 'aDepth', 'aFlow'] as const) {
         const attribute = mesh.geometry.getAttribute(name) as THREE.BufferAttribute, array = attribute.array as Float32Array, size = attribute.itemSize;
         array.copyWithin(sheet.slot * RUN * size, last.slot * RUN * size, (last.slot + 1) * RUN * size);
         sendRun(name, sheet.slot);
@@ -218,6 +230,7 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
     drawn = n / 3;
   }
 
+  const velocity = { x: 0, z: 0 };
   const slotOf = new Int32Array(SIDE * SIDE), local: number[] = [];
   function build(sheet: Sheet): void {
     const x0 = sheet.cx * CHUNK, z0 = sheet.cz * CHUNK;
@@ -251,6 +264,7 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
       live.push(sheet);
     }
     const positions = mesh.geometry.getAttribute('position').array as Float32Array, depths = mesh.geometry.getAttribute('aDepth').array as Float32Array;
+    const flow = mesh.geometry.getAttribute('aFlow').array as Float32Array;
     const first = sheet.slot * RUN;
     let low = Infinity, high = -Infinity;
     for (let j = 0; j < SIDE; j++) {
@@ -260,12 +274,15 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
         // Asked a hair inside the sheet, so the land's own tile answers for the far edge too.
         const y = level(i, j), ground = land.heightAt(Math.min(x0 + i, x0 + CHUNK - 0.001), Math.min(z0 + j, z0 + CHUNK - 0.001));
         positions[(first + n) * 3] = x0 + i; positions[(first + n) * 3 + 1] = y; positions[(first + n) * 3 + 2] = z0 + j;
+        current?.at(x0 + i, y, z0 + j, velocity);
+        flow[(first + n) * 2] = velocity.x; flow[(first + n) * 2 + 1] = velocity.z;
         depths[first + n] = y - (ground === ground ? ground : y);
         low = Math.min(low, y); high = Math.max(high, y);
       }
     }
     sendRun('position', sheet.slot);
     sendRun('aDepth', sheet.slot);
+    sendRun('aFlow', sheet.slot);
     sheet.index = new Uint16Array(local);
     sheet.ball.set(sheet.ball.center.set(x0 + 8, (low + high) / 2, z0 + 8), Math.hypot(11.4, (high - low) / 2 + 0.5));
     sheet.triangles = local.length / 3;
@@ -293,6 +310,7 @@ export function createWater(blocks: LandBlocks, land: Land, look: WaterLook, rin
             let sheet = sheets.get(key(cx, cz));
             if (sheet && sheet.stamp === stamp) continue;
             if (!sheet) sheets.set(key(cx, cz), (sheet = { cx, cz, slot: -1, index: EMPTY, ball: new THREE.Sphere(), stamp: -1, triangles: 0 }));
+            if (budget === PER_FRAME) current?.prepare();
             build(sheet);
             sheet.stamp = stamp;
             budget -= sheet.slot >= 0 ? 1 : 0.2;
