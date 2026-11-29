@@ -20,7 +20,8 @@ if (!label || command.length === 0) {
 }
 
 const CHROME = /(Google Chrome|Chromium|chrome-headless-shell)(\.app\/Contents\/MacOS\/[^/]*)?( |$)/;
-const isChromeMain = (cmd) => CHROME.test(cmd) && !/Helper|crashpad/i.test(cmd);
+// Headless Chrome runs its helpers from the main binary with a --type flag; only the browser process has none.
+const isChromeMain = (cmd) => CHROME.test(cmd) && !/Helper|crashpad|--type=/i.test(cmd);
 const isServer = (cmd) => /tools\/serve\.mjs|vite( |$)(?!build)|wrangler dev|tools\/dev\.mjs/.test(cmd);
 
 const table = () => {
