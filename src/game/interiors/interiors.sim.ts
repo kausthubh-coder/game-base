@@ -71,7 +71,7 @@ export interface InteriorsApi {
   takeReturn(): Pose | null;
   /** True when the room's keeper is home, so they stand inside. */
   keeperHome(room: RoomId): boolean;
-  /** Where the room's door is in the world. */
+  /** Where the room's doorway is in the world: where its prompt is reached from. */
   doorAt(room: RoomId): { x: number; y: number; z: number };
   readonly rooms: Readonly<Record<RoomId, RoomDef>>;
 }
@@ -107,8 +107,9 @@ export function createInteriors(game: Game, options: InteriorsOptions = {}): { a
   function doorAt(id: RoomId): { x: number; y: number; z: number } {
     let at = doors.get(id);
     if (!at) {
-      const place = game.systems.region?.place(ROOMS[id].door.place);
-      at = place ? { ...place.at } : { x: 0, y: 0, z: 0 };
+      const door = ROOMS[id].door;
+      const place = game.systems.region?.place(door.place);
+      at = place ? { x: place.at.x + door.x, y: place.at.y, z: place.at.z + door.z } : { x: 0, y: 0, z: 0 };
       if (place) doors.set(id, at);
     }
     return at;
@@ -202,7 +203,11 @@ export function createInteriors(game: Game, options: InteriorsOptions = {}): { a
     const keeper = room.keeper;
     if (keeper && keeperHome(room.id)) {
       const name = game.systems.people?.get(keeper.npc)?.name ?? keeper.npc;
-      consider(keeper.x, keeper.z + 1, () => target(`interior:${room.id}:keeper`, () => `Talk to ${name}`, () => game.systems.talk?.talkTo(keeper.npc)));
+      consider(keeper.x, keeper.z + 1, () => target(`interior:${room.id}:keeper`, () => `Talk to ${name}`, () => {
+        // Turn to them, as the hero does in the world.
+        if (inside) inside.facing = facingOf(keeper.x - inside.x, keeper.z - inside.z);
+        game.systems.talk?.talkTo(keeper.npc);
+      }));
     }
     return best;
   }

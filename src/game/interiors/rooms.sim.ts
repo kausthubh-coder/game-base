@@ -38,8 +38,12 @@ export interface RoomDef {
   id: RoomId;
   /** The prompt outside says "Go into" this, and the prompt inside "Back out to" the place. */
   name: string;
-  /** The world's door: the region place it stands at (its doorstep), and the prompt's reach from there. */
-  door: { place: string; reach: number };
+  /**
+   * The world's door: the region place it is found by (its doorstep), how far the doorway is from it in blocks east
+   * and south, and the prompt's reach from the doorway. The keeper of the room may stand on the doorstep itself, so
+   * the doorway is where the door's prompt wins.
+   */
+  door: { place: string; x: number; z: number; reach: number };
   grid: readonly string[];
   /** Where the hero stands after coming in, and the way they face. */
   spawn: { x: number; z: number; facing: number };
@@ -57,7 +61,7 @@ export const ROOMS: Readonly<Record<RoomId, RoomDef>> = {
   lodge: {
     id: 'lodge',
     name: 'the Lodge',
-    door: { place: 'lodge', reach: 2.4 },
+    door: { place: 'lodge', x: 0, z: -1.5, reach: 1.8 },
     grid: [
       '#############',
       '#hhh...rr.bb#',

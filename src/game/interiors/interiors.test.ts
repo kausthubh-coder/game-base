@@ -13,6 +13,9 @@ function atTheLodge(options: InteriorsOptions = {}): { p: Play; rooms: Interiors
   p.sys.quests.skipTo('ground');
   p.teleport('lodge');
   p.advance(0.2);
+  // Up to the doorway, past the doorstep where Tamsin stands by day.
+  const door = rooms.doorAt('lodge');
+  p.walkTo({ x: door.x, y: door.y, z: door.z + 0.5 }, { within: 0.3 });
   return { p, rooms };
 }
 
@@ -206,4 +209,24 @@ test('a save made while going out, or a broken one, loads in the world', () => {
     q.kernel.load({ ...p.save().game, systems: { ...p.save().game.systems, interiors: bad } });
     expect(again.inside()).toBeNull();
   }
+});
+
+test('past the first night Tamsin is home: the doorway still opens, and she is inside to talk to', () => {
+  const p = newPlay();
+  const rooms = install(p.kernel);
+  p.sys.quests.skipTo('blessing');
+  p.advance(1);
+  p.talkThrough();
+  p.teleport('lodge');
+  p.advance(5);
+  p.talkThrough();
+  expect(rooms.keeperHome('lodge')).toBe(true);
+  const door = rooms.doorAt('lodge');
+  expect(p.walkTo({ x: door.x, y: door.y, z: door.z + 0.5 }, { within: 0.3 })).toBe(true);
+  expect(p.prompt()).toBe('Go into the Lodge');
+  p.interact();
+  settle(p);
+  walkTo(rooms, 6.5, 6.5);
+  walkTo(rooms, ROOMS.lodge.keeper!.x, 6.5);
+  expect(p.prompt()).toBe('Talk to Tamsin');
 });
