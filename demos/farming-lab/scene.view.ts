@@ -1,6 +1,6 @@
 import { farmPart, farmPartParts, farmFenceEnd } from '../../src/features/props/builders/parts.ts';
 import { fieldActors } from './field-actors.view.ts';
-import type { Good } from '../../src/game/farming-lab/outcomes.sim.ts';
+import type { Good } from '../../src/game/farming-lab/legacy/outcomes.sim.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { chest as chestGeometry, stove } from '../../src/features/props/builders/stations.ts';
@@ -8,7 +8,7 @@ import { fence as fenceGeometry } from '../../src/features/props/builders/town.t
 import { grassTuft, flower, berryBush } from '../../src/features/props/builders/plants.ts';
 import { Shape } from '../../src/features/props/shape.ts';
 import { P, RAMP } from '../../src/features/props/palette.ts';
-import { WIDTH, DEPTH, type createLab } from '../../src/game/farming-lab/lab.sim.ts';
+import { WIDTH, DEPTH, type createLab } from '../../src/game/farming-lab/legacy/lab.sim.ts';
 
 type Lab = ReturnType<typeof createLab>;
 type Batch = THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;

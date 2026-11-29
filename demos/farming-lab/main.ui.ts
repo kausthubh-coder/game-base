@@ -5,15 +5,15 @@ import {
   isLesson,
   type FieldTool,
   type Lesson,
-} from '../../src/game/farming-lab/meadows.sim.ts';
-import type { Good } from '../../src/game/farming-lab/outcomes.sim.ts';
+} from '../../src/game/farming-lab/legacy/meadows.sim.ts';
+import type { Good } from '../../src/game/farming-lab/legacy/outcomes.sim.ts';
 import {
   createLab,
   WIDTH,
   DEPTH,
   type Layout,
   type Tool,
-} from '../../src/game/farming-lab/lab.sim.ts';
+} from '../../src/game/farming-lab/legacy/lab.sim.ts';
 import { STEP } from '../../src/game/kernel.sim.ts';
 import { FONTS, TOKENS } from '../../src/game/uiview/theme.ts';
 import { createLabView } from './scene.view.ts';

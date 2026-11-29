@@ -1,5 +1,5 @@
 // Goods retain their birthplace as they move. Count supply once, then record its actual destination.
-import { STEP } from '../kernel.sim.ts';
+import { STEP } from '../../kernel.sim.ts';
 import { cell, point, inside } from './board.sim.ts';
 
 import { goodsNames } from './meadows.sim.ts';

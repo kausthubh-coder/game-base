@@ -1,6 +1,6 @@
 // Standalone fixed-step experiment. Example names are used only to place the initial terrain.
-import { crops } from '../content/crops.ts';
-import { STEP } from '../kernel.sim.ts';
+import { crops } from '../../content/crops.ts';
+import { STEP } from '../../kernel.sim.ts';
 import {
   WIDTH,
   DEPTH,

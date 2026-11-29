@@ -1,5 +1,5 @@
-import { createLab } from '../farming-lab/lab.sim.ts';
-import { LESSONS, type Lesson } from '../farming-lab/meadows.sim.ts';
+import { createLab } from '../farming-lab/legacy/lab.sim.ts';
+import { LESSONS, type Lesson } from '../farming-lab/legacy/meadows.sim.ts';
 import type { HeadlessScenario } from '../play/scenario.sim.ts';
 
 export const farmRoster: HeadlessScenario = {

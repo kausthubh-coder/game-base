@@ -1,4 +1,4 @@
-import { createLab, type Layout } from '../farming-lab/lab.sim.ts';
+import { createLab, type Layout } from '../farming-lab/legacy/lab.sim.ts';
 import { STEP } from '../kernel.sim.ts';
 import type { HeadlessScenario } from '../play/scenario.sim.ts';
 

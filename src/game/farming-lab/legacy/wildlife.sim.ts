@@ -1,6 +1,6 @@
 // Residents and wild creatures walk the board. Their actions leave goods at the interaction tile.
 // A preset selects the local population. Neither pathfinding nor production knows a meadow name.
-import { STEP } from '../kernel.sim.ts';
+import { STEP } from '../../kernel.sim.ts';
 import { cell, point, inside, neighbors, type Tile, type Layout } from './board.sim.ts';
 import { routeTo } from './route.sim.ts';
 import type { Good } from './outcomes.sim.ts';
