@@ -3,9 +3,11 @@
 //   bun tools/clean.mjs --yes           remove it
 //   bun tools/clean.mjs --journals 7    also play journals (pictures) older than 7 days
 //   bun tools/clean.mjs --every-checkout  report every game checkout on this machine, remove nothing
-// It removes only builds: dist/, dist-*/, the old per-tool build folders (.artifacts/play/site and the like) and
-// all but the newest two shared builds in .artifacts/builds. Other folders under .artifacts that hold a build may be
-// evidence (a chapter's immutable runtime): it names them and leaves them.
+// It removes only builds the tools made and will make again: dist/, the folders the converted tools used to build
+// into (dist-build, dist-drag, dist-sight, dist-play, .artifacts/play/site and the like) and all but the newest two
+// shared builds in .artifacts/builds. Any other dist-<name>/ or build under .artifacts may be an immutable runtime a
+// chapter's evidence names (dist-beta-help-58446565 is one): it lists them and leaves them. It never removes a
+// folder a running process names, such as the one a server is serving.
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, rmSync, statSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -14,7 +16,13 @@ const args = process.argv.slice(2);
 const opt = (name) => { const i = args.indexOf(`--${name}`); return i < 0 ? null : args[i + 1]; };
 const here = resolve(import.meta.dirname, '..');
 const KEEP = 2;
-const OLD_SITES = ['.artifacts/play/site', '.artifacts/play/ui-site', '.artifacts/shots/site', '.artifacts/look/site'];
+const OLD_SITES = ['dist', 'dist-build', 'dist-drag', 'dist-sight', 'dist-play', '.artifacts/play/site', '.artifacts/play/ui-site', '.artifacts/shots/site', '.artifacts/look/site'];
+
+/** Every path a running process has on its command line. */
+function inUse() {
+  const ps = spawnSync('ps', ['-Ao', 'command='], { encoding: 'utf8', maxBuffer: 64 * 2 ** 20 }).stdout ?? '';
+  return ps;
+}
 
 const sizeMB = (path) => Number((spawnSync('du', ['-sk', path], { encoding: 'utf8' }).stdout ?? '0').split(/\s/)[0]) / 1024;
 
@@ -28,10 +36,12 @@ function builtFolders(dir, found = [], depth = 0) {
   return found;
 }
 
-export function plan(root, { journalDays = null } = {}) {
+export function plan(root, { journalDays = null, running = inUse() } = {}) {
   const remove = [], kept = [];
-  for (const name of readdirSync(root)) if (name === 'dist' || name.startsWith('dist-')) remove.push({ path: join(root, name), why: 'a build in the checkout root' });
-  for (const site of OLD_SITES) if (existsSync(join(root, site))) remove.push({ path: join(root, site), why: 'a build from before the shared build' });
+  const named = (text) => new RegExp(`(^|[\\s=])${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(/|\\s|$)`, 'm');
+  const busy = (path) => named(path).test(running) || named(relative(root, path)).test(running);
+  for (const site of OLD_SITES) if (existsSync(join(root, site))) remove.push({ path: join(root, site), why: 'a build a tool makes again' });
+  for (const name of readdirSync(root)) if (name.startsWith('dist-') && !OLD_SITES.includes(name)) kept.push({ path: join(root, name), why: 'a named build, maybe an immutable runtime' });
   const builds = join(root, '.artifacts/builds');
   if (existsSync(builds)) {
     const done = readdirSync(builds).filter((n) => /^[0-9a-f]{12}$/.test(n))
@@ -52,7 +62,8 @@ export function plan(root, { journalDays = null } = {}) {
       if (statSync(path).mtimeMs < cutoff) remove.push({ path, why: `a play journal older than ${journalDays} days` });
     }
   }
-  return { remove, kept };
+  for (const r of remove.filter((r) => busy(r.path))) kept.push({ path: r.path, why: 'a running process uses it' });
+  return { remove: remove.filter((r) => !busy(r.path)), kept };
 }
 
 if (import.meta.main) {

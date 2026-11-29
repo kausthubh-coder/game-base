@@ -75,7 +75,7 @@ describe('clean', () => {
     const dir = mkdtempSync(join(tmpdir(), 'clean-'));
     try {
       const site = (path) => { mkdirSync(join(dir, path, 'assets/fingerprinted'), { recursive: true }); writeFileSync(join(dir, path, 'index.html'), ''); };
-      site('dist'); site('dist-drag'); site('.artifacts/play/site'); site('.artifacts/beta-final/runtime');
+      site('dist'); site('dist-drag'); site('dist-beta-help-58446565'); site('dist-sight'); site('.artifacts/play/site'); site('.artifacts/beta-final/runtime');
       for (const [stamp, age] of [['aaaaaaaaaaaa', 3], ['bbbbbbbbbbbb', 2], ['cccccccccccc', 1]]) {
         site(`.artifacts/builds/${stamp}`);
         const built = join(dir, '.artifacts/builds', stamp, '.built');
@@ -83,10 +83,11 @@ describe('clean', () => {
         const t = new Date(Date.now() - age * 3600000);
         utimesSync(built, t, t);
       }
-      const { remove, kept } = plan(dir);
+      // A server is serving dist-sight: it stays.
+      const { remove, kept } = plan(dir, { running: `bun tools/serve.mjs ${join(dir, 'dist-sight')} 5400\n` });
       const names = remove.map((r) => r.path.slice(dir.length + 1)).sort();
       expect(names).toEqual(['.artifacts/builds/aaaaaaaaaaaa', '.artifacts/play/site', 'dist', 'dist-drag']);
-      expect(kept.map((k) => k.path.slice(dir.length + 1))).toEqual(['.artifacts/beta-final/runtime']);
+      expect(kept.map((k) => k.path.slice(dir.length + 1)).sort()).toEqual(['.artifacts/beta-final/runtime', 'dist-beta-help-58446565', 'dist-sight']);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
 });
