@@ -36,12 +36,12 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 
 | # | Work | Who | Branch | Owns (writes only here) | Wave |
 |---|---|---|---|---|---|
-| F1 | Farming design | Fable | `round/farm-design` | `docs/round-nov29/farming-design.md` | 1 |
+| F1 | Farming design | Fable | `round/farm-design` | `docs/round-nov29/farming-design.md` | merged 9ba5ba77 |
 | F2 | Cast personas | Fable | `round/personas` | `docs/round-nov29/personas.md` | merged e29c0ea0 |
 | I1 | Interiors: a door takes you to a separate place and back | Opus | `round/interiors` | `src/game/interiors/`, new `src/game/views/interior*.ts`, `docs/round-nov29/interiors.md`; one hook at the door interaction, reported | 1 |
 | W1 | Water and bridges look | Astra | `round/water-bridges` | `src/features/water/`, `src/features/painted/water.ts`, a small river hook in `src/game/views/world-painted.view.ts`, the regional crossing's bridge placement in `src/game/views/world-landmarks.view.ts`, the bridge code wherever it lives under `src/features/props/builders/` (city-2, hall, rooms, valley), their entries in `src/content/props.ts`, `docs/round-nov29/water-bridges.md` | merged 9c403548 |
 | T1 | Lighter tools, less memory | Opus | `round/tooling` | `tools/`, `docs/round-nov29/tooling.md`, `docs/fast-everywhere.md`; game-side memory fixes only in `src/features/assets/` | 1 |
-| F3 | Farming Lab rebuilt to F1's design | Opus (rules) then Astra (its world) | `round/farm-lab` | `src/game/farming-lab/`, `demos/farming-lab/`, `docs/farming-lab.md` | 2 |
+| F3 | Farming Lab rebuilt to F1's design | Opus (rules, slices 1-11) then Astra (its world) and a builder for the page (slice 12) | `round/farm-lab` | `src/game/farming-lab/`, `demos/farming-lab/`, `docs/farming-lab.md` | rules running |
 | L1 | Loading screen: honest progress, Gilded Hearth look | Opus | `round/loading` | `src/main.ts` and the loading node in `index.html` (granted), `src/game/boot.ts`, progress parts of `src/game/shell/art.ts` and `game.ts`, new screen files under `src/game/ui*`, the film-start wait in `story-opening.view.ts` and `demos/opening/sound/index.ts`, `docs/round-nov29/loading.md` | 1 (started early) |
 | P1 | Dialogue rewritten to F2's personas | Opus | `round/dialogue` | `src/game/content/dialogue.ts` and the scene line files | running; merge only with new voice clips |
 | S* | Test each finished build like a player | Sol | `round/test-<x>` | `docs/bugs/`, `.artifacts/` | 2-3 |
