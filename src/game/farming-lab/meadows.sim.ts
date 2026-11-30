@@ -127,7 +127,66 @@ const wheat: Meadow = {
   cast: { V3: [['dax', 6, 9, { job: 'sow', post: cell(6, 9) }]] },
 };
 
-export const MEADOWS = { moss, wheat } satisfies Record<string, Meadow>;
+// 4.3 Thistle run. A calmed Thistlehog and one patch of thistles at the west end of a strip of grass. V1 plants
+// a second patch six tiles east and a post beside the path. V2 has three posts. V3 is a straight fenced lane
+// with six posts along its north side, a water clock in the ditch at the west end, and the ditch deepened
+// along the low south side to a chest.
+const thistle: Meadow = {
+  name: 'Thistle run',
+  good: 'quill',
+  dial: 'day',
+  ground(g) {
+    g.plant(2, 5, 'thistle').plant(2, 4, 'thistle');
+    g.set(0, 6, { surface: 'spring' });
+  },
+  actors: [['thistlehog', 3, 5]],
+  v1: [
+    { tool: 'plant', plant: 'thistle', tiles: line(8, 4, 8, 5) },
+    { tool: 'part', part: 'post', tiles: [cell(5, 6)] },
+  ],
+  v2(g) {
+    g.plant(8, 5, 'thistle').plant(8, 4, 'thistle');
+    for (const x of [4, 5, 6]) g.part(x, 6, 'post');
+  },
+  v3(g) {
+    g.set(2, 4, { plant: 'none', surface: 'grass' }).plant(3, 5, 'thistle');
+    g.ditch(1, 6, 10, 6, -1).set(11, 6, { part: 'chest', face: 2, h: -1 }).part(1, 6, 'clock', 1, 12);
+    for (let x = 1; x <= 12; x++) g.part(x, 4, x >= 4 && x <= 9 ? 'post' : 'fence');
+    g.plant(10, 5, 'thistle').plant(11, 5, 'thistle').part(12, 5, 'fence').part(1, 5, 'fence');
+  },
+};
+
+// 4.6 Gearling pit. A slope from the hill in the north down to a stream along row 9. V1 sets a wheel in the
+// stream and a stone slab at the foot of the step on the Gearling's way down. V2 lays a lap: a raised bank above
+// the stream ends in a drop onto stone with a fence beyond, so the Gearling strikes, turns into the stream below
+// the wheel, is carried down, climbs out and rolls back. Its springs float to the still end and wait there for a
+// hand. V3 ends the same stream at a chest. (The design's V3 is a lap of three strikes; see the rules status.)
+const gearlingSlope = (g: Ground) => {
+  g.raise(0, 0, 15, 2, 2).raise(0, 3, 15, 4, 1);
+  g.set(4, 9, { surface: 'spring' }).ditch(5, 9, 14, 9);
+};
+const lap = (g: Ground) => {
+  g.part(5, 9, 'wheel').ditch(8, 9, 14, 9, -1).part(15, 9, 'fence');
+  g.raise(9, 8, 13, 8, 1).set(8, 8, { surface: 'stone' }).part(7, 8, 'fence').part(14, 10, 'fence');
+};
+const gearling: Meadow = {
+  name: 'Gearling pit',
+  good: 'gear_spring',
+  dial: 'day',
+  ground: gearlingSlope,
+  spawns: { gearling: [12, 0] },
+  v1: [
+    { tool: 'part', part: 'wheel', tiles: [cell(5, 9)] },
+    { tool: 'stone', tiles: [cell(12, 5)] },
+  ],
+  v2: lap,
+  v3(g) {
+    lap(g);
+    g.set(15, 9, { part: 'chest', face: 2, h: -1 });
+  },
+};
+
+export const MEADOWS = { moss, wheat, thistle, gearling } satisfies Record<string, Meadow>;
 export type MeadowId = keyof typeof MEADOWS;
 export const isMeadow = (id: string): id is MeadowId => Object.hasOwn(MEADOWS, id);
 export { line, t as tileAt };

@@ -81,6 +81,7 @@ export interface Actor {
   /** Small per-kind numbers: quills held, wound, tiles rolled, direction, vine count, cargo, loads. */
   n: number;
   m: number;
+  k: number;
   dir: number;
   /** Tiles it has used this pass: posts scratched, lamps visited, vine tiles. */
   marks: number[];

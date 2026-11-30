@@ -26,6 +26,7 @@ export function spawnActor(r: Run, kind: Species, at: number, fields: Partial<Ac
     home: at,
     n: 0,
     m: 0,
+    k: 0,
     dir: 0,
     marks: [],
     ...(kind === 'dax' || kind === 'hobb' || kind === 'wren' ? { fed: steps(PEOPLE.meal) } : {}),
