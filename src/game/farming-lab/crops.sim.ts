@@ -69,9 +69,11 @@ export function stepCrops(r: Run) {
           break;
         }
         if (t.stage >= WHEAT.stages || !wheatNeed(s.tiles, land, i)) break;
-        if (++t.grow >= (t.sown ? sownStep : stubbleStep)) {
+        const need = t.sown ? sownStep : stubbleStep;
+        // Growth a bee gave past this step carries into the next.
+        if (++t.grow >= need) {
           t.stage++;
-          t.grow = 0;
+          t.grow -= need;
         }
         break;
       case 'thistle':
@@ -83,7 +85,7 @@ export function stepCrops(r: Run) {
           t.stage = 0;
           break;
         }
-        if (t.stage === 0 && ++t.grow >= hedgeBack) Object.assign(t, { stage: 1, grow: 0 });
+        if (t.stage === 0 && ++t.grow >= hedgeBack) Object.assign(t, { stage: 1, grow: t.grow - hedgeBack });
         break;
       case 'flower':
         if (!(land.damp[i] && land.light[i] === LIGHT_SUN)) {

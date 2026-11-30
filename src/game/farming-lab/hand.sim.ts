@@ -42,6 +42,8 @@ export interface Hand {
 export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
   const r = lab.run;
   const budget = HAND.strokes[tier];
+  // A fox's packets come as carrot and sunroot in turn; both are its farm's goods.
+  const kinds: Item[] = good === 'carrot_seeds' ? ['carrot_seeds', 'sunroot_seeds'] : [good];
   // What the build planted, so the hand cuts, sows and replants the same tiles. What the meadow started with
   // is not the player's to tend.
   const sown: number[] = [],
@@ -90,7 +92,7 @@ export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
         use({ tool: 'pull', tiles: [a.at] });
     // The kitchen: lift wheat from a field chest into the pantry, and the bread off the table.
     if (good === 'bread') kitchen(use);
-    lines('pickup', new Set(r.s.goods.filter((g) => g.item === good && !g.held).map((g) => g.at)));
+    lines('pickup', new Set(r.s.goods.filter((g) => kinds.includes(g.item) && !g.held).map((g) => g.at)));
     lines('harvest', new Set(sown.filter((i) => ripe(r.s.tiles[i]))));
     const sower = r.s.actors.some((a) => a.job === 'sow');
     if (!sower)

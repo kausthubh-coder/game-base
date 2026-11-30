@@ -186,7 +186,134 @@ const gearling: Meadow = {
   },
 };
 
-export const MEADOWS = { moss, wheat, thistle, gearling } satisfies Record<string, Meadow>;
+// 4.4 Bait field. One Burrower at the wood's edge to the north, rival wild roots in the open sun far off. V1
+// plants a carrot and roofs it. V2 shuts the carrot in with four stone slabs and roofs the ring two steps out.
+// V3 rings three carrots 5 apart: round each, every ring tile is paved but one, roofed, on a ledge over a ditch
+// that runs to a chest.
+const ringed = (g: Ground, x: number, z: number) => {
+  g.plant(x, z, 'carrot');
+  for (const [dx, dz] of [
+    [1, 0],
+    [-1, 0],
+    [0, 1],
+    [0, -1],
+  ])
+    g.set(x + dx, z + dz, { surface: 'stone' });
+};
+const bait: Meadow = {
+  name: 'Bait field',
+  good: 'copper',
+  dial: 'day',
+  ground(g) {
+    g.plant(1, 10, 'carrot').plant(14, 10, 'carrot');
+  },
+  actors: [['burrower', 8, 1, { post: -1, dir: -1 }]],
+  spawns: { burrower: [8, 0] },
+  v1: [
+    { tool: 'plant', plant: 'carrot', tiles: [cell(8, 5)] },
+    { tool: 'roof', tiles: [cell(8, 5)] },
+  ],
+  v2(g) {
+    ringed(g, 8, 5);
+    for (const [dx, dz] of [
+      [0, -2],
+      [1, -1],
+      [2, 0],
+      [1, 1],
+      [0, 2],
+      [-1, 1],
+      [-2, 0],
+      [-1, -1],
+    ])
+      g.set(8 + dx, 5 + dz, { cover: 'roof' });
+  },
+  v3(g) {
+    g.set(0, 8, { surface: 'spring' }).ditch(1, 8, 7, 8, -1).ditch(8, 8, 15, 8, -2).set(15, 9, { part: 'chest', face: 3, h: -2 });
+    for (const x of [3, 8, 13]) {
+      ringed(g, x, 5);
+      for (const [dx, dz] of [
+        [0, -2],
+        [1, -1],
+        [2, 0],
+        [1, 1],
+        [-1, 1],
+        [-2, 0],
+        [-1, -1],
+      ])
+        g.set(x + dx, 5 + dz, { surface: 'stone' });
+      g.set(x, 7, { cover: 'roof' });
+    }
+  },
+};
+
+// 4.5 Fox hedge. A calmed fox and its den, a hollow log facing south, north of a short ditch from the spring.
+// V1 branches the ditch past the den and plants a hedge on its bank. V2 has three hedges within 2 of the den
+// and the ditch deepened past the den's mouth to a chest. V3 adds a second den 4 tiles east sharing a row of
+// hedges with flowers between them, and a bee box across the ditch.
+const foxDitch = (g: Ground, to: number) =>
+  g.ditch(5, 6, 7, 6).ditch(8, 6, to, 6, -1).set(to + 1, 6, { part: 'chest', face: 2, h: -1 });
+const fox: Meadow = {
+  name: 'Fox hedge',
+  good: 'carrot_seeds',
+  dial: 'day',
+  ground(g) {
+    g.set(0, 6, { surface: 'spring' }).ditch(1, 6, 4, 6).part(8, 4, 'den', 1);
+  },
+  actors: [['fox', 8, 5, { home: cell(8, 4) }]],
+  v1: [
+    { tool: 'dig', tiles: line(5, 6, 8, 6) },
+    { tool: 'plant', plant: 'hedge', tiles: [cell(7, 5)] },
+  ],
+  v2(g) {
+    foxDitch(g, 11);
+    for (const x of [7, 9, 10]) g.plant(x, 5, 'hedge');
+  },
+  v3(g) {
+    foxDitch(g, 14);
+    g.part(12, 4, 'den', 1);
+    for (const x of [7, 9, 11, 13]) g.plant(x, 5, 'hedge');
+    for (const x of [6, 10, 14]) g.plant(x, 5, 'flower');
+    g.part(10, 7, 'beebox', 3);
+  },
+  cast: { V3: [['fox', 12, 5, { home: cell(12, 4) }]] },
+};
+
+// 4.8 Bee boxes. A clump of three wild flowers on the bank of a short ditch. V1 stands a box within 4. V2 has a
+// box beside the deepened ditch with eight flowers on the damp banks round it, its front over the water, and a
+// chest downstream. V3 has three such boxes 4 apart along a ditch fed from the middle, with a chest at each end.
+const bees: Meadow = {
+  name: 'Bee boxes',
+  good: 'honey',
+  dial: 'day',
+  ground(g) {
+    g.set(0, 6, { surface: 'spring' }).ditch(1, 6, 5, 6);
+    for (const x of [3, 4, 5]) g.plant(x, 5, 'flower');
+  },
+  v1: [{ tool: 'part', part: 'beebox', tiles: [cell(7, 3)] }],
+  v2(g) {
+    g.ditch(6, 6, 7, 6).ditch(8, 6, 12, 6, -1).set(13, 6, { part: 'chest', face: 2, h: -1 });
+    g.part(8, 5, 'beebox', 1);
+    for (const [x, z] of [
+      [6, 5],
+      [7, 5],
+      [9, 5],
+      [10, 5],
+      [11, 5],
+      [7, 7],
+      [8, 7],
+      [9, 7],
+    ])
+      g.plant(x, z, 'flower');
+  },
+  v3(g) {
+    g.set(0, 6, { surface: 'grass' }).set(7, 6, { surface: 'spring' }).ditch(1, 6, 6, 6, -1).ditch(8, 6, 14, 6, -1);
+    g.set(0, 6, { part: 'chest', face: 0, h: -1 }).set(15, 6, { part: 'chest', face: 2, h: -1 });
+    for (const x of [3, 7, 11]) g.set(x, 5, { plant: 'none', surface: 'grass' }).part(x, 5, 'beebox', 1);
+    for (const x of [1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14]) g.plant(x, 5, 'flower').plant(x, 7, 'flower');
+  },
+};
+
+export const MEADOWS = { moss, wheat, thistle, bait, fox, gearling, bees } satisfies Record<string, Meadow>;
 export type MeadowId = keyof typeof MEADOWS;
 export const isMeadow = (id: string): id is MeadowId => Object.hasOwn(MEADOWS, id);
 export { line, t as tileAt };
