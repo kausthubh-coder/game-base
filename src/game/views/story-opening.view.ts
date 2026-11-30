@@ -7,6 +7,10 @@
 // and the film's art comes in shot by shot, its first two before it starts and the rest while it plays. A shot
 // whose pictures are not in yet holds the film, and the sound with it, until they are.
 //
+// Between Begin and the first picture the title's picture stays up, dimmed, with "Preparing the opening" and the
+// Skip pill. The film is timed from the voice clips' listed lengths, so its first two shots load alongside the
+// sound instead of after it.
+//
 // Any key or press shows "Hold to skip"; holding it a second skips. Once this browser has seen the film, one
 // press skips. The Skip pill skips when clicked. Every key and the wheel are the film's while it plays.
 //
@@ -75,13 +79,24 @@ const STYLE = /* css */ `
 .st-film-wait { position: absolute; left: 50%; top: 50%; z-index: 2; width: 10px; height: 10px; margin: -5px; background: var(--ui-gold-bright); transform: rotate(45deg); opacity: 0; transition: opacity 300ms; box-shadow: 0 0 12px rgb(240 212 138 / 0.7); }
 .st-film-wait.on { opacity: 0.85; animation: st-film-pulse 1.2s ease-in-out infinite alternate; }
 @keyframes st-film-pulse { from { opacity: 0.3; } to { opacity: 0.9; } }
+/* Between Begin and the first picture: the title's picture, dimmed, and what is happening. Clicks go through, to skip. */
+.st-film-hold { position: absolute; inset: 0; z-index: 4; display: grid; place-content: center; justify-items: center; gap: 18px; background: linear-gradient(rgb(10 12 20 / 0.7), rgb(10 12 20 / 0.7)), url("${titleArt}") center / cover no-repeat, #000; opacity: 0; pointer-events: none; transition: opacity 400ms ease-out; }
+.st-film-hold.on { opacity: 1; transition: none; }
+.st-film-hold i { width: 12px; height: 12px; background: var(--ui-gold-bright); transform: rotate(45deg); box-shadow: 0 0 12px rgb(240 212 138 / 0.7); animation: st-film-pulse 1.2s ease-in-out infinite alternate; }
+.st-film-hold p { margin: 0; font: 700 17px / 1.35 var(--ui-font); letter-spacing: 0.02em; color: var(--ui-glass-ink); text-shadow: 0 1px 2px rgb(10 12 20 / 0.95), 0 0 14px rgb(10 12 20 / 0.7); }
 /* The HUD and everything over the world step out while the film plays. */
 .ui-book.st-film-on .gb-hud, .ui-book.st-film-on .gb-beacon, .ui-book.st-film-on .gu-top, .ui-book.st-film-on .gu-toasts,
 .ui-book.st-film-on .gu-prompt, .ui-book.st-film-on .gb-dialogue, .ui-book.st-film-on .marks { visibility: hidden; }
-@media (prefers-reduced-motion: reduce) { .st-film-say, .st-film-title, .st-film-title b::after { transition: none; } .st-film-wait.on { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .st-film-say, .st-film-title, .st-film-title b::after, .st-film-hold { transition: none; } .st-film-wait.on, .st-film-hold i { animation: none; } }
 `;
 
 const clamp01 = (x: number): number => Math.max(0, Math.min(1, x));
+
+/** True when two sets of line lengths name the same shots with the same seconds. */
+function sameSeconds(a: Partial<Record<string, number>>, b: Partial<Record<string, number>>): boolean {
+  const keys = Object.keys(a);
+  return keys.length === Object.keys(b).length && keys.every((k) => a[k] === b[k]);
+}
 
 function seenBefore(): boolean {
   try { return localStorage.getItem(SEEN_KEY) === '1'; } catch { return false; }
@@ -107,12 +122,14 @@ export function install(view: GameView): void {
       <p class="st-film-title"><small></small><b></b></p>
       <p class="st-film-say" aria-live="polite"></p>
     </div>
+    <div class="st-film-hold"><i aria-hidden="true"></i><p role="status">Preparing the opening</p></div>
     <button class="st-film-skip" type="button" data-key="opening:skip"><svg class="st-film-ring" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="10.5" pathLength="100"/><circle class="fill" cx="13" cy="13" r="10.5" pathLength="100"/></svg><span>Hold to skip</span></button>`;
   root.append(box);
   const stage = box.querySelector<HTMLElement>('.st-film-stage')!;
   const say = box.querySelector<HTMLElement>('.st-film-say')!;
   const title = box.querySelector<HTMLElement>('.st-film-title')!;
   const wait = box.querySelector<HTMLElement>('.st-film-wait')!;
+  const hold = box.querySelector<HTMLElement>('.st-film-hold')!;
   const skipButton = box.querySelector<HTMLButtonElement>('.st-film-skip')!;
   const skipWords = skipButton.querySelector('span')!;
   const ring = skipButton.querySelector<SVGCircleElement>('.fill')!;
@@ -160,38 +177,61 @@ export function install(view: GameView): void {
       game.player.busy = true;
       wakeInSaltgate();
       wait.classList.add('on');
+      hold.classList.add('on');
       // The film's code and art load only now, after Begin: none of it is in the game's first load.
-      const [{ makeFilm, TITLE }, { create }, { createSoundtrack, VOICES }] = await Promise.all([
+      const [{ makeFilm, TITLE }, { create }, { createSoundtrack, plannedVoiceSeconds, VOICES }] = await Promise.all([
         import('../../../demos/opening/film.ts'),
         import('../../../demos/opening/cutout/index.ts') as Promise<{ create: CreateRenderer }>,
         import('../../../demos/opening/sound/index.ts'),
       ]);
       if (!current()) return;
       // Hobb's first take until Kausthubh picks one (docs/opening-lab.md).
-      const track = await createSoundtrack({ voice: VOICES[0].id, volume: view.settings.volume('master') });
-      if (!current()) { track.dispose(); return; }
-      sound = track;
-      film = makeFilm(track.voiceSeconds);
+      const voice = VOICES[0].id;
       titleCard = { shot: TITLE.shot, beat: TITLE.beat };
       (title.querySelector('small') as HTMLElement).textContent = TITLE.eyebrow;
       (title.querySelector('b') as HTMLElement).textContent = TITLE.name;
-      const cut = renderer = create(film, { quality: view.ctx.quality });
+      // Timed from the clips' listed lengths, so the first two shots load while the sound does.
+      let timed = makeFilm(plannedVoiceSeconds(voice));
+      let cut = renderer = create(timed, { quality: view.ctx.quality });
       stage.prepend(cut.canvas);
-      try {
-        await cut.load(film.shots.slice(0, 2));
-      } finally {
-        // Loading may finish after Skip's cleanup. Drop pictures it added after disposal too.
-        if (id !== openingId || !running) cut.dispose();
+      const [heard, seen] = await Promise.allSettled([
+        createSoundtrack({ voice, volume: view.settings.volume('master') }),
+        cut.load(timed.shots.slice(0, 2)),
+      ]);
+      const track = heard.status === 'fulfilled' ? heard.value : null;
+      // Loading may finish after Skip's cleanup. Drop what it brought in after disposal too.
+      if (id !== openingId || !running) cut.dispose();
+      if (!track || seen.status === 'rejected' || !current()) {
+        track?.dispose();
+        if (!current()) return;
+        throw heard.status === 'rejected' ? heard.reason : (seen as PromiseRejectedResult).reason;
       }
-      if (!current()) return;
+      sound = track;
+      if (!sameSeconds(track.voiceSeconds, plannedVoiceSeconds(voice))) {
+        // Never expected: the clips loaded do not match their list. Time the film from what loaded, as before.
+        cut.dispose();
+        cut.canvas.remove();
+        timed = makeFilm(track.voiceSeconds);
+        cut = renderer = create(timed, { quality: view.ctx.quality });
+        stage.prepend(cut.canvas);
+        try {
+          await cut.load(timed.shots.slice(0, 2));
+        } finally {
+          if (id !== openingId || !running) cut.dispose();
+        }
+        if (!current()) return;
+      }
+      film = timed;
       // The rest comes in while the first shots play.
-      void cut.load(film.shots)
+      const shown = cut;
+      void shown.load(timed.shots)
         .catch((error) => {
           if (!current()) return;
           console.warn('[opening] the film\'s art did not all load:', error);
           end(id);
         })
-        .finally(() => { if (id !== openingId || !running) cut.dispose(); });
+        .finally(() => { if (id !== openingId || !running) shown.dispose(); });
+      hold.classList.remove('on');
       wait.classList.remove('on');
       playing = true;
       if (holdAt === null) sound.play(film, 0);
@@ -237,6 +277,7 @@ export function install(view: GameView): void {
       if (game.systems.opening) game.systems.opening.filmDone();
       else game.flags.set(FLAG.opening, true);
       box.classList.add('st-out');
+      hold.classList.remove('on');
       skipButton.classList.remove('on');
       say.classList.remove('on');
       title.classList.remove('on');
@@ -305,7 +346,8 @@ export function install(view: GameView): void {
       ring.style.strokeDashoffset = String(100 - p * 100);
       if (p >= 1) { letGo(); end(); return; }
     }
-    skipButton.classList.toggle('on', now - lastInput < PILL || held >= 0);
+    // While the film loads the pill stays up: the wait may be long, and Skip ends it.
+    skipButton.classList.toggle('on', now - lastInput < PILL || held >= 0 || hold.classList.contains('on'));
     if (!film || !renderer || !sound) return;
 
     // The clock, held at a shot whose pictures are not in yet.

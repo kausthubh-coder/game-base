@@ -61,6 +61,20 @@ interface Session {
   timer: ReturnType<typeof setInterval> | null;
 }
 
+/**
+ * Seconds each line of a take lasts, from the clip list alone, before any sound is fetched: the `voiceSeconds` a
+ * soundtrack made for that take will have. So the film can be timed, and its first pictures asked for, while the
+ * clips still load. (A clip that fails to load fails the whole soundtrack, so the two never differ.)
+ */
+export function plannedVoiceSeconds(voice: string): Partial<Record<ShotId, number>> {
+  const take = voiceList.takes[voice] ? voice : (TAKES[0] as { id: string }).id;
+  const seconds: Partial<Record<ShotId, number>> = {};
+  for (const [shot, clip] of Object.entries(voiceList.takes[take] ?? {}) as [ShotId, { file: string; seconds: number }][]) {
+    if (urls[`./${clip.file}`]) seconds[shot] = clip.seconds;
+  }
+  return seconds;
+}
+
 export async function createSoundtrack(options: SoundtrackOptions): Promise<Soundtrack & { debug: SoundtrackDebug }> {
   const take = voiceList.takes[options.voice] ? options.voice : (TAKES[0] as { id: string }).id;
   const clips = voiceList.takes[take] ?? {};
