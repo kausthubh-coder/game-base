@@ -27,7 +27,7 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 
 | Model | Use it for | Cost |
 |---|---|---|
-| Fable 5.2 | Game design and deep thinking: the farming design, the cast's personas | Very expensive: design docs only, no building |
+| Fable 5.2 | Game design and deep thinking: the farming design, the cast's personas (both done) | Very expensive. Not used from 2026-11-30 on his word: open design calls go to Kausthubh |
 | Astra 6.2 | 3D worlds: water, bridges, rooms, the lab's ground | Expensive: look work only |
 | Opus 5.5 | Most building: systems, rules, interface, tools | The default builder |
 | Sol 6.2 | Testing, playing in the browser, checks, 2D art, chores | Cheap: every builder is followed by a Sol tester |
@@ -38,12 +38,12 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 |---|---|---|---|---|---|
 | F1 | Farming design | Fable | `round/farm-design` | `docs/round-nov29/farming-design.md` | merged 9ba5ba77 |
 | F2 | Cast personas | Fable | `round/personas` | `docs/round-nov29/personas.md` | merged e29c0ea0 |
-| I1 | Interiors: a door takes you to a separate place and back | Opus | `round/interiors` | `src/game/interiors/`, new `src/game/views/interior*.ts`, `docs/round-nov29/interiors.md`; one hook at the door interaction, reported | merged 8eac82ee; Astra dresses 3D (round/interior-3d), Sol paints 2D (round/interior-2d) |
+| I1 | Interiors: a door takes you to a separate place and back | Opus | `round/interiors` | `src/game/interiors/`, new `src/game/views/interior*.ts`, `docs/round-nov29/interiors.md`; one hook at the door interaction, reported | merged 8eac82ee; leave by the mat or E (his call 11-30); Astra dresses 3D (round/interior-3d), Sol paints 2D (round/interior-2d) |
 | W1 | Water and bridges look | Astra | `round/water-bridges` | `src/features/water/`, `src/features/painted/water.ts`, a small river hook in `src/game/views/world-painted.view.ts`, the regional crossing's bridge placement in `src/game/views/world-landmarks.view.ts`, the bridge code wherever it lives under `src/features/props/builders/` (city-2, hall, rooms, valley), their entries in `src/content/props.ts`, `docs/round-nov29/water-bridges.md` | merged 9c403548 |
 | T1 | Lighter tools, less memory | Opus | `round/tooling` | `tools/`, `docs/round-nov29/tooling.md`, `docs/fast-everywhere.md`; game-side memory fixes only in `src/features/assets/` | 1 |
 | F3 | Farming Lab rebuilt to F1's design | Opus (rules, slices 1-11) then Astra (its world) and a builder for the page (slice 12) | `round/farm-lab` | `src/game/farming-lab/`, `demos/farming-lab/`, `docs/farming-lab.md` | rules running |
 | L1 | Loading screen: honest progress, Gilded Hearth look | Opus | `round/loading` | `src/main.ts` and the loading node in `index.html` (granted), `src/game/boot.ts`, progress parts of `src/game/shell/art.ts` and `game.ts`, new screen files under `src/game/ui*`, the film-start wait in `story-opening.view.ts` and `demos/opening/sound/index.ts`, `docs/round-nov29/loading.md` | 1 (started early) |
-| P1 | Dialogue rewritten to F2's personas | Opus | `round/dialogue` | `src/game/content/dialogue.ts` and the scene line files | running; merge only with new voice clips |
+| P1 | Dialogue rewritten to F2's personas | Opus | `round/dialogue` | `src/game/content/dialogue.ts` and the scene line files | paused 2026-11-30 on his word; merge only with new voice clips |
 | S* | Test each finished build like a player | Sol | `round/test-<x>` | `docs/bugs/`, `.artifacts/` | 2-3 |
 
 Wave 2 starts as wave 1 frees room. Nothing in this round touches the campaign's farm quest: that waits until
@@ -60,7 +60,7 @@ Kausthubh has played the new lab.
   `bun test <your folder>`.
 - Keep `.artifacts/` under 300 MB. Delete failed captures you won't cite.
 
-**Usage.** Don't spawn helpers of your own. Don't use fast mode. Keep exploring reads targeted: `git grep`, not
+**Usage.** When a choice is unclear or is Kausthubh's (a look, a scope, a design gap), stop and ask in your report instead of building both or guessing. Don't spawn helpers of your own. Don't use fast mode. Keep exploring reads targeted: `git grep`, not
 whole-folder dumps.
 
 **Branches.** Commit on your branch as you go, one commit per slice. Never push, never merge, never touch `main`
