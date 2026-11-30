@@ -33,7 +33,7 @@ export function buildRoom2d(room: RoomDef): Room2d {
   const group = new THREE.Group();
   group.name = 'interior-2d';
   const pending = new AbortController();
-  const texture = new THREE.Texture(placeholder(room));
+  const texture = new THREE.Texture<HTMLCanvasElement | HTMLImageElement>(placeholder(room));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
