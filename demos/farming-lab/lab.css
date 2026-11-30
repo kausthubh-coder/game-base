@@ -273,3 +273,76 @@ dialog::backdrop {
   }
 }
 #tools button[hidden]{display:none} #tools select{max-width:145px}
+/* Round 2: build buttons, tool groups, and the tags over the board. */
+.builds button,
+#speed {
+  margin-left: 4px;
+}
+.builds button[aria-pressed="true"],
+#speed[aria-pressed="true"] {
+  border-color: var(--ui-gold);
+  color: var(--ui-gold);
+}
+#tools .group {
+  align-self: center;
+  margin: 0 2px 0 10px;
+  font-size: 11px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+#tags {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#tags .tag {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  padding: 1px 7px;
+  border-radius: 9px;
+  font-size: 11px;
+  white-space: nowrap;
+  background: rgba(39, 43, 50, 0.82);
+  color: var(--ui-paper);
+}
+#tags .tag[hidden] {
+  display: none;
+}
+#tags .chest {
+  background: rgba(96, 70, 38, 0.9);
+}
+#tags .farm {
+  border: 1px solid var(--ui-gold);
+  color: var(--ui-gold);
+  font-weight: 800;
+}
+#tags .mood {
+  transform: translate(-50%, 6px);
+  opacity: 0.9;
+}
+#tags .mood.blocked,
+#tags .mood.startled {
+  background: rgba(132, 52, 42, 0.88);
+}
+#tags .mood.give {
+  background: rgba(58, 104, 60, 0.9);
+}
+.builds {
+  display: inline-flex;
+  gap: 4px;
+}
+@media (max-width: 700px) {
+  header {
+    flex-wrap: wrap;
+  }
+  .designs {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .builds button,
+  #speed {
+    margin-left: 0;
+  }
+}

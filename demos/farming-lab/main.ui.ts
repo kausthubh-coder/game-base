@@ -1,17 +1,14 @@
-import {
-  LESSONS,
-  fieldLabels,
-  goodsNames,
-  isLesson,
-  createLab,
-  WIDTH,
-  DEPTH,
-  type FieldTool,
-  type Lesson,
-  type Good,
-  type Layout,
-  type Tool,
-} from './adapter.ts';
+// The Farming Lab page: every lesson meadow and the open meadow on the lab's rules, in the old page's look.
+// Click a tile to use the chosen tool; each click is one stroke. The tags over the board show the creatures'
+// moods, what each chest holds, and each living farm's rate.
+import { LIGHT_LAMP, LIGHT_SUN, WIDTH, DEPTH, cell, hasMoss, isChest, point, toward } from '../../src/game/farming-lab/board.sim.ts';
+import { findFarms } from '../../src/game/farming-lab/farms.sim.ts';
+import { capacity, stored } from '../../src/game/farming-lab/goods.sim.ts';
+import { createLab, type Lab } from '../../src/game/farming-lab/lab.sim.ts';
+import { MEADOWS, PLACES, type PlaceId, type Tier } from '../../src/game/farming-lab/meadows.sim.ts';
+import { ITEMS, type Dial, type Item, type Mood } from '../../src/game/farming-lab/state.sim.ts';
+import type { Stroke } from '../../src/game/farming-lab/strokes.sim.ts';
+import { counted } from '../../src/game/farming-lab/tiers.sim.ts';
 import { STEP } from '../../src/game/kernel.sim.ts';
 import { FONTS, TOKENS } from '../../src/game/uiview/theme.ts';
 import { createLabView } from './scene.view.ts';
@@ -21,92 +18,52 @@ const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getEleme
 const style = document.createElement('style');
 style.textContent = FONTS('./') + TOKENS;
 document.head.append(style);
-type Brush = Tool | 'inspect';
-type ToolInfo = [id: Brush, label: string, hint: string, sheet: number, col: number, row: number];
-const brushes: ToolInfo[] = [
-  ['dig', 'Dig ditch', 'Cut a channel from water across level or lower ground.', 2, 3, 1],
-  ['gather', 'Gather', 'Pick a tuft, harvest ripe wheat or empty a collector.', 2, 2, 0],
-  ['inspect', 'Examine', 'Choose a tile to read its surface, light and water.', 1, 2, 3],
-  ['stone', 'Lay stone', 'Set a rock beside water. Shade lets moss take hold.', 1, 1, 0],
-  ['roof', 'Add shade', 'Build a roof over a tile. Wheat needs sun.', 2, 0, 0],
-  ['fence', 'Fence', 'Place a rail to turn a Mossling. Leave it a way in.', 2, 0, 2],
-  [
-    'seed',
-    'Sow wheat',
-    'Sow a sunny bank or a dry ditch bed. Flood ripe wheat to release it.',
-    2,
-    0,
-    1,
-  ],
-  [
-    'lower',
-    'Lower ground',
-    'Lower a ditch below a rock so loose tufts tumble into the water.',
-    1,
-    2,
-    1,
-  ],
-  [
-    'chest',
-    'Collector',
-    'Set a chest beside the current at the same height as its inlet.',
-    2,
-    3,
-    2,
-  ],
-  ['clear', 'Clear', 'Lift a fixture or cover, clear a crop, or fill a cut.', 1, 3, 1],
+
+/** A tool: what one click on a tile plays. */
+interface ToolInfo {
+  id: string;
+  label: string;
+  hint: string;
+  group: string;
+  stroke(i: number): Stroke | null;
+}
+const one = (tool: Stroke['tool'], extra: Partial<Stroke> = {}) => (i: number) => ({ tool, tiles: [i], ...extra });
+const part = (p: NonNullable<Stroke['part']>, extra: Partial<Stroke> = {}) => one('part', { part: p, ...extra });
+const TOOLS: ToolInfo[] = [
+  { id: 'dig', label: 'Dig', hint: 'Turn a tile into ditch. Water runs level or down, 10 tiles from its source.', group: 'Ground', stroke: one('dig') },
+  { id: 'deepen', label: 'Deepen', hint: 'Lower a tile by one. A drop lets water reach on, and goods roll down.', group: 'Ground', stroke: one('deepen') },
+  { id: 'mound', label: 'Mound', hint: 'Raise a tile by one.', group: 'Ground', stroke: one('mound') },
+  { id: 'stone', label: 'Stone', hint: 'Lay a stone slab. Damp stone with no light grows moss.', group: 'Ground', stroke: one('stone') },
+  { id: 'sow', label: 'Sow wheat', hint: 'Sow damp soil in sun. In a dry ditch it makes a furrow.', group: 'Ground', stroke: one('sow') },
+  { id: 'thistle', label: 'Thistles', hint: 'Plant thistles for the Thistlehog. They are flowers to bees too.', group: 'Ground', stroke: one('plant', { plant: 'thistle' }) },
+  { id: 'carrot', label: 'Carrot', hint: 'Plant a root. A Burrower smells it within 6.', group: 'Ground', stroke: one('plant', { plant: 'carrot' }) },
+  { id: 'flower', label: 'Flowers', hint: 'Flowers on damp soil in sun keep bees.', group: 'Ground', stroke: one('plant', { plant: 'flower' }) },
+  { id: 'hedge', label: 'Hedge', hint: 'A berry hedge on damp soil in sun feeds a fox.', group: 'Ground', stroke: one('plant', { plant: 'hedge' }) },
+  { id: 'roof', label: 'Roof', hint: 'Shade one tile.', group: 'Light', stroke: one('roof') },
+  { id: 'hatch', label: 'Hatch', hint: 'A roof that a pull shuts for 3 s.', group: 'Light', stroke: one('hatch') },
+  { id: 'lamp', label: 'Lamp', hint: 'Lights 2 tiles round it. By night it draws lanternflies.', group: 'Light', stroke: part('lamp') },
+  { id: 'fence', label: 'Fence', hint: 'Stops walkers. Goods and water pass.', group: 'Paths', stroke: part('fence') },
+  { id: 'post', label: 'Post', hint: 'A creature scratches on it. Wren walks between two.', group: 'Paths', stroke: part('post') },
+  { id: 'bridge', label: 'Bridge', hint: 'Walkers cross a ditch; water and goods pass under.', group: 'Paths', stroke: part('bridge') },
+  { id: 'chest', label: 'Chest', hint: 'Takes goods at its mouth, the level tile it faces. Holds 40.', group: 'Moving', stroke: part('chest') },
+  { id: 'bigchest', label: 'Big chest', hint: 'A chest that holds 400.', group: 'Moving', stroke: part('bigchest') },
+  { id: 'gate', label: 'Floodgate', hint: 'A gate in a ditch. A pull opens it for 3 s.', group: 'Moving', stroke: part('gate') },
+  { id: 'clock', label: 'Water clock', hint: 'In flowing water it tips every 12 s, clacks, and knocks gates and hatches beside it.', group: 'Moving', stroke: part('clock', { period: 12 }) },
+  { id: 'wheel', label: 'Waterwheel', hint: 'Turns in flowing water. Gearlings hear it.', group: 'Moving', stroke: part('wheel') },
+  { id: 'beebox', label: 'Bee box', hint: 'Home for 2 bees, with 3 flowers within 4.', group: 'Moving', stroke: part('beebox') },
+  { id: 'stove', label: 'Stove', hint: 'Where Hobb bakes, from the chest beside it.', group: 'Moving', stroke: part('stove') },
+  { id: 'table', label: 'Table', hint: 'Where bread waits.', group: 'Moving', stroke: part('table') },
+  { id: 'gather', label: 'Pick up', hint: 'Pick up a loose good, cut ripe wheat, or take from a chest.', group: 'Hand', stroke: (i) => gatherAt(i) },
+  { id: 'put', label: 'Put', hint: 'Put the wheat in your bag into a chest.', group: 'Hand', stroke: one('put', { item: 'wheat' }) },
+  { id: 'pull', label: 'Pull', hint: 'Open a floodgate or shut a hatch for 3 s.', group: 'Hand', stroke: one('pull') },
+  { id: 'lever', label: 'Lever', hint: 'Hold a gate open or a hatch shut, until you lever it again.', group: 'Hand', stroke: one('lever') },
+  { id: 'set', label: 'Set clock', hint: 'Set a water clock to 6, 12 or 24 s.', group: 'Hand', stroke: one('set') },
+  { id: 'shove', label: 'Shove', hint: 'Push a creature or good one tile, into water if any is beside it.', group: 'Hand', stroke: (i) => ({ tool: 'shove', tiles: [i], face: shoveWay(i) }) },
+  { id: 'clear', label: 'Clear', hint: 'Lift a part, a cover or a plant, or fill a ditch.', group: 'Hand', stroke: one('clear') },
+  { id: 'inspect', label: 'Look', hint: 'Read a tile: water, light, surface, flow.', group: 'Hand', stroke: () => null },
 ];
-const lessonKeys = Object.keys(LESSONS) as Lesson[];
-const layouts: Layout[] = ['starter', 'open', 'roofed', 'collector', 'broken', ...lessonKeys];
-const extraHints: Record<FieldTool, string> = {
-  carrot:
-    'Plant roots in dark soil. Enclose the roots to keep the bait while the Burrower digs outside.',
-  post: 'Place beside a creature’s route so it can rub against the wood.',
-  wheel: 'Put a wheel in the wet ditch to attract a Gearling.',
-  pusher: 'Place beside a pit to release a stopped Gearling.',
-  clapper: 'Place beside a thistle patch to startle the grazing hog into a run.',
-  hedge: 'A berry hedge needs a wet bank.',
-  hive: 'Place a box within flying reach of flowers.',
-  flower: 'Grow a flower to supply pollen.',
-  thistle: 'Plant two patches with a walkable strip between them.',
-  lamp: 'Light attracts lanternflies and repels tunneling Burrowers.',
-  stove: 'Leave room beside the stove for Dax and Hobb to meet.',
-};
-for (const id of Object.keys(fieldLabels) as FieldTool[])
-  brushes.push([
-    id,
-    fieldLabels[id],
-    extraHints[id],
-    2,
-    ...(
-      {
-        carrot: [0, 1],
-        post: [0, 0],
-        wheel: [1, 2],
-        pusher: [0, 2],
-        clapper: [0, 2],
-        hedge: [0, 1],
-        hive: [3, 2],
-        flower: [0, 1],
-        thistle: [0, 1],
-        lamp: [0, 3],
-        stove: [1, 2],
-      } as const
-    )[id],
-  ]);
-const lessonTools: Record<Lesson, Brush[]> = {
-  terrace: ['dig', 'lower', 'seed', 'chest'],
-  bait: ['carrot', 'fence', 'lamp'],
-  thistle: ['post', 'thistle', 'clapper', 'fence'],
-  pit: ['wheel', 'stone', 'lower', 'pusher', 'fence', 'lamp'],
-  hedge: ['hedge', 'dig'],
-  apiary: ['hive', 'flower', 'fence'],
-  pond: ['lamp', 'dig'],
-  trap: ['lamp', 'chest'],
-  roots: ['clear', 'roof'],
-  furrow: ['post', 'thistle', 'fence'],
-  kitchen: ['stove', 'seed', 'dig', 'fence'],
-};
+
+const places = [...(Object.keys(MEADOWS) as PlaceId[]), 'open' as PlaceId];
 const storageKey = 'game-base.farming-lab.v2';
 function read(key: string) {
   try {
@@ -115,311 +72,272 @@ function read(key: string) {
     return null;
   }
 }
-const last = new URLSearchParams(location.search).get('farm') ?? read(storageKey);
-let layout: Layout = layouts.find((name) => name === last) ?? 'starter';
-let lab = createLab(layout),
-  brush: Brush = 'dig',
-  inspected = { x: 3, z: 2 },
-  focused = false;
+const asked = new URLSearchParams(location.search);
+const remembered = asked.get('farm') ?? read(storageKey) ?? 'moss';
+let place: PlaceId = places.includes(remembered as PlaceId) ? (remembered as PlaceId) : 'moss';
+let build: Tier | 'none' = (['V1', 'V2', 'V3'] as const).find((t) => t === asked.get('build')) ?? 'none';
+let lab: Lab = createLab(place, build);
+let tool = TOOLS[0];
+let inspected = { x: 7, z: 5 },
+  focused = false,
+  fast = asked.get('speed') === '4';
 let messageUntil = 0,
   nextRender = 0;
-const layoutMenu = $<HTMLSelectElement>('layout'),
-  scene = $('scene');
-const group = document.createElement('optgroup');
-group.label = 'Working farms';
-for (const key of lessonKeys) group.append(new Option(LESSONS[key].name, key));
-layoutMenu.append(group);
-const more = document.createElement('select');
-more.setAttribute('aria-label', 'Other building tools');
-more.addEventListener('change', () => {
-  if (more.value) {
-    choose(more.value as Brush);
-    more.value = '';
+
+function gatherAt(i: number): Stroke {
+  const t = lab.s.tiles[i];
+  if (lab.s.goods.some((g) => g.at === i)) return { tool: 'pickup', tiles: [i] };
+  if (isChest(t.part) || t.part === 'table') return { tool: 'take', tiles: [i] };
+  return { tool: 'harvest', tiles: [i] };
+}
+function shoveWay(i: number) {
+  for (let d = 0; d < 4; d++) {
+    const j = toward(i, d);
+    if (j >= 0 && lab.run.land.water[j] && lab.run.land.flow[j] >= 0) return d;
   }
-});
-const buttons = new Map<Brush, HTMLButtonElement>();
+  return 0;
+}
+
+// The farm menu, the builds, the sun dial and the speed.
+const menu = $<HTMLSelectElement>('layout');
+for (const id of places) menu.append(new Option(PLACES[id].name, id));
+const dial = $<HTMLSelectElement>('dial');
 function persist() {
   try {
-    localStorage.setItem(storageKey, layout);
-    localStorage.setItem(storageKey + '.' + layout, JSON.stringify(lab.save()));
+    localStorage.setItem(storageKey, place);
+    localStorage.setItem(`${storageKey}.${place}`, JSON.stringify({ build, state: lab.save() }));
   } catch {
-    /* The patch can still be played when browser storage is unavailable. */
+    /* The meadow still plays when browser storage is unavailable. */
   }
 }
-function open(which: Layout, restore: boolean) {
-  layout = which;
-  lab = createLab(which);
+function open(which: PlaceId, tier: Tier | 'none', restore: boolean) {
+  place = which;
+  build = tier;
+  lab = createLab(which, tier);
   if (restore) {
-    const raw = read(storageKey + '.' + which);
+    const raw = read(`${storageKey}.${which}`);
     if (raw)
       try {
-        lab.load(JSON.parse(raw));
+        const saved = JSON.parse(raw);
+        lab = createLab(which, saved.build ?? 'none');
+        build = saved.build ?? 'none';
+        lab.load(saved.state);
       } catch {
-        lab = createLab(which);
+        lab = createLab(which, tier);
       }
   }
-  layoutMenu.value = which;
-  inspected = { x: 3, z: 2 };
+  menu.value = which;
+  dial.value = lab.s.dial;
+  startGuide();
   $('feedback').hidden = true;
-  more.replaceChildren(new Option('More tools…', ''));
-  for (const [id, btn] of buttons) {
-    const show = isLesson(which)
-      ? [...lessonTools[which], 'gather', 'inspect', 'clear'].includes(id)
-      : !Object.hasOwn(fieldLabels, id);
-    btn.hidden = !show;
-    if (!show) more.append(new Option(btn.textContent ?? id, id));
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-build]')) {
+    b.setAttribute('aria-pressed', String(b.dataset.build === build));
+    // The open meadow has no reference builds.
+    b.hidden = !(which in MEADOWS);
   }
-  choose(isLesson(which) ? LESSONS[which].tool : which === 'starter' ? 'dig' : 'inspect');
-  hud();
-}
-function choose(id: Brush) {
-  brush = id;
-  for (const [name, button] of buttons) button.setAttribute('aria-pressed', String(id === name));
-  const entry = brushes.find((b) => b[0] === id)!;
-  $('tool-help').textContent = buttons.get(id)?.hidden ? entry[1] + ' · ' + entry[2] : entry[2];
+  const url = new URL(location.href);
+  url.searchParams.set('farm', which);
+  if (build === 'none') url.searchParams.delete('build');
+  else url.searchParams.set('build', build);
+  history.replaceState(null, '', url);
   nextRender = 0;
 }
-for (const [id, label, hint, sheet, col, row] of brushes) {
-  const button = document.createElement('button'),
-    icon = document.createElement('span');
+menu.addEventListener('change', () => {
+  persist();
+  open(menu.value as PlaceId, 'none', true);
+});
+dial.addEventListener('change', () => lab.setDial(dial.value as Dial));
+$('speed').addEventListener('click', () => {
+  fast = !fast;
+  $('speed').setAttribute('aria-pressed', String(fast));
+});
+const confirm = $<HTMLDialogElement>('confirm-reset');
+let pending: Tier | 'none' = 'none';
+const ask = (tier: Tier | 'none') => {
+  pending = tier;
+  confirm.showModal();
+};
+$('restart').addEventListener('click', () => ask('none'));
+for (const b of document.querySelectorAll<HTMLButtonElement>('[data-build]'))
+  b.addEventListener('click', () => ask(b.dataset.build as Tier));
+confirm.addEventListener('close', () => {
+  if (confirm.returnValue !== 'reset') return;
+  open(place, pending, false);
+  persist();
+});
+
+// The tools, in their five groups.
+const buttons = new Map<string, HTMLButtonElement>();
+let group = '';
+for (const t of TOOLS) {
+  if (t.group !== group) {
+    group = t.group;
+    const label = document.createElement('span');
+    label.className = 'group';
+    label.textContent = group;
+    $('tools').append(label);
+  }
+  const button = document.createElement('button');
   button.type = 'button';
-  button.textContent = label;
-  button.title = hint;
-  icon.className = 'icon';
-  icon.style.backgroundImage =
-    'url(./assets/icons/' + (sheet === 1 ? 'icons.png' : 'icons-2.png') + ')';
-  icon.style.backgroundPosition = (col * 100) / 3 + '% ' + (row * 100) / 3 + '%';
-  button.prepend(icon);
-  button.addEventListener('click', () => choose(id));
-  buttons.set(id, button);
+  button.textContent = t.label;
+  button.title = t.hint;
+  button.addEventListener('click', () => choose(t));
+  buttons.set(t.id, button);
   $('tools').append(button);
 }
-$('tools').append(more);
+function choose(t: ToolInfo) {
+  tool = t;
+  for (const [id, b] of buttons) b.setAttribute('aria-pressed', String(id === t.id));
+  $('tool-help').textContent = t.hint;
+}
+choose(TOOLS[0]);
+
 function pick(x: number, z: number) {
   inspected = { x, z };
-  if (brush === 'inspect') {
-    nextRender = 0;
-    return;
+  const st = tool.stroke(cell(x, z));
+  if (st) {
+    const why = lab.stroke(st);
+    const next = steps[stepAt];
+    if (!why && next && next.tile === cell(x, z) && next.tool === tool.id) {
+      stepAt++;
+      follow();
+    }
+    $('feedback').textContent = why || `${tool.label}.`;
+    $('feedback').hidden = false;
+    messageUntil = performance.now() + 1800;
+    persist();
   }
-  const tool =
-    ((layout === 'starter' && brush === 'dig') ||
-      (isLesson(layout) && brush === LESSONS[layout].tool)) &&
-    lab.drops.some((d) => d.x === x && d.z === z)
-      ? 'gather'
-      : brush;
-  $('feedback').textContent = lab.use(tool, x, z);
-  $('feedback').hidden = false;
-  messageUntil = performance.now() + 1800;
   nextRender = 0;
-  persist();
 }
-const view = createLabView(scene, pick, (x, z) => {
-  if (!focused && x >= 0 && z >= 0 && x < WIDTH && z < DEPTH) {
+const view = createLabView($('scene'), pick, (x, z) => {
+  if (!focused) {
     inspected = { x, z };
     nextRender = 0;
   }
 });
-let hint: { x: number; z: number } | null = null;
-function guide() {
-  hint = null;
-  if (isLesson(layout)) {
-    const lesson = LESSONS[layout],
-      good = goodsNames[lesson.item],
-      seen = lab.totals.produced[lesson.item];
-    const drop =
-      lab.drops.find((d) => d.item === lesson.item) ??
-      (seen > 0 ? lab.drops.find((d) => d.item !== 'wheat') : undefined);
-    if (drop) {
-      hint = drop;
-      return [
-        lesson.name,
-        'Gather ' + goodsNames[drop.item].toLowerCase() + ' from the marked tile.',
-      ];
-    }
-    if (seen > 0)
-      return [
-        lesson.name,
-        lab.totals.chest[lesson.item] > 0
-          ? 'The collector received ' + good.toLowerCase() + '.'
-          : 'Collected ' + good.toLowerCase() + '. Try moving a piece to change the route.',
-      ];
-    const target = lab.tile(lesson.x, lesson.z);
-    const started =
-      lesson.tool === 'clear'
-        ? target.cover === 'none'
-        : lesson.tool === 'dig'
-          ? target.wet
-          : target.fixture === lesson.tool || target.plant === lesson.tool;
-    if (!started) hint = { x: lesson.x, z: lesson.z };
-    const wait: Record<Lesson, string> = {
-      terrace: 'Watch the wheat float downstream.',
-      bait: 'Watch the Burrower tunnel to the carrot.',
-      thistle: 'Watch the hog brush past the post.',
-      pit: 'Watch the Gearling roll toward the wheel.',
-      hedge: 'Follow the fox back to its den.',
-      apiary: 'Follow the pollen back to the box.',
-      pond: 'Watch the frog as the lanternfly approaches.',
-      trap: 'Follow the lanternfly to the lit collector.',
-      roots: 'Watch the sleeping Rootsnare grow a vine.',
-      furrow: 'Watch Bramble turn the soil behind Wren.',
-      kitchen: 'Follow the grain from the field to the stove.',
-    };
-    return [lesson.name, started ? wait[layout] : lesson.instruction];
-  }
-  if (layout === 'starter') {
-    if (lab.totals.hand.moss_fiber > 0)
-      return [
-        'Moss fiber gathered',
-        'Try a different layout, or lower the ditch to carry the next tuft away.',
-      ];
-    const tuft = lab.drops.find((d) => d.item === 'moss_fiber');
-    if (tuft) {
-      hint = tuft;
-      return ['Pick up the tuft', 'Click the loose Moss fiber where the Mossling settled.'];
-    }
-    if (lab.mob.state === 'walking' || lab.mob.state === 'settling' || lab.mob.state === 'shedding')
-      return ['Watch the shaded rock', 'Follow the Mossling as it finds a place to settle.'];
-    if (lab.tile(3, 2).moss)
-      return ['Watch the moss bed', 'The Mossling needs an open path to reach it.'];
-    if (lab.tile(3, 2).surface === 'stone' && lab.tile(3, 2).shaded) {
-      const missing = [2, 3].find((x) => lab.tile(x, 3).surface !== 'ditch');
-      if (missing !== undefined) {
-        hint = { x: missing, z: 3 };
-        return [
-          missing === 2 ? 'Branch the wheat ditch' : 'Reach the rock',
-          'Use Dig ditch on the marked tile.',
-        ];
-      }
-    }
-    return [
-      'Make a moss bed',
-      'Bring a wet ditch alongside a shaded stone and leave a path to it.',
-    ];
-  }
-  if (layout === 'collector')
-    return ['Downhill collector', 'Follow a tuft from the mossy bank to the chest.'];
-  if (layout === 'roofed')
-    return ['Roofed pen', 'Lift the roof to see what sunlight does to the moss bed.'];
-  if (layout === 'open') return ['Open riverbank', 'Gather the tuft to make room for another.'];
-  return ['Dry fence', 'Bring water to the shaded stone. The Mossling needs a damp bed.'];
+
+/** The V1 of an unbuilt lesson, one tile at a time: the tool each click needs, and the gold tile. */
+const toolFor = (st: Stroke) =>
+  st.tool === 'plant' ? st.plant! : st.tool === 'part' ? st.part! : st.tool === 'harvest' || st.tool === 'pickup' ? 'gather' : st.tool;
+let steps: { tool: string; tile: number }[] = [];
+let stepAt = 0;
+function startGuide() {
+  steps = [];
+  stepAt = 0;
+  if (!(place in MEADOWS) || build !== 'none') return;
+  for (const st of MEADOWS[place as keyof typeof MEADOWS].v1) for (const tile of st.tiles) steps.push({ tool: toolFor(st), tile });
+  follow();
 }
-const thoughts = {
-  searching: 'Looking for damp shade',
-  walking: 'Following the moss',
-  settling: 'Settling into the moss',
-  shedding: 'Shedding a tuft',
-  resting: 'Resting on the stone',
-  startled: 'Startled · habitat changed',
+function follow() {
+  const next = steps[stepAt];
+  const t = next && TOOLS.find((k) => k.id === next.tool);
+  if (t) choose(t);
+}
+function guide(): { x: number; z: number } | null {
+  const next = steps[stepAt];
+  return next ? point(next.tile) : null;
+}
+
+const MOOD: Record<Mood, string> = {
+  seek: 'seeking',
+  go: 'going',
+  settle: 'settling',
+  give: 'giving',
+  rest: 'resting',
+  startled: 'startled',
+  blocked: 'waiting',
 };
-function hud() {
-  const [heading, instruction] = guide();
-  $('objective').textContent = heading;
-  $('instruction').textContent = instruction;
-  const { x, z } = inspected,
-    t = lab.tile(x, z);
-  const stages = ['Seed', 'Shoot', 'Green wheat', 'Ripe wheat'];
-  $('subject').textContent =
-    t.fixture === 'chest'
-      ? 'Collector'
-      : t.fixture === 'fence'
-        ? 'Fence'
-        : t.crop >= 0
-          ? stages[t.crop]
-          : t.moss
-            ? 'Mossy stone'
-            : { ditch: 'Ditch', stone: 'Stone', spring: 'Spring', grass: 'Grass' }[t.surface];
-  const stored = lab.stored(x, z);
-  const states = [t.damp ? 'Damp' : 'Dry', t.shaded ? 'Shaded' : 'Sunlit'];
-  if (t.lamplit) states.push('Lamplit');
-  else if (layout === 'bait' || layout === 'trap' || layout === 'pond') states[1] = 'Dark';
-  if (t.wet) states.push(t.flow ? 'Flowing' : 'Pool');
-  if (t.height < 0) states.push('Lower bank ' + Math.abs(t.height));
-  if (t.plant !== 'none')
-    $('subject').textContent = {
-      carrot: 'Carrot bait',
-      flower: 'Flowers',
-      hedge: 'Berry hedge',
-      thistle: 'Thistles',
-    }[t.plant];
-  if (t.fixture !== 'none' && t.fixture !== 'chest' && t.fixture !== 'fence')
-    $('subject').textContent = fieldLabels[t.fixture as FieldTool] ?? t.fixture;
-  if (t.furrow) states.push('Turned earth');
-  if (t.fixture === 'chest')
-    states.push(
-      (Object.keys(stored) as Good[])
-        .filter((k) => stored[k])
-        .map((k) => stored[k] + ' ' + goodsNames[k])
-        .join(', ') || 'Empty',
-    );
-  $('conditions').textContent = states.join(' · ');
-  const totals = lab.totals;
-  $('counts').textContent =
-    'Moss fiber   ' +
-    totals.produced.moss_fiber +
-    ' shed  ·  ' +
-    totals.hand.moss_fiber +
-    ' picked  ·  ' +
-    totals.chest.moss_fiber +
-    ' delivered';
-  if (totals.produced.wheat)
-    $('counts').textContent +=
-      '   /   Wheat   ' + totals.hand.wheat + ' picked  ·  ' + totals.chest.wheat + ' delivered';
-  if (isLesson(layout)) {
-    const id = LESSONS[layout].item;
-    $('counts').textContent =
-      goodsNames[id] +
-      ' · ' +
-      totals.produced[id] +
-      ' produced · ' +
-      totals.hand[id] +
-      ' picked · ' +
-      totals.chest[id] +
-      ' delivered';
-    for (const secondary of ['wax', 'old_brass', 'sunroot_seeds'] as const) {
-      if (totals.produced[secondary])
-        $('counts').textContent +=
-          '  /  ' + goodsNames[secondary] + ' · ' + totals.hand[secondary] + ' picked';
+const NAME: Record<string, string> = { dax: 'Dax', hobb: 'Hobb', wren: 'Wren', bramble: 'Bramble' };
+const named = (kind: string) => NAME[kind] ?? kind[0].toUpperCase() + kind.slice(1);
+const goodName = (item: Item) => ITEMS[item];
+
+/** The tags over the board: a mood over each creature, a count on each chest, a rate over each farm. */
+const tagHost = $('tags');
+const tagPool: HTMLElement[] = [];
+function tags() {
+  const rect = $('scene').getBoundingClientRect();
+  let n = 0;
+  const tag = (x: number, z: number, lift: number, text: string, kind: string) => {
+    let el = tagPool[n];
+    if (!el) {
+      el = document.createElement('span');
+      tagHost.append(el);
+      tagPool[n] = el;
     }
-    $('thought').textContent = lab.actors
-      .map(
-        (a) =>
-          ((
-            ({
-              'boar-calmed': 'Bramble',
-              'thistlehog-calmed': 'Thistlehog',
-              'lanternfly-world': 'Lanternfly',
-              'rootsnare-calmed': 'Rootsnare',
-            }) as Record<string, string>
-          )[a.kind] ?? a.kind[0].toUpperCase() + a.kind.slice(1)) +
-          ' · ' +
-          a.action,
-      )
-      .join('  /  ');
-  } else $('thought').textContent = 'Mossling · ' + thoughts[lab.mob.state];
-}
-layoutMenu.addEventListener('change', () => {
-  persist();
-  open(layoutMenu.value as Layout, true);
-  const url = new URL(location.href);
-  url.searchParams.set('farm', layout);
-  history.replaceState(null, '', url);
-  persist();
-});
-const confirm = $<HTMLDialogElement>('confirm-reset');
-$('restart').addEventListener('click', () => confirm.showModal());
-confirm.addEventListener('close', () => {
-  if (confirm.returnValue === 'reset') {
-    open(layout, false);
-    persist();
-  }
-});
-scene.addEventListener('keydown', (e) => {
-  const moves: Record<string, [number, number]> = {
-    ArrowLeft: [-1, 0],
-    ArrowRight: [1, 0],
-    ArrowUp: [0, -1],
-    ArrowDown: [0, 1],
+    n++;
+    const at = view.screenAt(x, z, lift);
+    el.className = `tag ${kind}`;
+    el.textContent = text;
+    el.style.left = `${at.x - rect.left}px`;
+    el.style.top = `${at.y - rect.top}px`;
+    el.hidden = false;
   };
+  for (const a of lab.s.actors) {
+    if (a.at < 0 || a.kind === 'bee' || a.kind === 'lanternfly') continue;
+    // At the creature's feet, so the gold marker above a tile is never covered.
+    tag(a.x, a.z, 0, `${named(a.kind)} · ${MOOD[a.mood]}`, `mood ${a.mood}`);
+  }
+  for (let i = 0; i < lab.s.tiles.length; i++) {
+    const t = lab.s.tiles[i];
+    if (!isChest(t.part) && t.part !== 'table') continue;
+    const p = point(i);
+    tag(p.x, p.z, 1.1, `${stored(lab.run, i)}/${capacity(lab.run, i)}`, 'chest');
+  }
+  for (const f of findFarms(lab.s)) {
+    const p = point(f.origin);
+    const pips = '●'.repeat(f.pips) + '○'.repeat(3 - f.pips);
+    const rate = f.tag.perMinute === undefined ? '' : ` · ${f.tag.perMinute}/min`;
+    tag(p.x, p.z, 2.4, `${goodName(f.good)}${rate} · ${pips}${f.handsFree ? ' · hands-free' : ''}`, 'farm');
+  }
+  for (let k = n; k < tagPool.length; k++) tagPool[k].hidden = true;
+}
+
+function hud() {
+  const meadow = PLACES[place];
+  $('objective').textContent = `${meadow.name}${build === 'none' ? '' : ` · ${build}`}`;
+  const lesson = place in MEADOWS ? MEADOWS[place as keyof typeof MEADOWS] : null;
+  const left = steps.length - stepAt;
+  $('instruction').textContent = left > 0
+    ? `Build the first farm: use ${tool.label} on the gold tile (${left} to go).`
+    : lesson
+      ? `Watch the ${goodName(lesson.good).toLowerCase()} come. Load V2 or V3 to see the better builds.`
+      : 'Every creature and part on one hillside. Build what you like.';
+  const { x, z } = inspected,
+    i = cell(x, z),
+    t = lab.s.tiles[i],
+    land = lab.run.land;
+  const subject = t.part !== 'none' ? t.part : t.plant !== 'none' ? t.plant : t.surface;
+  $('subject').textContent = `${subject[0].toUpperCase()}${subject.slice(1)} (${x}, ${z})`;
+  const states = [
+    land.water[i] ? (land.flow[i] >= 0 ? 'Flowing water' : 'Still water') : land.damp[i] ? 'Damp' : 'Dry',
+    land.light[i] === LIGHT_SUN ? 'Sun' : land.light[i] === LIGHT_LAMP ? 'Lamp light' : 'No light',
+    `Height ${t.h}`,
+  ];
+  if (t.soil !== 'plain') states.push(t.soil === 'churned' ? 'Churned' : 'Stubble');
+  if (hasMoss(t)) states.push('Moss');
+  if (t.plant === 'wheat') states.push(t.stage >= 3 ? 'Ripe' : `Growing ${t.stage}/3`);
+  if (t.part === 'clock') states.push(`Every ${t.set} s`);
+  if (isChest(t.part) || t.part === 'table') {
+    const bin = lab.s.stores[i];
+    states.push(
+      (bin && (Object.keys(bin) as Item[]).filter((k) => bin[k]).map((k) => `${bin[k]} ${goodName(k)}`).join(', ')) || 'Empty',
+    );
+  }
+  $('conditions').textContent = states.join(' · ');
+  if (lesson) {
+    const got = counted(place as keyof typeof MEADOWS, lab.s.got),
+      made = counted(place as keyof typeof MEADOWS, lab.s.made);
+    $('counts').textContent = `${goodName(lesson.good)} · ${made} made · ${got} in the bag or a chest · ${lab.s.strokes} strokes`;
+  } else $('counts').textContent = `${lab.s.strokes} strokes`;
+  const time = Math.floor(lab.s.tick * STEP);
+  $('thought').textContent = `${lab.run.land.night ? 'Night' : 'Day'} · ${Math.floor(time / 60)}:${String(time % 60).padStart(2, '0')}`;
+  tags();
+}
+
+// Arrow keys move the inspected tile; Enter uses the tool there.
+const scene = $('scene');
+scene.addEventListener('keydown', (e) => {
+  const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const move = moves[e.key];
   if (move) {
     e.preventDefault();
@@ -437,31 +355,28 @@ scene.addEventListener('keydown', (e) => {
 scene.addEventListener('pointerdown', () => {
   focused = false;
 });
-scene.addEventListener('blur', () => {
-  focused = false;
-});
 const marker = $('focus-tile');
 let before = performance.now(),
   debt = 0,
   lastSave = before;
 function frame(now: number) {
   if (!document.hidden && !confirm.open) {
-    debt += Math.min((now - before) / 1000, 0.25);
+    debt += Math.min((now - before) / 1000, 0.25) * (fast ? 4 : 1);
     while (debt >= STEP) {
       lab.step();
       debt -= STEP;
     }
+    view.draw(lab, now / 1000, guide());
     if (now >= nextRender) {
       hud();
       nextRender = now + 100;
     }
-    view.draw(lab, now / 1000, hint);
     marker.hidden = !focused;
     if (focused) {
       const where = view.screenAt(inspected.x, inspected.z),
         rect = scene.getBoundingClientRect();
-      marker.style.left = where.x - rect.left + 'px';
-      marker.style.top = where.y - rect.top + 'px';
+      marker.style.left = `${where.x - rect.left}px`;
+      marker.style.top = `${where.y - rect.top}px`;
     }
     if (now > messageUntil) $('feedback').hidden = true;
     if (now - lastSave > 2000) {
@@ -476,5 +391,21 @@ window.addEventListener('pagehide', persist);
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) persist();
 });
-open(layout, true);
+// The play scripts read the lab through this, and load a build without the dialog.
+Object.assign(window, {
+  __lab: {
+    get lab() {
+      return lab;
+    },
+    open: (id: PlaceId, tier: Tier | 'none' = 'none') => open(id, tier, false),
+    fast(on: boolean) {
+      fast = on;
+    },
+  },
+});
+open(place, build, !asked.has('build'));
+// `?skip=200` runs the meadow 200 lab seconds before the first picture, for screenshots and replays.
+const skip = Number(asked.get('skip') ?? 0);
+if (skip > 0) lab.step(Math.round(skip / STEP));
+$('speed').setAttribute('aria-pressed', String(fast));
 requestAnimationFrame(frame);

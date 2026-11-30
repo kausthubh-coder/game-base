@@ -1,6 +1,6 @@
 import { farmPart, farmPartParts, farmFenceEnd } from '../../src/features/props/builders/parts.ts';
-import { fieldActors } from './field-actors.view.ts';
-import type { Good } from './adapter.ts';
+import { fieldActors, type FieldActor } from './field-actors.view.ts';
+import type { Item as Good, Mood } from '../../src/game/farming-lab/state.sim.ts';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { chest as chestGeometry, stove } from '../../src/features/props/builders/stations.ts';
@@ -8,9 +8,50 @@ import { fence as fenceGeometry } from '../../src/features/props/builders/town.t
 import { grassTuft, flower, berryBush } from '../../src/features/props/builders/plants.ts';
 import { Shape } from '../../src/features/props/shape.ts';
 import { P, RAMP } from '../../src/features/props/palette.ts';
-import { WIDTH, DEPTH, type createLab } from './adapter.ts';
+import { DEPTH, LIGHT_SUN, WIDTH, cell, hasMoss, hatchShut, isChest, point } from '../../src/game/farming-lab/board.sim.ts';
+import type { Lab } from '../../src/game/farming-lab/lab.sim.ts';
 
-type Lab = ReturnType<typeof createLab>;
+
+/** What the scene draws for one tile, read from the lab's tiles and worked-out land. */
+function look(lab: Lab, x: number, z: number) {
+  const i = cell(x, z),
+    t = lab.s.tiles[i],
+    land = lab.run.land;
+  return {
+    surface: t.surface === 'soil' ? 'grass' : t.surface,
+    cover: t.cover === 'hatch' ? (hatchShut(t) ? 'roof' : 'none') : t.cover,
+    hatch: t.cover === 'hatch',
+    part: t.part,
+    plant: t.plant,
+    furrow: t.soil === 'churned',
+    stubble: t.soil === 'stubble',
+    height: t.h,
+    crop: t.plant === 'wheat' ? t.stage : -1,
+    wet: land.water[i] === 1,
+    damp: land.damp[i] === 1,
+    shaded: land.light[i] !== LIGHT_SUN,
+    moss: hasMoss(t),
+    flow: land.flow[i] >= 0 ? point(land.flow[i]) : null,
+  };
+}
+const SPRITE: Record<string, string> = {
+  thistlehog: 'thistlehog-calmed',
+  lanternfly: 'lanternfly-world',
+  rootsnare: 'rootsnare-calmed',
+  bramble: 'boar-calmed',
+};
+/** The first Mossling is the rigged model; every other creature and person is a sprite. */
+const mossling = (lab: Lab) => lab.s.actors.find((a) => a.kind === 'mossling' && a.at >= 0);
+type Behavior = 'searching' | 'walking' | 'settling' | 'shedding' | 'resting' | 'startled';
+const BEHAVIOR: Record<Mood, Behavior> = {
+  seek: 'searching',
+  go: 'walking',
+  settle: 'settling',
+  give: 'shedding',
+  rest: 'resting',
+  startled: 'startled',
+  blocked: 'resting',
+};
 type Batch = THREE.InstancedMesh<THREE.BufferGeometry, THREE.Material>;
 // Keep each terrace lip, but shorten its display height so the near bank cannot hide the current.
 const elevation = (height: number) => height * 0.35;
@@ -24,8 +65,8 @@ export function createLabView(
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#d6dfcb');
   const camera = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 80);
-  camera.position.set(15, 15, 19);
-  camera.lookAt(4.5, 0, 3);
+  camera.position.set(18, 15, 21.5);
+  camera.lookAt(7.5, 0, 5.5);
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: false,
@@ -246,6 +287,15 @@ export function createLabView(
     stove: batch(stove(), prop),
     lamp: batch(farmPart('partLamp', 0), prop),
   };
+  const PIECE_OF: Partial<Record<string, keyof typeof pieces>> = {
+    post: 'post',
+    jobpost: 'post',
+    beebox: 'hive',
+    den: 'hive',
+    stove: 'stove',
+    table: 'stove',
+    lamp: 'lamp',
+  };
   const wheelParts = farmPartParts('partWheel', 0);
   const wheelBody = batch(wheelParts.stationary, prop),
     wheelRotor = batch(wheelParts.moving, prop);
@@ -303,8 +353,8 @@ export function createLabView(
     bread: card(storyTexture, 1, 1, 4, 2),
   };
   // The creature is the game's authored, rigged Mossling, including its walk and special clips.
-  const mob = new THREE.Group();
-  scene.add(mob);
+  const mobModel = new THREE.Group();
+  scene.add(mobModel);
   let mixer: THREE.AnimationMixer | null = null;
   let idle: THREE.AnimationAction | null = null;
   let walk: THREE.AnimationAction | null = null;
@@ -313,7 +363,7 @@ export function createLabView(
   let lastTime = 0;
   let previousX = 0,
     previousZ = 0;
-  let previousState: Lab['mob']['state'] | null = null,
+  let previousState: Behavior | null = null,
     startledAt = 0;
   new GLTFLoader().load(
     new URL('../../public/assets/models/cast-mossling.glb', import.meta.url).href,
@@ -338,7 +388,7 @@ export function createLabView(
         const ms = Array.isArray(object.material) ? object.material : [object.material];
         for (const m of ms) materials.add(m);
       });
-      mob.add(gltf.scene);
+      mobModel.add(gltf.scene);
       mixer = new THREE.AnimationMixer(gltf.scene);
       for (const clip of gltf.animations) {
         const a = mixer.clipAction(clip);
@@ -428,7 +478,9 @@ export function createLabView(
   materials.add(arrowMaterial);
   const guideArrow = new THREE.Sprite(arrowMaterial);
   guideArrow.scale.set(0.7, 0.82, 1);
-  guideArrow.renderOrder = 10;
+  // Drawn over creatures, parts and roofs, so the next tile to build on is never hidden.
+  arrowMaterial.depthTest = false;
+  guideArrow.renderOrder = 20;
   scene.add(guideArrow);
   const emoteMaterial = new THREE.SpriteMaterial({ transparent: true, depthTest: false });
   materials.add(emoteMaterial);
@@ -464,7 +516,7 @@ export function createLabView(
     renderer.setSize(w, h, false);
     const aspect = w / h;
     // Fit the full patch, also on a portrait touch screen.
-    const halfHeight = Math.max(4.85, 7.25 / aspect);
+    const halfHeight = Math.max(7, 10.6 / aspect);
     camera.left = -halfHeight * aspect;
     camera.right = halfHeight * aspect;
     camera.top = halfHeight;
@@ -490,10 +542,11 @@ export function createLabView(
         return { x: hintX, z: hintZ };
     }
     if (current)
-      for (const drop of current.drops) {
-        const x = Math.round(drop.x),
-          z = Math.round(drop.z),
-          t = current.tile(x, z);
+      for (const good of current.s.goods) {
+        const drop = point(good.at);
+        const x = drop.x,
+          z = drop.z,
+          t = look(current, x, z);
         const y = elevation(t.height) + (t.surface === 'stone' ? 0.31 : t.wet ? -0.02 : 0.12);
         pickVector.set(drop.x + 0.21, y + 0.27, drop.z + 0.3).project(camera);
         const px = rect.left + ((pickVector.x + 1) * rect.width) / 2,
@@ -537,17 +590,30 @@ export function createLabView(
 
   function draw(lab: Lab, time: number, hint: { x: number; z: number } | null) {
     current = lab;
-    const dusk = lab.actors.some((a) => a.kind === 'burrower' || a.kind === 'lanternfly-world');
+    const dusk = lab.run.land.night;
+    const first = mossling(lab);
+    const mob = { x: first?.x ?? 0, z: first?.z ?? 0, state: first ? BEHAVIOR[first.mood] : ('searching' as Behavior) };
+    const actors: FieldActor[] = lab.s.actors
+      .filter((a) => a.at >= 0 && a !== first)
+      .map((a) => ({
+        kind: SPRITE[a.kind] ?? a.kind,
+        x: a.x,
+        z: a.z,
+        next: a.mood === 'go' ? 1 : -1,
+        action: BEHAVIOR[a.mood],
+        facing: 1,
+        cargo: a.kind === 'dax' ? a.marks.length : a.kind === 'fox' || a.kind === 'bee' ? a.n : 0,
+      }));
     (scene.background as THREE.Color).set(dusk ? '#838ba2' : '#d6dfcb');
     skyLight.color.set(dusk ? '#bdccff' : '#fff8d5');
     skyLight.intensity = dusk ? 1 : 2.4;
     sun.intensity = dusk ? 0.55 : 3;
-    mob.visible = lab.hasMossling;
-    wildlife.draw(lab.actors, time, (x, z) => elevation(lab.tile(x, z).height));
+    mobModel.visible = !!first;
+    wildlife.draw(actors, time, (x, z) => elevation(lab.s.tiles[cell(x, z)].h));
     for (const b of batches) b.count = 0;
     for (let z = 0; z < DEPTH; z++)
       for (let x = 0; x < WIDTH; x++) {
-        const tile = lab.tile(x, z);
+        const tile = look(lab, x, z);
         const y = elevation(tile.height);
         const ditch = tile.surface === 'ditch' || tile.surface === 'spring';
         const floor = y - (ditch ? 0.22 : 0);
@@ -590,15 +656,22 @@ export function createLabView(
             );
         if (tile.plant === 'carrot')
           put(carrots, x, y + 0.36, z, 1.35, 1.35, 1.35, camera.rotation.y);
-        if (tile.fixture in pieces)
-          put(pieces[tile.fixture as keyof typeof pieces], x, y + 0.06, z, 0.86, 0.86, 0.86);
-        if (tile.fixture === 'lamp') flat(glow, x, y + 0.09, z, 2.7, 2.7);
-        if (tile.fixture === 'wheel') {
+        // Parts with no model of their own yet borrow the nearest one; Astra draws them later.
+        const piece = PIECE_OF[tile.part];
+        if (piece) put(pieces[piece], x, y + 0.06, z, 0.86, 0.86, 0.86, 0, tile.part === 'den' ? 0x6b4a30 : undefined);
+        if (tile.part === 'lamp') flat(glow, x, y + 0.09, z, 5.2, 5.2);
+        if (tile.part === 'bridge') put(top, x, y + 0.06, z, 1.0, 0.08, 0.7, 0, 0x9a7347);
+        if (tile.part === 'gate') {
+          put(fences, x, y + 0.05, z);
+          if (!tile.wet) put(top, x, y + 0.02, z, 0.9, 0.3, 0.12, 0, 0x7a5a36);
+        }
+        if (tile.part === 'clock') put(wheelBody, x, y + 0.04, z, 0.55, 0.55, 0.55);
+        if (tile.part === 'wheel') {
           put(wheelBody, x, y + 0.04, z, 0.75, 0.75, 0.75);
           const [px, py, pz] = wheelParts.pivot;
           pen.position.set(x + px * 0.75, y + 0.04 + py * 0.75, z + pz * 0.75);
           pen.scale.setScalar(0.75);
-          pen.rotation.set(0, 0, tile.wet ? time * 2 : 0);
+          pen.rotation.set(0, 0, tile.flow ? time * 2 : 0);
           pen.updateMatrix();
           wheelRotor.setMatrixAt(wheelRotor.count++, pen.matrix);
         }
@@ -627,7 +700,8 @@ export function createLabView(
           put(rock, x, y + 0.04, z, 1, 1, 1, 0, tile.damp ? 0x697d73 : 0xb8b4a6);
           if (tile.moss) put(moss, x, y + 0.055, z, 1, 1, 1);
         }
-        if (!ditch && tile.surface === 'grass' && tile.crop < 0 && tile.fixture === 'none') {
+        if (tile.stubble && tile.crop <= 0) put(top, x, y + 0.07, z, 0.8, 0.04, 0.8, 0, 0xc9b06a);
+        if (!ditch && tile.surface === 'grass' && tile.crop < 0 && tile.part === 'none' && !tile.furrow) {
           put(
             grasses,
             x + Math.sin(x * 9.1 + z * 1.7) * 0.32,
@@ -644,11 +718,15 @@ export function createLabView(
           const crop = crops[Math.min(3, tile.crop)];
           put(crop, x, y + 0.51, z, 1, 1, 1, camera.rotation.y);
         }
-        if (tile.fixture === 'chest') put(chests, x, y + 0.05, z, 0.9, 0.9, 0.9);
-        if (tile.fixture === 'fence') {
+        if (isChest(tile.part)) {
+          const s = tile.part === 'bigchest' ? 1.15 : 0.9;
+          put(chests, x, y + 0.05, z, s, s, s);
+        }
+        if (tile.part === 'fence') {
           put(fences, x, y + 0.05, z);
           put(posts, x + 0.45, y + 0.05, z);
         }
+        if (tile.hatch && tile.cover === 'none') put(coverBeam, x, y + 1.76, z - 0.48, 1.03, 0.045, 0.04);
         if (tile.cover !== 'none') {
           flat(shade, x, y + 0.06, z, 0.97, 0.94);
           if (tile.cover === 'roof') {
@@ -661,11 +739,9 @@ export function createLabView(
           }
         }
       }
-    for (const drop of lab.drops) {
-      const tile = lab.tile(
-        Math.max(0, Math.min(WIDTH - 1, Math.round(drop.x))),
-        Math.max(0, Math.min(DEPTH - 1, Math.round(drop.z))),
-      );
+    for (const good of lab.s.goods) {
+      const drop = { ...point(good.at), item: good.item, id: good.id };
+      const tile = look(lab, drop.x, drop.z);
       const y =
         elevation(tile.height) + (tile.surface === 'stone' ? 0.31 : tile.wet ? -0.02 : 0.12);
       flat(dropShadows, drop.x + 0.21, y + 0.015, drop.z + 0.3, 0.45, 0.33);
@@ -683,9 +759,9 @@ export function createLabView(
         icon ? camera.rotation.y : -0.25,
       );
     }
-    for (const a of lab.actors)
+    for (const a of actors)
       if (a.cargo > 0 && (a.kind === 'dax' || a.kind === 'fox' || a.kind === 'bee')) {
-        const y = elevation(lab.tile(Math.round(a.x), Math.round(a.z)).height);
+        const y = elevation(lab.s.tiles[cell(Math.round(a.x), Math.round(a.z))].h);
         put(
           a.kind === 'dax' ? grain : a.kind === 'fox' ? goods.carrot_seeds : goods.honey,
           a.x + 0.22,
@@ -697,26 +773,26 @@ export function createLabView(
           camera.rotation.y,
         );
       }
-    const mx = Math.max(0, Math.min(WIDTH - 1, Math.round(lab.mob.x))),
-      mz = Math.max(0, Math.min(DEPTH - 1, Math.round(lab.mob.z)));
-    const my = elevation(lab.tile(mx, mz).height);
-    const moving = lab.mob.state === 'walking';
-    const resting = lab.mob.state === 'settling' || lab.mob.state === 'resting';
-    const shedding = lab.mob.state === 'shedding';
-    if (lab.mob.state === 'startled' && previousState !== 'startled') startledAt = time;
-    previousState = lab.mob.state;
-    const flinch = lab.mob.state === 'startled' ? Math.max(0, 1 - (time - startledAt) / 0.35) : 0;
+    const mx = Math.max(0, Math.min(WIDTH - 1, Math.round(mob.x))),
+      mz = Math.max(0, Math.min(DEPTH - 1, Math.round(mob.z)));
+    const my = elevation(lab.s.tiles[cell(mx, mz)].h);
+    const moving = mob.state === 'walking';
+    const resting = mob.state === 'settling' || mob.state === 'resting';
+    const shedding = mob.state === 'shedding';
+    if (mob.state === 'startled' && previousState !== 'startled') startledAt = time;
+    previousState = mob.state;
+    const flinch = mob.state === 'startled' ? Math.max(0, 1 - (time - startledAt) / 0.35) : 0;
     const bob = moving ? Math.abs(Math.sin(time * 9)) * 0.055 : 0;
-    const dx = lab.mob.x - previousX,
-      dz = lab.mob.z - previousZ;
-    if (moving && Math.hypot(dx, dz) > 0.001) mob.rotation.y = Math.atan2(dx, dz);
-    previousX = lab.mob.x;
-    previousZ = lab.mob.z;
-    mob.position.set(lab.mob.x, my + 0.08 + bob, lab.mob.z);
-    mob.scale.set(1 + flinch * 0.1, resting ? 0.78 : 1 - flinch * 0.12, 1 + flinch * 0.1);
-    mob.rotation.x = flinch * -0.16;
-    if (shedding) mob.rotation.z = Math.sin(time * 23) * 0.075;
-    else mob.rotation.z = flinch * 0.08;
+    const dx = mob.x - previousX,
+      dz = mob.z - previousZ;
+    if (moving && Math.hypot(dx, dz) > 0.001) mobModel.rotation.y = Math.atan2(dx, dz);
+    previousX = mob.x;
+    previousZ = mob.z;
+    mobModel.position.set(mob.x, my + 0.08 + bob, mob.z);
+    mobModel.scale.set(1 + flinch * 0.1, resting ? 0.78 : 1 - flinch * 0.12, 1 + flinch * 0.1);
+    mobModel.rotation.x = flinch * -0.16;
+    if (shedding) mobModel.rotation.z = Math.sin(time * 23) * 0.075;
+    else mobModel.rotation.z = flinch * 0.08;
     const next = moving ? walk : shedding ? special : idle;
     if (next && next !== action) {
       action?.fadeOut(0.15);
@@ -725,18 +801,18 @@ export function createLabView(
     }
     mixer?.update(Math.min(Math.max(0, time - lastTime), 0.1));
     lastTime = time;
-    if (lab.hasMossling) flat(dropShadows, lab.mob.x, my + 0.065, lab.mob.z, 0.73, 0.48);
-    emote.visible = lab.hasMossling && resting;
-    emote.position.set(lab.mob.x + 0.35, my + 1.3 + Math.sin(time * 2) * 0.03, lab.mob.z);
+    if (!!first) flat(dropShadows, mob.x, my + 0.065, mob.z, 0.73, 0.48);
+    emote.visible = !!first && resting;
+    emote.position.set(mob.x + 0.35, my + 1.3 + Math.sin(time * 2) * 0.03, mob.z);
     if (shedding)
       for (let n = 0; n < 9; n++) {
         const a = n * 2.4 + time * 1.1,
           r = 0.3 + 0.12 * Math.sin(time * 3 + n);
         put(
           motes,
-          lab.mob.x + Math.cos(a) * r,
+          mob.x + Math.cos(a) * r,
           my + 0.5 + (n % 3) * 0.18,
-          lab.mob.z + Math.sin(a) * r,
+          mob.z + Math.sin(a) * r,
         );
       }
     selection.visible = hint !== null;
@@ -744,10 +820,12 @@ export function createLabView(
     hintZ = hint?.z ?? -1;
     guideFill.visible = guideArrow.visible = hint !== null;
     if (hint) {
-      const hy = elevation(lab.tile(hint.x, hint.z).height);
+      const hy = elevation(lab.s.tiles[cell(hint.x, hint.z)].h);
       selection.position.set(hint.x, hy + 0.09, hint.z);
       guideFill.position.set(hint.x, hy + 0.08, hint.z);
-      guideArrow.position.set(hint.x, hy + 0.94 + Math.sin(time * 3.8) * 0.1, hint.z);
+      // Over a roof or a tree the arrow stands above it, where it can be seen and clicked.
+      const over = lab.s.tiles[cell(hint.x, hint.z)].cover !== 'none' ? 2.25 : 0.94;
+      guideArrow.position.set(hint.x, hy + over + Math.sin(time * 3.8) * 0.1, hint.z);
       guideFillMaterial.opacity = 0.22 + Math.sin(time * 3.8) * 0.06;
     }
     for (const b of batches) {
@@ -761,9 +839,10 @@ export function createLabView(
 
   return {
     draw,
-    screenAt(x: number, z: number) {
-      const y = elevation(current?.tile(x, z).height ?? 0);
-      vector.set(x, y + 0.05, z).project(camera);
+    /** Where a point over the board shows on screen, `lift` tiles above the ground. */
+    screenAt(x: number, z: number, lift = 0.05) {
+      const y = elevation(current ? current.s.tiles[cell(Math.round(x), Math.round(z))].h : 0);
+      vector.set(x, y + lift, z).project(camera);
       const rect = canvas.getBoundingClientRect();
       return {
         x: rect.left + ((vector.x + 1) * rect.width) / 2,
