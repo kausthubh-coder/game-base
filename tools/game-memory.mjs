@@ -137,7 +137,8 @@ function walkScene() {
     const img = t.image ?? t.source?.data;
     const w = img?.width ?? 0, h = img?.height ?? 0, d = img?.depth ?? 1;
     const gpu = w * h * d * 4 * (t.generateMipmaps || t.mipmaps?.length ? 4 / 3 : 1);
-    const cpu = img?.data?.byteLength ?? 0;
+    // Read the field, not a getter: the sprite atlas packs its pages again when its data is asked for.
+    const cpu = img ? (Object.getOwnPropertyDescriptor(img, 'data')?.value?.byteLength ?? 0) : 0;
     return { gpu, cpu, size: `${w}x${h}${d > 1 ? `x${d}` : ''}` };
   };
   const visit = (obj, group) => {
