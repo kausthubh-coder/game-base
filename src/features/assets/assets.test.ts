@@ -304,3 +304,17 @@ test('sheets too many for one page go to a second page of the same texture', asy
   expect(atlasPixel(atlas, place.page, place.x + 64, place.y + 40)).toEqual(pixelAt(hero.pixels, 64, 40));
   expect(pixelAt(hero.pixels, 64, 40)[3]).toBe(255);
 });
+
+test('the atlas lets its packed pages go once they are sent, and packs the same pages if they are sent again', async () => {
+  const assets = await load();
+  const atlas = assets.spriteAtlas();
+  const image = atlas.texture.image as { data: Uint8Array };
+  const sent = image.data;
+  expect(image.data).toBe(sent);
+  // three.js calls onUpdate once the pages are on the graphics chip.
+  atlas.texture.onUpdate?.(atlas.texture);
+  const again = image.data;
+  expect(again).not.toBe(sent);
+  expect(again.length).toBe(sent.length);
+  expect(Buffer.from(again).equals(Buffer.from(sent))).toBe(true);
+});
