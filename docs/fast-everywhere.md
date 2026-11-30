@@ -24,6 +24,18 @@ Nothing on hand can measure it. This Mac draws WebGL in software, and the Window
 | Download before the first frame | 3 MB | 3 MB |
 | Time to the first playable frame on 10 Mbps | 5 s | 5 s |
 
+## Memory (2026-11-30)
+
+A 4 GB Chromebook gives the page well under 2 GB. On this Mac, Chrome holds about 1.56 GB at the title at low
+(three runs, 1,563 to 1,565 MiB), of which the page's renderer process is 785 MiB. The page holds about 25 MiB of
+JS heap, 200 to 235 MiB of arrays (geometry and pixels) and 285 MiB (low) to 390 MiB (high) of graphics memory.
+Ten minutes of play adds under 10 MiB: no leak. `bun tools/game-memory.mjs` measures it.
+
+The biggest holders, in order: the sprite atlas on the graphics chip (171 MiB, two 4096 pages with mipmaps), the
+sprite sheets kept in JS for the fight view and colour variants (114 MiB), and at high the edge-smoothing
+renderbuffers and render targets (about 135 MiB). The atlas's own JS copy (128 MiB) was dropped after upload on
+2026-11-30. Owners and next steps are in `docs/round-nov29/tooling.md`.
+
 ## Where the game is today (2026-11-11)
 
 - The build is 11 MB in all. The script is 1.3 MB, 404 KB gzipped. The rest is files: 4.2 MB of voice
