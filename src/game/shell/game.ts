@@ -26,6 +26,7 @@ import type { Systems, UseContext } from '../api.sim.ts';
 import { SAVE_VERSION, STEP, createKernel } from '../kernel.sim.ts';
 import { installSystems, type Installed } from '../systems.ts';
 import { loadArt, makeSprites } from './art.ts';
+import type { LoadStage } from '../uiview/loading.ts';
 import { HINTS } from '../content/hints.ts';
 import { createKeys, touchDevice, type MouseMode, type Press } from './keys.ts';
 import { HERO_STEP, createPlayer, type PlayerRig } from './player.ts';
@@ -58,8 +59,8 @@ const LOAD_REACH = 3;
 export interface ShellOptions {
   canvas: HTMLCanvasElement;
   root: HTMLElement;
-  /** 0 to 1 while the art loads. */
-  onProgress?: (done: number) => void;
+  /** How far start-up is: `art` 0 to 1 while the art loads, then `world` while the shell is made. */
+  report?: (stage: LoadStage, fraction: number) => void;
 }
 
 /** What the debug door and boot.ts need beyond the `GameView`. */
@@ -143,7 +144,11 @@ export async function createShell(options: ShellOptions): Promise<Shell> {
   const lens = new THREE.PerspectiveCamera(20, window.innerWidth / window.innerHeight, 1, 400);
   const ctx: ViewContext = { scene, camera: lens, renderer, ambient: calmNoon(), world: flatWorld, quality: startLevel, time: 0 };
 
-  const art = await loadArt(options.onProgress);
+  const art = await loadArt((done) => options.report?.('art', done));
+  options.report?.('world', 0);
+  // Let the page paint the new stage before the long, unbroken work of making the world. A hidden tab draws no
+  // frames, so it waits at most 50 ms.
+  await new Promise<void>((resolve) => { requestAnimationFrame(() => resolve()); setTimeout(resolve, 50); });
 
   // ---------------------------------------------------------------- the world, the rules, the features
   // The debug overlays share one column in the top left, so any of them can be shown with the others.

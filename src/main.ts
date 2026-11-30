@@ -1,22 +1,18 @@
-// The game's entry: the page's canvas and overlay go to boot, which wires everything else.
+// The game's entry: the page's canvas and overlay go to boot, which wires everything else. The loading screen
+// index.html drew at the first paint shows boot's stages, and steps aside once the title takes input.
 import { boot } from './game/boot.ts';
+import { createLoadingScreen } from './game/uiview/loading-screen.ts';
 
 const canvas = document.querySelector<HTMLCanvasElement>('#view');
 const root = document.querySelector<HTMLElement>('#ui');
-const loading = document.querySelector<HTMLElement>('#loading');
+const loading = createLoadingScreen(document.querySelector<HTMLElement>('#loading'));
 
 if (canvas && root) {
-  boot({
-    canvas,
-    root,
-    onProgress(done) {
-      if (loading) loading.textContent = `Loading ${Math.round(done * 100)}%`;
-    },
-  }).then(
-    () => loading?.remove(),
+  boot({ canvas, root, report: loading.report }).then(
+    () => loading.finish(),
     (error: unknown) => {
       console.error('[game] the game did not start:', error);
-      if (loading) loading.textContent = `The game did not start. ${error instanceof Error ? error.message : String(error)}`;
+      loading.fail(error);
     },
   );
 }

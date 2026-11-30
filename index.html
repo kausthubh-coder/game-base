@@ -10,13 +10,117 @@
       #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; outline: none; touch-action: none; }
       /* Views put their HTML here. It lets clicks through to the world: a child that takes clicks sets pointer-events: auto. */
       #ui { position: fixed; inset: 0; overflow: hidden; pointer-events: none; user-select: none; }
-      #loading { position: fixed; inset: 0; display: grid; place-items: center; background: #10141a; font-size: 15px; letter-spacing: 0.02em; }
+      /* The loading screen, in the title's frame: the same picture and shade, the bar where the title's plate will stand.
+         Painted in CSS at the first paint; the title's picture fades in once the game's code has asked for it.
+         src/game/uiview/loading-screen.ts runs it after that. */
+      #loading { position: fixed; inset: 0; z-index: 100; display: grid; place-items: end start; padding: 0 7vw 12vh; color: #f6f1e7; background: #2a4a30; font: 700 15px/1.35 Nunito, ui-sans-serif, system-ui, sans-serif; transition: opacity 220ms ease-out; }
+      #loading.ld-out { opacity: 0; pointer-events: none; }
+      .ld-art, .ld-art::after, .ld-shade { position: absolute; inset: 0; }
+      .ld-art { background: radial-gradient(46vw 30vh at 66% 71%, rgb(255 226 160 / 0.9), rgb(255 190 120 / 0) 70%), linear-gradient(180deg, #2f2a52 0%, #6b4b7a 30%, #d39a6a 56%, #f1d49a 71%, #4c7a46 71%, #2a4a30 100%); }
+      .ld-art::after { content: ''; background: var(--ld-art) center / cover no-repeat; opacity: 0; transition: opacity 500ms ease-out; }
+      .ld-art.on::after { opacity: 1; }
+      .ld-shade { background: linear-gradient(90deg, rgb(10 12 20 / 0.74), rgb(10 12 20 / 0.3) 42%, transparent 68%); }
+      .ld-box { position: relative; display: grid; gap: 12px; width: 360px; max-width: 100%; text-shadow: 0 1px 2px rgb(10 12 20 / 0.9), 0 0 14px rgb(10 12 20 / 0.6); }
+      .ld-row { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+      .ld-pct { font: 650 22px/1 Fraunces, 'Iowan Old Style', Georgia, serif; color: #f0d48a; font-variant-numeric: tabular-nums; }
+      .ld-bar { position: relative; height: 6px; border-radius: 999px; background: rgb(22 26 38 / 0.62); box-shadow: inset 0 0 0 1px rgb(211 188 142 / 0.45), 0 2px 12px rgb(10 12 20 / 0.28); }
+      .ld-fill { position: absolute; inset: 1px; border-radius: inherit; background: linear-gradient(90deg, #a6895a, #f0d48a); transform-origin: left; transform: scaleX(var(--ld, 0)); transition: transform 240ms ease-out; }
+      .ld-head { position: absolute; inset: 0; transform: translateX(calc(var(--ld, 0) * 100%)); transition: transform 240ms ease-out; }
+      .ld-head::before { content: ''; position: absolute; left: -6px; top: -3px; width: 12px; height: 12px; background: #f0d48a; transform: rotate(45deg); box-shadow: 0 0 10px rgb(240 212 138 / 0.8); }
+      .ld-bar::after { content: ''; position: absolute; inset: 1px; border-radius: inherit; background: linear-gradient(90deg, transparent, rgb(255 247 220 / 0.35), transparent) no-repeat; background-size: 30% 100%; animation: ld-glint 1.8s ease-in-out infinite; }
+      @keyframes ld-glint { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+      .ld-why { margin: -4px 0 0; font-size: 13px; font-weight: 600; color: #d9d2c3; }
+      .ld-retry { justify-self: start; min-height: 44px; padding: 0 28px; font: 700 16px/1 Nunito, ui-sans-serif, system-ui, sans-serif; color: #1f2433; background: linear-gradient(180deg, #f6dfa0, #e2c07a 55%, #cfa863); border: 0; border-radius: 999px; box-shadow: inset 0 0 0 1px rgb(255 247 220 / 0.7), 0 0 0 1px #a6895a, 0 2px 10px rgb(201 162 94 / 0.45); text-shadow: none; cursor: pointer; }
+      .ld-retry:hover { filter: brightness(1.08); }
+      .ld-retry:focus-visible { outline: 2px solid #f0d48a; outline-offset: 3px; }
+      #loading[data-stalled] .ld-retry { color: #f6f1e7; background: linear-gradient(180deg, #56607a, #4a5366 55%, #424a5c); box-shadow: inset 0 0 0 1px rgb(211 188 142 / 0.55), 0 2px 6px rgb(10 12 20 / 0.22); }
+      #loading[data-failed] .ld-fill, #loading[data-failed] .ld-head { filter: saturate(0.2) brightness(0.8); }
+      #loading[data-failed] .ld-bar::after, #loading[data-failed] .ld-pct { display: none; }
+      [hidden] { display: none !important; }
+      @media (max-width: 639px) {
+        #loading { place-items: end center; padding: 24px 16px max(28px, env(safe-area-inset-bottom)); }
+        .ld-shade { background: linear-gradient(0deg, rgb(10 12 20 / 0.8), rgb(10 12 20 / 0.2) 55%, transparent 75%); }
+        .ld-box { width: 100%; }
+        .ld-retry { justify-self: stretch; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading, .ld-art::after, .ld-fill, .ld-head { transition: none; }
+        .ld-bar::after { animation: none; display: none; }
+      }
     </style>
   </head>
   <body>
     <canvas id="view"></canvas>
     <div id="ui"></div>
-    <div id="loading" role="status">Loading</div>
+    <div id="loading" data-files-share="0.7" data-code-share="0.15">
+      <div class="ld-art"></div>
+      <div class="ld-shade"></div>
+      <div class="ld-box">
+        <div class="ld-row"><span class="ld-line" role="status">Loading the game files</span><span class="ld-pct" aria-hidden="true">0%</span></div>
+        <div class="ld-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="ld-fill"></div><div class="ld-head"></div></div>
+        <p class="ld-why" hidden></p>
+        <button class="ld-retry" type="button" hidden>Retry</button>
+      </div>
+    </div>
+    <script>
+      // The files stage, before any of the game's code runs: the code and every file the built page preloads,
+      // counted as each arrives. main.ts takes over from where this leaves the bar (data-main).
+      (function () {
+        var el = document.getElementById('loading');
+        var bar = el.querySelector('.ld-bar'), pct = el.querySelector('.ld-pct'), line = el.querySelector('.ld-line');
+        var share = +el.dataset.filesShare, codeShare = +el.dataset.codeShare;
+        var code = {}, files = {}, codeN = 0, fileN = 0, gotCode = 0, gotFiles = 0, seen = {}, last = Date.now();
+        document.querySelectorAll('script[type=module][src],link[rel=modulepreload],link[rel=preload]').forEach(function (n) {
+          var url = new URL(n.src || n.href, location.href).href, isCode = n.tagName === 'SCRIPT' || n.rel === 'modulepreload';
+          if (isCode && !code[url]) { code[url] = 1; codeN++; } else if (!isCode && !files[url]) { files[url] = 1; fileN++; }
+        });
+        function show() {
+          if (el.dataset.main) return;
+          var f = fileN ? (codeN ? codeShare * gotCode / codeN : codeShare) + (1 - codeShare) * gotFiles / fileN : gotCode / Math.max(1, codeN);
+          var v = share * f;
+          el.style.setProperty('--ld', v);
+          bar.setAttribute('aria-valuenow', Math.floor(v * 100));
+          pct.textContent = Math.floor(v * 100) + '%';
+        }
+        function count(entries) {
+          entries.forEach(function (e) {
+            if (seen[e.name]) return;
+            if (code[e.name]) { seen[e.name] = 1; gotCode++; last = Date.now(); }
+            else if (files[e.name]) { seen[e.name] = 1; gotFiles++; last = Date.now(); }
+          });
+          show();
+        }
+        function stop(say, why, failed) {
+          if (el.dataset.main) return;
+          line.textContent = say;
+          el.querySelector('.ld-why').textContent = why;
+          el.querySelector('.ld-why').hidden = !why;
+          el.querySelector('.ld-retry').hidden = false;
+          if (failed) el.setAttribute('data-failed', ''); else el.setAttribute('data-stalled', '');
+        }
+        el.querySelector('.ld-retry').addEventListener('click', function () { location.reload(); });
+        try {
+          count(performance.getEntriesByType('resource'));
+          new PerformanceObserver(function (l) { count(l.getEntries()); }).observe({ type: 'resource', buffered: true });
+        } catch (e) { /* no resource timing: the bar waits for main.ts */ }
+        // The game's code did not arrive: nothing else will ever move the bar.
+        addEventListener('error', function (e) {
+          var t = e.target;
+          if (t && t.tagName === 'SCRIPT') { stop('The game did not load.', 'Its code could not be fetched. Check the connection and retry.', true); el.querySelector('.ld-retry').focus(); }
+        }, true);
+        var watch = setInterval(function () {
+          if (el.dataset.main || !el.isConnected) return clearInterval(watch);
+          if (Date.now() - last > 20000 && !el.hasAttribute('data-failed')) stop('Still loading, slower than usual.', 'You can wait, or retry.', false);
+        }, 1000);
+        // The two faces, so the words here are set in them as soon as they arrive (the built page preloads both).
+        try {
+          [['Fraunces', 'fraunces'], ['Nunito', 'nunito']].forEach(function (f) {
+            document.fonts.add(new FontFace(f[0], 'url(' + new URL('fonts/' + f[1] + '.woff2', document.baseURI).href + ')', { weight: '400 800', display: 'swap' }));
+          });
+        } catch (e) { /* the system faces stand in */ }
+        show();
+      })();
+    </script>
     <script type="module" src="/src/features/assets/cache.ts"></script>
     <script type="module" src="/src/main.ts"></script>
   </body>
