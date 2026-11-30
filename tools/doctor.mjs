@@ -62,6 +62,21 @@ await check('main', async () => {
   const behind = await run('git', ['rev-list', '--count', 'HEAD..origin/main']);
   return { status: 'ok', reason: `${behind} commits behind origin/main` };
 });
+await check('room', async () => {
+  // The Mac mini is shared: the rule is 35% memory free before a Chrome or a check, and .artifacts under 300 MB.
+  const { freePercent, freeDiskGB } = await import('./lib/room.mjs');
+  const { list } = await import('./leftovers.mjs');
+  const free = freePercent(), disk = freeDiskGB(root);
+  const artifacts = existsSync(join(root, '.artifacts')) ? Number((await run('du', ['-sk', join(root, '.artifacts')])).split(/\s/)[0]) / 1024 : 0;
+  const mine = list().filter((p) => p.mine);
+  const notes = [];
+  if (free < 35) notes.push(`only ${free}% memory free: browser tools wait for 35%`);
+  if (disk < 3) notes.push(`only ${disk.toFixed(1)} GB disk free`);
+  if (artifacts > 300) notes.push(`.artifacts is ${Math.round(artifacts)} MB, over 300: bun tools/clean.mjs`);
+  if (mine.length) notes.push(`${mine.length} of this checkout's servers or Chromes still run (${mine.map((p) => `${p.kind} ${p.pid}`).join(', ')}): bun tools/leftovers.mjs`);
+  const summary = `${free}% memory free, ${disk.toFixed(0)} GB disk free, .artifacts ${Math.round(artifacts)} MB`;
+  return { status: notes.length ? 'warn' : 'ok', reason: notes.length ? `${summary}; ${notes.join('; ')}` : summary };
+});
 if (!process.argv.includes('--quick')) await check('check', async () => {
   const output = await run('bun', ['run', 'check'], 300000);
   const summary = output.match(/\d+ pass[\s\S]*?Ran \d+ tests[^\n]*/)?.[0].replace(/\s+/g, ' ');

@@ -14,7 +14,7 @@ bun tools/look-beside.mjs --list           # the ids
 bun tools/look-beside.mjs all --site <built folder> --out .artifacts/look-base   # another branch's build
 ```
 
-It builds the game once into `.artifacts/look/site`, serves it on `PLAY_PORT + 2`, and plays every moment in one
+It serves the checkout's shared build (`.artifacts/builds/<stamp>`, built only when the source changed) on `PLAY_PORT + 2`, and plays every moment in one
 headless Chrome tab: a new game, `skipTo` the quest, the moment's setup, the hero stood, the time set, any film the
 skip left playing ended, the camera turned. It writes `.artifacts/look/game/<id>.png` (the game's picture),
 `.artifacts/look/<id>.png` (that picture beside the sheets) and `.artifacts/look/contact.jpg`. A moment it cannot

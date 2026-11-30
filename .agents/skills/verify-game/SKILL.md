@@ -48,8 +48,8 @@ For story chapters and earned progression, use `verify-chapter` before the long 
 
 ## When something looks off
 
-Run `bun tools/doctor.mjs --quick` to inspect the checkout. Run `bun tools/setup.mjs` to repair it (the `worktree-game` skill). A port in use, a missing build or stale packages explain most odd failures.
+Run `bun tools/doctor.mjs --quick` to inspect the checkout. Run `bun tools/setup.mjs` to repair it (the `worktree-game` skill). A port in use, a missing build or stale packages explain most odd failures. Its `room` line shows free memory and disk, the size of `.artifacts` and this checkout's servers and Chromes still running. A tool that prints `room:` and waits is holding off while memory is under 35% free; it starts by itself when room comes back.
 
 ## Cleanup
 
-`bun tools/play.mjs stop` closes the browser and the server a play session started. The other parts stop what they start. Stop anything else by the pid you started, never by port. Evidence in `.artifacts/` stays.
+`bun tools/play.mjs stop` closes the browser and the server a play session started; a session with no command for 30 minutes stops by itself. The other parts stop what they start. `bun tools/leftovers.mjs` lists what this checkout still runs and `--stop` stops it. Stop anything else by the pid you started, never by port. Browser tools serve one shared build, `.artifacts/builds/<stamp>`, rebuilt only when a build input changes. `bun tools/clean.mjs --yes` removes old builds; evidence in `.artifacts/` stays.

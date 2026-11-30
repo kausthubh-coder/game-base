@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { existsSync, mkdirSync, readFileSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { sharedBuild } from '../lib/build.mjs';
 import { launchChrome } from '../lib/chrome.mjs';
 import { changes, now } from './diff.mjs';
 import { capture, differences, jumps, sheet } from './film.mjs';
@@ -33,10 +34,10 @@ export async function serveSession({ root, out, socket, pidFile, opt, flag, requ
   const pageFile = opt('page') ? resolve(opt('page')) : null;
   let server = null, port = null;
   if (!pageFile) {
-    const child = spawn('bun', ['run', 'build', '--outDir', resolve(out, 'site'), '--emptyOutDir'], { cwd: root, stdio: 'inherit' });
-    await new Promise((yes, no) => { child.on('error', no); child.on('exit', (code) => (code === 0 ? yes() : no(new Error(`build exited ${code}`)))); });
+    // The checkout's shared build: built only when the source changed since the last tool built it.
+    const site = opt('dist') ? resolve(opt('dist')) : await sharedBuild();
     port = Number(opt('port', process.env.PLAY_PORT || 5525));
-    server = spawn('bun', ['tools/serve.mjs', resolve(out, 'site'), String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+    server = spawn('bun', ['tools/serve.mjs', site, String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
   }
   const session = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
   const journal = resolve(out, 'journal', session);
@@ -189,6 +190,17 @@ export async function serveSession({ root, out, socket, pidFile, opt, flag, requ
     if (existsSync(socket)) unlinkSync(socket);
     if (existsSync(pidFile)) unlinkSync(pidFile);
   };
+  // A session nobody has sent a command for in --idle minutes (default 30, 0 never) stops by itself: forgotten
+  // sessions held a Chrome of 1.5 GB or more for days.
+  const idleMinutes = Number(opt('idle', process.env.PLAY_IDLE_MINUTES ?? 30));
+  let lastCommand = Date.now(), busy = 0;
+  if (idleMinutes > 0) {
+    setInterval(() => {
+      if (busy > 0 || Date.now() - lastCommand < idleMinutes * 60000) return;
+      console.error(`play: no command for ${idleMinutes} minutes; stopping the session`);
+      cleanup().finally(() => process.exit(0));
+    }, 30000).unref();
+  }
   process.on('SIGTERM', () => cleanup().finally(() => process.exit()));
   process.on('SIGINT', () => cleanup().finally(() => process.exit()));
 
@@ -267,7 +279,7 @@ export async function serveSession({ root, out, socket, pidFile, opt, flag, requ
     const ipc = createServer({ allowHalfOpen: true }, (client) => {
       client.on('error', () => {});
       let data = ''; client.on('data', (chunk) => { data += chunk; });
-      client.on('end', () => { queue = queue.then(async () => {
+      client.on('end', () => { busy++; queue = queue.then(async () => {
         try {
           const { command, args } = JSON.parse(data);
           if (!commands[command]) throw new Error(`unknown command ${command}`);
@@ -275,6 +287,7 @@ export async function serveSession({ root, out, socket, pidFile, opt, flag, requ
           client.end(JSON.stringify(result));
           if (command === 'stop') { ipc.close(); await cleanup(); }
         } catch (error) { client.end(JSON.stringify({ error: String(error) })); }
+        finally { busy--; lastCommand = Date.now(); }
       }); });
     });
     ipc.on('error', (error) => { console.error(error); cleanup().finally(() => process.exit(1)); });

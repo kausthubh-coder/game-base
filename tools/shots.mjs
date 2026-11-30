@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, existsSync, readdirSync, statSync } from 'node:fs';
 import { resolve, join } from 'node:path';
 import sharp from 'sharp';
+import { sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2), name = args[0] || 'all';
@@ -12,15 +13,13 @@ const out = resolve(root, '.artifacts/shots'), approved = resolve(root, 'docs/sh
 mkdirSync(out, { recursive: true }); mkdirSync(approved, { recursive: true });
 const portIndex = args.indexOf('--port');
 const port = Number(portIndex >= 0 ? args[portIndex + 1] : process.env.SHOTS_PORT || (process.env.PLAY_PORT ? Number(process.env.PLAY_PORT) + 1 : 5526));
-async function build() {
-  const child = spawn('bun', ['run', 'build', '--outDir', join(out, 'site'), '--emptyOutDir'], { cwd: root, stdio: 'inherit' });
-  await new Promise((yes, no) => { child.on('error', no); child.on('exit', code => code === 0 ? yes() : no(new Error(`build exited ${code}`))); });
-}
-await build();
+// The checkout's shared build, built only when the source changed; --dist serves another.
+const distIndex = args.indexOf('--dist');
+const site = distIndex >= 0 ? resolve(args[distIndex + 1]) : await sharedBuild();
 // The build keeps its scripts in assets/fingerprinted, so look in every folder under assets.
-const scriptBytes = readdirSync(join(out, 'site/assets'), { recursive: true }).filter(n => String(n).endsWith('.js')).reduce((n, file) => n + statSync(join(out, 'site/assets', String(file))).size, 0);
+const scriptBytes = readdirSync(join(site, 'assets'), { recursive: true }).filter(n => String(n).endsWith('.js')).reduce((n, file) => n + statSync(join(site, 'assets', String(file))).size, 0);
 console.log(`Built scripts: ${scriptBytes} bytes`);
-const server = spawn('bun', ['tools/serve.mjs', join(out, 'site'), String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+const server = spawn('bun', ['tools/serve.mjs', site, String(port)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
 let browser, failures = [], report = {};
 try {
   await new Promise((yes, no) => { server.stdout.on('data', c => { if (/pid \d+/.test(String(c))) yes(); }); server.on('exit', code => no(new Error(`server exited ${code}`))); server.on('error', no); });

@@ -8,20 +8,21 @@
 // Then the title, the HUD, the bag and a conversation at 390 by 844. `--only world` shoots the other
 // title, `?title=world`, where the camera drifts over the live world.
 //
-// The build is copied to .artifacts/play/ui-site and served from there, because another tool's build
-// empties dist/ while this one is still loading pages from it.
+// It serves the checkout's shared build (tools/lib/build.mjs), which no other tool empties while it loads: a
+// changed source makes a new folder. --no-build serves the newest shared build there is, or dist/.
 //
-import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { spawn } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cameraStill } from './play/wait.mjs';
+import { latestBuild, sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const root = resolve(import.meta.dirname, '..');
 const out = resolve(root, '.artifacts/play');
-const site = resolve(out, 'ui-site');
+let site = latestBuild() ?? resolve(root, 'dist');
 // --port or PLAY_PORT moves it, so several worktrees can run their checks at once.
 const PORT = Number(opt('port', process.env.PLAY_PORT || '5332'));
 const BASE = `http://127.0.0.1:${PORT}/`;
@@ -33,16 +34,13 @@ if (!args.includes('--no-build')) {
   // Other agents write views in the same folder. A file of theirs caught half-written fails the build, so try again a few times.
   let built = false;
   for (let attempt = 1; attempt <= 5 && !built; attempt++) {
-    const build = spawnSync('bun', ['run', 'build'], { cwd: root, stdio: ['ignore', 'ignore', attempt === 5 ? 'inherit' : 'ignore'] });
-    built = build.status === 0;
+    built = await sharedBuild({ quiet: true }).then((folder) => { site = folder; return true; }, (error) => { if (attempt === 5) console.error(error.message); return false; });
     if (!built && attempt < 5) {
       console.log(`the build failed (attempt ${attempt} of 5). Waiting 15 seconds.`);
       await new Promise((done) => setTimeout(done, 15000));
     }
   }
-  if (!built) { console.error('FAIL: bun run build'); process.exit(1); }
-  rmSync(site, { recursive: true, force: true });
-  cpSync(resolve(root, 'dist'), site, { recursive: true });
+  if (!built) { console.error('FAIL: the build'); process.exit(1); }
 }
 
 // The server prints its pid, and it is stopped by that pid, never by port.

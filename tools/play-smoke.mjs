@@ -1,11 +1,12 @@
-// The game's smoke test: builds it, serves dist on port 5330, opens it in headless Chrome and plays a
+// The game's smoke test: serves the shared build (tools/lib/build.mjs) on port 5330, opens it in headless Chrome and plays a
 // little through the debug door (window.__game). It fails on any console error or failed check.
 //   bun tools/play-smoke.mjs [--port 5330] [--no-build] [--quality low|medium|high] [--w 1280] [--h 800]
 // Screenshots go to .artifacts/play/: the start, after a camera turn, night.
-import { spawn, spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { cameraStill } from './play/wait.mjs';
+import { sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 
 const args = process.argv.slice(2);
@@ -16,13 +17,11 @@ const out = resolve(root, '.artifacts/play');
 const PORT = Number(opt('port', process.env.PLAY_PORT || 5330));
 mkdirSync(out, { recursive: true });
 
-if (!args.includes('--no-build')) {
-  const build = spawnSync('bun', ['run', 'build'], { cwd: root, stdio: 'inherit' });
-  if (build.status !== 0) { console.error('FAIL: bun run build'); process.exit(1); }
-}
+// The checkout's shared build (tools/lib/build.mjs), built only when the source changed. --no-build serves dist/.
+const site = args.includes('--no-build') ? 'dist' : await sharedBuild().catch((error) => { console.error(`FAIL: the build: ${error.message}`); process.exit(1); });
 
 // The server prints its pid, and it is stopped by that pid, never by port.
-const server = spawn('bun', ['tools/serve.mjs', 'dist', String(PORT)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+const server = spawn('bun', ['tools/serve.mjs', site, String(PORT)], { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
 const serverPid = await new Promise((done, fail) => {
   let text = '';
   server.stdout.on('data', (chunk) => {

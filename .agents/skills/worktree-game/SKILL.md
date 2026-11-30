@@ -10,7 +10,7 @@ description: Start a task in a new game worktree, repair packages, env, browser 
 3. Run `bun run dev`. It reads `.artifacts/checkout.json`, uses the reserved port and prints its child PID. For browser tools, export the `PORT` and `PLAY_PORT` printed by the doctor. Run dev and browser tools separately when both bind that port.
 4. Run `bun run check` before editing. Keep screenshots in `.artifacts/<feature>/`.
 
-Chrome uses the shared launcher. `CHROME_PATH` selects an explicit executable. Otherwise it uses installed Chrome or the Chromium executable expected by this checkout's Playwright version. Missing Chromium is a setup failure. Compare approved images with the same renderer.
+Chrome uses the shared launcher. `CHROME_PATH` selects an explicit executable. Otherwise it uses installed Chrome or the Chromium executable expected by this checkout's Playwright version. Missing Chromium is a setup failure. Compare approved images with the same renderer. The launcher waits, printing `room:`, while memory is under 35% free or disk under 3 GB (`ROOM_MIN_FREE`, `ROOM_MIN_DISK_GB`, `ROOM_MAX_WAIT`).
 
 ## Backend and saves
 
@@ -20,4 +20,4 @@ Setup leaves deployment credentials in the main checkout and excludes them from 
 
 Create helpers with `git worktree add -b <branch> <sibling-path> origin/main`, then setup in that checkout. Main is `~/dev/sandbox/game-base`; leave it untouched. Each helper owns its checkout.
 
-Stop only your processes by the PIDs you recorded. Check live T3 threads before removal. After work is merged, run `bun tools/remove-worktree.mjs <path>` from a surviving checkout. It refuses main, the current checkout, dirty or unmerged work, and a checkout whose reserved port is occupied. It removes the skills link without traversing it. Setup prunes removed worktrees' reservations on its next run.
+Stop only your processes by the PIDs you recorded; `bun tools/leftovers.mjs` lists them and `--stop` stops this checkout's. `bun tools/clean.mjs --yes` frees old builds; keep `.artifacts` under 300 MB. Check live T3 threads before removal. After work is merged, run `bun tools/remove-worktree.mjs <path>` from a surviving checkout. It refuses main, the current checkout, dirty or unmerged work, and a checkout whose reserved port is occupied. It removes the skills link without traversing it. Setup prunes removed worktrees' reservations on its next run.

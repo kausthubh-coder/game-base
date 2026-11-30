@@ -13,6 +13,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { waitForRoom } from './lib/room.mjs';
 
 const DIR = join(homedir(), '.cache', 'game-base-slots');
 const LOOK_SECONDS = Number(process.env.LOOK_SECONDS ?? 300);
@@ -164,5 +165,7 @@ else {
   };
   process.on('exit', release);
   reapOrphans();
+  // A heavy job also needs memory and disk: wait for room before queueing for a slot.
+  await waitForRoom(look ? `the look job (${line})` : `the heavy job (${line})`);
   tryTake();
 }

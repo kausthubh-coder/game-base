@@ -2,23 +2,25 @@
 // the real mouse and keys. It tills a field with one drag, plants it, waters it, runs two fences that cross,
 // backs a chest onto a wall, sets down a sprinkler with no wheel to turn it, picks a chest up again, takes a stroke back, and
 // checks that a right click, a lost window and a release over the HUD each end a stroke the right way.
-//   bun tools/play-build.mjs [--port 5461] [--dist dist-build] [--no-build] [--shots .artifacts/build]
+//   bun tools/play-build.mjs [--port 5461] [--dist <folder> [--no-build]] [--shots .artifacts/build]
 // It writes a screenshot of each step into the shots folder. This Mac draws WebGL in software, so it checks
 // what the game does and draws, never how fast, and never how a real hand feels.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const root = resolve(import.meta.dirname, '..');
 const PORT = Number(opt('port', process.env.PLAY_PORT || '5461'));
-const dist = opt('dist', 'dist-build');
+// Without --dist it serves the checkout's shared build (tools/lib/build.mjs), built only when the source changed.
+const dist = opt('dist', null) ?? await sharedBuild();
 const shots = resolve(root, opt('shots', '.artifacts/build'));
 mkdirSync(shots, { recursive: true });
 
-if (!args.includes('--no-build')) {
+if (opt('dist', null) && !args.includes('--no-build')) {
   const build = spawnSync('bun', ['x', 'vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
   if (build.status !== 0) { console.error(`FAIL: the build into ${dist}`); process.exit(1); }
 }
