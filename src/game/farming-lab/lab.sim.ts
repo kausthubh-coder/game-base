@@ -1,12 +1,15 @@
 // The Farming Lab's rules in one run: a meadow's tiles, the board worked out from them, and every rule stepped
-// at the kernel's 20 steps a second. The page and the tier runner both drive a lab through this.
-import { stepMoss } from './board.sim.ts';
+// at the kernel's 20 steps a second. The page and the tier runner both drive a lab through `createLab`.
+import { spawnActor } from './actors.sim.ts';
+import { cell, stepMoss, type Tile } from './board.sim.ts';
+import { stepCreatures } from './creatures.sim.ts';
 import { stepCrops } from './crops.sim.ts';
 import { stepGoods } from './goods.sim.ts';
-import { blankTiles, isNight, newRun, newState, refresh, type Dial, type LabState, type Run } from './state.sim.ts';
+import { Ground, MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
+import { blankTiles, isNight, newRun, newState, refresh, type Dial, type LabState, type Run, type Species } from './state.sim.ts';
 import { stroke, type Stroke } from './strokes.sim.ts';
-import type { Tile } from './board.sim.ts';
 
+/** A run on bare tiles, for tests of single rules. */
 export function createRun(tiles: Tile[], dial: Dial = 'day', untouched?: Tile[], meadow = 'test') {
   return newRun(newState(meadow, tiles, dial), untouched ?? structuredClone(tiles));
 }
@@ -15,9 +18,13 @@ export function stepRun(r: Run) {
   const s = r.s;
   const night = isNight(s);
   s.tick++;
+  r.heard = s.sounds;
+  s.sounds = [];
   if (r.dirty || night !== isNight(s)) refresh(r);
   stepMoss(s.tiles, r.land);
   stepCrops(r);
+  if (r.dirty) refresh(r);
+  stepCreatures(r);
   if (r.dirty) refresh(r);
   stepGoods(r);
 }
@@ -26,6 +33,46 @@ export function play(r: Run, st: Stroke) {
   const why = stroke(r, st);
   if (r.dirty) refresh(r);
   return why;
+}
+
+/** A lesson meadow, unbuilt or with one of its reference builds. V1 is played as its strokes. */
+export function createLab(id: MeadowId, build: Tier | 'none' = 'none', edit?: (g: Ground) => void) {
+  const m = MEADOWS[id];
+  const g = new Ground();
+  m.ground(g);
+  const untouched = structuredClone(g.tiles);
+  if (build === 'V2') m.v2(g);
+  if (build === 'V3') m.v3(g);
+  edit?.(g);
+  const r = newRun(newState(id, g.tiles, m.dial), untouched);
+  for (const [kind, x, z, fields] of m.actors ?? []) spawnActor(r, kind, cell(x, z), fields);
+  for (const [kind, [x, z]] of Object.entries(m.spawns ?? {}) as [Species, [number, number]][])
+    r.s.spawns[kind] = cell(x, z);
+  Object.assign(r.s.clocks, m.clocks);
+  if (build === 'V1') for (const st of m.v1) play(r, st);
+  return wrap(r);
+}
+
+export type Lab = ReturnType<typeof wrap>;
+function wrap(r: Run) {
+  return {
+    run: r,
+    get s(): LabState {
+      return r.s;
+    },
+    tile: (x: number, z: number) => r.s.tiles[cell(x, z)],
+    step(n = 1) {
+      for (let i = 0; i < n; i++) stepRun(r);
+    },
+    stroke: (st: Stroke) => play(r, st),
+    save: () => structuredClone(r.s),
+    load(data: LabState) {
+      if (data.version !== 2 || data.tiles.length !== r.s.tiles.length) throw new Error('Unknown Farming Lab save.');
+      r.s = structuredClone(data);
+      r.heard = [];
+      refresh(r);
+    },
+  };
 }
 
 export { blankTiles, type LabState };

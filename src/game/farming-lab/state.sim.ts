@@ -124,6 +124,8 @@ export interface LabState {
   nextId: number;
   /** Countdowns kept by name: arrivals, fly departures. */
   clocks: Record<string, number>;
+  /** Where wild creatures come from, by kind: the wood's edge, the reeds, the hill. */
+  spawns: Partial<Record<Species, number>>;
   /** Where the player watches from, for `seen`; -1 for nobody. */
   watch: number;
   /** Sounds made this step, heard next step. */
@@ -147,6 +149,7 @@ export function newState(meadow: string, tiles: Tile[], dial: Dial): LabState {
     strokes: 0,
     nextId: 1,
     clocks: {},
+    spawns: {},
     watch: -1,
     sounds: [],
   };
@@ -168,6 +171,8 @@ export interface Run {
   pristine: { tiles: Tile[]; day: Land; night: Land };
   /** Set by any edit, gate or hatch move; the board is worked out again before the next rule reads it. */
   dirty: boolean;
+  /** The sounds made last step, which creatures hear this step. */
+  heard: Sound[];
 }
 export function newRun(s: LabState, untouched: Tile[]): Run {
   const day = emptyLand(),
@@ -176,7 +181,7 @@ export function newRun(s: LabState, untouched: Tile[]): Run {
   derive(untouched, false, day);
   derive(untouched, true, night);
   derive(s.tiles, isNight(s), land);
-  return { s, land, pristine: { tiles: untouched, day, night }, dirty: false };
+  return { s, land, pristine: { tiles: untouched, day, night }, dirty: false, heard: [] };
 }
 export function refresh(r: Run) {
   derive(r.s.tiles, isNight(r.s), r.land);
