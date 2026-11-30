@@ -18,13 +18,18 @@ export interface Art {
  */
 const MATERIALS: Readonly<Record<string, string>> = { oak_plank: 'oak_boards' };
 
-/** Loads the manifest and every file it lists. `onProgress` gets 0 to 1. */
+/** The share of loadArt's progress that is the manifest's files; the block atlas and its materials are the rest. */
+const FILES = 0.9;
+
+/** Loads the manifest and every file it lists, then the block atlas. `onProgress` gets 0 to 1, and 1 only at the end. */
 export async function loadArt(onProgress?: (done: number) => void): Promise<Art> {
   const baseUrl = new URL('assets/', document.baseURI).href;
-  const assets = await loadAssets({ baseUrl, onProgress: (p) => onProgress?.(p.loaded / p.total) });
+  const assets = await loadAssets({ baseUrl, onProgress: (p) => onProgress?.((FILES * p.loaded) / Math.max(1, p.total)) });
   const blocks = assets.manifest.blocks;
   const blockAtlas = blocks ? await loadBlockAtlas(blocks, baseUrl) : undefined;
+  onProgress?.(0.95);
   if (blockAtlas && assets.sheetNames().includes('materials')) await paintMaterials(blockAtlas, assets.sheet('materials'));
+  onProgress?.(1);
   return { assets, blockAtlas };
 }
 
