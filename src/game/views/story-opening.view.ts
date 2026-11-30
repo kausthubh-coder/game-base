@@ -17,6 +17,7 @@
 // `?opening-at=<seconds>` holds the film at that moment, for screenshots.
 import titleArt from '../../../demos/opening/art/title.webp?url';
 import type { CreateRenderer, Film, FilmRenderer, Soundtrack } from '../../../demos/opening/types.ts';
+import { holdBackgroundLoads } from '../../features/assets/cache.ts';
 import { FLAG } from '../content/flags.ts';
 import { SPOTS } from '../content/saltgate.ts';
 import { saltgateAt } from '../opening/land.sim.ts';
@@ -167,6 +168,9 @@ export function install(view: GameView): void {
     playing = waiting = ending = false;
     t = 0;
     view.setAudioMuted('opening', true);
+    // The game's recorded sounds wait until the film's first shots are in, or the film is skipped or fails.
+    let release = (): void => {};
+    holdBackgroundLoads(new Promise<void>((resolve) => { release = resolve; }));
     try {
       oneTap = seenBefore();
       skipWords.textContent = oneTap ? 'Skip' : 'Hold to skip';
@@ -240,6 +244,8 @@ export function install(view: GameView): void {
       // No film: the game goes on without it, from the bunk room.
       console.error('[opening] the film could not play:', error);
       end(id);
+    } finally {
+      release();
     }
   }
 
