@@ -13,10 +13,10 @@
       /* The loading screen, in the title's frame: the same picture and shade, the bar where the title's plate will stand.
          Painted in CSS at the first paint; the title's picture fades in once the game's code has asked for it.
          src/game/uiview/loading-screen.ts runs it after that. */
-      #loading { position: fixed; inset: 0; z-index: 100; display: grid; place-items: end start; padding: 0 7vw 12vh; color: #f6f1e7; background: #2a4a30; font: 700 15px/1.35 Nunito, ui-sans-serif, system-ui, sans-serif; transition: opacity 220ms ease-out; }
+      #loading { position: fixed; inset: 0; z-index: 100; display: grid; place-items: end start; padding: 0 7vw 12vh; color: #f6f1e7; background: #2e2a2e; font: 700 15px/1.35 Nunito, ui-sans-serif, system-ui, sans-serif; transition: opacity 220ms ease-out; }
       #loading.ld-out { opacity: 0; pointer-events: none; }
       .ld-art, .ld-art::after, .ld-shade { position: absolute; inset: 0; }
-      .ld-art { background: radial-gradient(46vw 30vh at 66% 71%, rgb(255 226 160 / 0.9), rgb(255 190 120 / 0) 70%), linear-gradient(180deg, #2f2a52 0%, #6b4b7a 30%, #d39a6a 56%, #f1d49a 71%, #4c7a46 71%, #2a4a30 100%); }
+      .ld-art { background: radial-gradient(46vw 30vh at 66% 71%, rgb(255 226 160 / 0.9), rgb(255 190 120 / 0) 70%), linear-gradient(180deg, #2f2a52 0%, #6b4b7a 30%, #d39a6a 52%, #ecc98e 64%, #a5845f 74%, #5e4c42 86%, #2e2a2e 100%); }
       .ld-art::after { content: ''; background: var(--ld-art) center / cover no-repeat; opacity: 0; transition: opacity 500ms ease-out; }
       .ld-art.on::after { opacity: 1; }
       .ld-shade { background: linear-gradient(90deg, rgb(10 12 20 / 0.74), rgb(10 12 20 / 0.3) 42%, transparent 68%); }
