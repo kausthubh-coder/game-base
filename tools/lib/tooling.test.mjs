@@ -18,12 +18,19 @@ describe('room', () => {
   });
 
   test('it waits while there is no room, says why, and goes on when there is', async () => {
-    const said = [];
-    const samples = [{ free: 20, disk: 10 }, { free: 22, disk: 10 }, { free: 50, disk: 10 }];
-    const result = await waitForRoom('a test', { log: (s) => said.push(s), sample: () => samples.shift(), every: 1 });
-    expect(result.forced).toBeUndefined();
-    expect(said.filter((s) => s.includes('waiting before starting a test'))).toHaveLength(2);
-    expect(said.at(-1)).toContain('room now, starting a test');
+    // verify runs this inside a held slot, where the guard only warns: take the flags away for this test.
+    const saved = { SLOT_HELD: process.env.SLOT_HELD, ROOM_SKIP: process.env.ROOM_SKIP };
+    delete process.env.SLOT_HELD; delete process.env.ROOM_SKIP;
+    try {
+      const said = [];
+      const samples = [{ free: 20, disk: 10 }, { free: 22, disk: 10 }, { free: 50, disk: 10 }];
+      const result = await waitForRoom('a test', { log: (s) => said.push(s), sample: () => samples.shift(), every: 1 });
+      expect(result.forced).toBeUndefined();
+      expect(said.filter((s) => s.includes('waiting before starting a test'))).toHaveLength(2);
+      expect(said.at(-1)).toContain('room now, starting a test');
+    } finally {
+      for (const [k, v] of Object.entries(saved)) if (v === undefined) delete process.env[k]; else process.env[k] = v;
+    }
   });
 
   test('inside a held slot it warns once and does not wait', async () => {
