@@ -61,6 +61,10 @@ What to build next, one line a task: `docs/backlog.md`.
 | `bunx wrangler dev` | The built game as the Worker serves it, on port 5540 (`server/README.md`) |
 | `bun tools/play-cloud-save.mjs` | Two browsers, one real Clerk sign-in: the save goes up from one and comes down on the other, and a conflict is asked about. Needs `.env.local`. `--url <address>` plays a deployed copy. |
 | `bunx convex dev --once` | Pushes `convex/` to the dev deployment (`convex/README.md`) |
+| `bun tools/build.mjs` | The one shared production build of this checkout, made again only when a source changed. Prints the folder to serve. |
+| `bun tools/leftovers.mjs` | The game's servers, play sessions and Chromes still running, with their checkout. `--stop` stops this checkout's. |
+| `bun tools/clean.mjs` | What builds and captures can be removed and remade. `--yes` removes them. Keep `.artifacts/` under 300 MB. |
+| `bun tools/game-memory.mjs` | What the game holds in Chrome's memory at the title and in town, at each level |
 | `bun tools/load-measure.mjs` | Bytes and requests before the first playable frame, first and second visit |
 | `bun run deploy --dry-run` | Builds and packages the live copy and sends nothing. GitHub does the real deploy. |
 | `bun tools/live-look.mjs <url>` | Opens a deployed copy like a player, starts a new game, takes two pictures |
