@@ -93,6 +93,9 @@ export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
     // The kitchen: lift wheat from a field chest into the pantry, and the bread off the table.
     if (good === 'bread') kitchen(use);
     lines('pickup', new Set(r.s.goods.filter((g) => kinds.includes(g.item) && !g.held).map((g) => g.at)));
+    // Then clear what lies on the rows the build planted, so the crop and the beasts can use them again.
+    const planted = new Set(sown);
+    lines('pickup', new Set(r.s.goods.filter((g) => planted.has(g.at) && !g.held).map((g) => g.at)));
     lines('harvest', new Set(sown.filter((i) => ripe(r.s.tiles[i]))));
     const sower = r.s.actors.some((a) => a.job === 'sow');
     if (!sower)

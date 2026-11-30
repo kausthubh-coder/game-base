@@ -414,9 +414,13 @@ const bramble: Meadow = {
     // The row runs between the ditch and a fence with her posts in it; fences close its ends.
     for (let x = 1; x <= 12; x++) g.part(x, 4, x === 2 || x === 11 ? 'post' : 'fence');
     g.part(1, 5, 'fence').part(12, 5, 'fence').part(11, 6, 'fence').part(6, 8, 'jobpost');
+    // The row sits one step above its ditch, so what Bramble knocks out rolls into the water.
+    g.raise(2, 5, 11, 5, 1);
     for (let x = 4; x <= 10; x++) g.wheat(x, 5, 0);
   },
   v3(g) {
+    // The terrace needs its spring one step up, as in the wheat meadow.
+    g.raise(0, 0, 1, 11, 1).set(0, 6, { surface: 'spring', h: 1 });
     wheatField(g);
     // Her posts stand at the two ends of the north furrow, and a fence along its bank keeps her in it. A tip
     // left at a post's foot lies on the furrow, which drains into the lower ditch.

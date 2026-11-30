@@ -43,8 +43,15 @@ describe('the Rootsnare', () => {
     lab.step(steps(20));
     expect(lab.s.actors[0].n).toBe(3);
     expect(lab.s.made.vine_rope).toBe(0);
+    const vines = [...lab.s.actors[0].marks];
     lab.stroke({ tool: 'pull', tiles: [cell(7, 5)] });
     lab.step(2);
     expect(lab.s.made.vine_rope).toBe(3);
+    // Round 2's rule: each rope lands one tile past the end of its vine, never on the vine tile.
+    expect(lab.s.goods.map((g) => g.at).sort()).toEqual([cell(5, 5), cell(7, 3), cell(9, 5)].sort());
+    for (const v of vines) expect(lab.s.goods.some((g) => g.at === v)).toBe(false);
+    // So the vines grow back with nobody taking the ropes.
+    lab.step(steps(20));
+    expect(lab.s.actors[0].n).toBe(3);
   });
 });

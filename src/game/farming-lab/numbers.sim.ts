@@ -149,6 +149,8 @@ export const BRAMBLE = { wearPerTip: 8, grassOver: 150 };
 export const PEOPLE = {
   haulLoad: 4,
   sowTime: 1,
+  /** A sower leaves freshly cut stubble this long before sowing it (round 2, for Bramble's furrow). */
+  stubbleRest: 10,
   sowReach: 4,
   tendReach: 4,
   tendRipe: 3,
