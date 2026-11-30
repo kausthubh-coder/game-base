@@ -44,7 +44,7 @@ describe('check 3: V1 of every lesson', () => {
  * Farms whose ratio numbers alone cannot reach, reported and not rescued (the design's stop rule). Each still
  * runs, as a test that is expected to fail, so it turns red the day it passes.
  */
-const REPORTED = new Set<MeadowId>(['rootsnare' as MeadowId]);
+const REPORTED = new Set<MeadowId>(['rootsnare', 'bramble']);
 
 describe('check 5: tiers, all twelve', () => {
   const holds = (id: MeadowId) => {

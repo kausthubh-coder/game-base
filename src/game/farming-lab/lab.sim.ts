@@ -62,6 +62,7 @@ export function createLab(
   for (const [kind, [x, z]] of Object.entries(m.spawns ?? {}) as [Species, [number, number]][])
     r.s.spawns[kind] = cell(x, z);
   Object.assign(r.s.clocks, m.clocks);
+  Object.assign(r.s.bag, (m as { bag?: object }).bag);
   if (build === 'V1') for (const st of m.v1) play(r, st);
   return wrap(r);
 }

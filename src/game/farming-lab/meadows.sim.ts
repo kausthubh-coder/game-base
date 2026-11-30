@@ -59,6 +59,8 @@ export interface Meadow {
   v3(g: Ground): void;
   /** Creatures and people that only a build brings, such as a worker at a job post. */
   cast?: Partial<Record<Tier, [Species, number, number, Record<string, unknown>?][]>>;
+  /** What the player's bag holds at the start. */
+  bag?: Partial<Record<Item, number>>;
   /** Starting countdowns, by name. */
   clocks?: Record<string, number>;
 }
@@ -388,7 +390,98 @@ const rootsnare: Meadow = {
   },
 };
 
-export const MEADOWS = { moss, wheat, thistle, bait, fox, gearling, pond, bees, trap, rootsnare } satisfies Record<string, Meadow>;
+// 4.11 Bramble's furrow. Wren and Bramble on a field of grass, a ditch along its south side. V1 sets Wren's
+// two posts ten tiles apart. V2 sets them at the two ends of a sown wheat row the hand cuts, with Dax sowing
+// there. V3 runs her route along the north furrow of the flushed terrace, between posts whose feet slope into
+// the lower ditch, with Dax sowing behind them.
+const bramble: Meadow = {
+  name: 'Bramble’s furrow',
+  good: 'tusk_tip',
+  dial: 'day',
+  ground(g) {
+    g.set(0, 6, { surface: 'spring' }).ditch(1, 6, 10, 6);
+    g.set(7, 4, { brass: true });
+  },
+  actors: [
+    ['wren', 3, 5, { job: 'walk' }],
+    ['bramble', 2, 5],
+  ],
+  v1: [
+    { tool: 'part', part: 'post', tiles: [cell(2, 4)] },
+    { tool: 'part', part: 'post', tiles: [cell(12, 4)] },
+  ],
+  v2(g) {
+    // The row runs between the ditch and a fence with her posts in it; fences close its ends.
+    for (let x = 1; x <= 12; x++) g.part(x, 4, x === 2 || x === 11 ? 'post' : 'fence');
+    g.part(1, 5, 'fence').part(12, 5, 'fence').part(11, 6, 'fence').part(6, 8, 'jobpost');
+    for (let x = 4; x <= 10; x++) g.wheat(x, 5, 0);
+  },
+  v3(g) {
+    wheatField(g);
+    // Her posts stand at the two ends of the north furrow, and a fence along its bank keeps her in it. A tip
+    // left at a post's foot lies on the furrow, which drains into the lower ditch.
+    g.part(1, 6, 'clock', 1, 12).part(1, 4, 'post').part(10, 4, 'post').part(6, 9, 'jobpost');
+    for (let x = 2; x <= 9; x++) g.part(x, 4, 'fence');
+    g.part(10, 5, 'fence');
+  },
+  cast: {
+    V2: [['dax', 6, 8, { job: 'sow', post: cell(6, 8) }]],
+    V3: [['dax', 6, 9, { job: 'sow', post: cell(6, 9) }]],
+  },
+};
+
+// 4.12 The kitchen. Hobb and Dax beside the clocked wheat field of 4.2 with nobody sowing it, its chest east of
+// the lower ditch, and a kitchen floor eight tiles off with its table and pantry chest. The player arrives with
+// a carry of wheat. V1 places the stove and puts the wheat in the pantry; after that the hand carries it. V2
+// gives Dax haul posts at the field chest and the pantry. V3 runs the field's drain on to the pantry chest and
+// moves Dax to sowing.
+const kitchenField = (g: Ground) => {
+  wheatField(g);
+  g.part(1, 6, 'clock', 1, 12);
+  g.part(3, 11, 'table').part(5, 11, 'chest', 3);
+};
+const kitchen: Meadow = {
+  name: 'The kitchen',
+  good: 'bread',
+  dial: 'day',
+  ground(g) {
+    g.raise(0, 0, 1, 11, 1).set(0, 6, { surface: 'spring', h: 1 });
+    kitchenField(g);
+  },
+  actors: [['hobb', 4, 10, { job: 'cook', post: cell(4, 11) }]],
+  bag: { wheat: 8 },
+  v1: [
+    { tool: 'part', part: 'stove', tiles: [cell(4, 11)] },
+    { tool: 'put', item: 'wheat', tiles: [cell(5, 11)] },
+  ],
+  v2(g) {
+    g.part(4, 11, 'stove');
+  },
+  v3(g) {
+    // The drain leaves the field past its chest, drops twice, and ends at the pantry's mouth.
+    g.set(12, 6, { part: 'none' }).ditch(12, 6, 12, 10, -1).ditch(6, 10, 11, 10, -1).ditch(5, 10, 5, 10, -2);
+    g.part(4, 11, 'stove').set(5, 11, { part: 'chest', face: 3, h: -2 });
+  },
+  cast: {
+    V2: [['dax', 11, 7, { job: 'haul', post: cell(12, 6), post2: cell(5, 11) }]],
+    V3: [['dax', 6, 9, { job: 'sow', post: cell(6, 9) }]],
+  },
+};
+
+export const MEADOWS = {
+  moss,
+  wheat,
+  thistle,
+  bait,
+  fox,
+  gearling,
+  pond,
+  bees,
+  trap,
+  rootsnare,
+  bramble,
+  kitchen,
+} satisfies Record<string, Meadow>;
 export type MeadowId = keyof typeof MEADOWS;
 export const isMeadow = (id: string): id is MeadowId => Object.hasOwn(MEADOWS, id);
 export { line, t as tileAt };

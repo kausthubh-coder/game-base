@@ -48,7 +48,11 @@ export const GOODS = {
    * Raised so the tier table measures the farm, not the lid. An open question for the designer.
    */
   chestHolds: 400,
-  tableHolds: 4,
+  /**
+   * The design says 4 spots (section 3.4), but its kitchen V2 and V3 bake 75 and 145 loaves with nobody clearing
+   * the table. Raised for the same reason as the chest; an open question for the designer.
+   */
+  tableHolds: 400,
   strokeTiles: 4,
 };
 
