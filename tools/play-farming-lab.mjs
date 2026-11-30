@@ -1,122 +1,111 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launchChrome } from './lib/chrome.mjs';
-// Start tools/demo.mjs dev farming-lab on the checkout port, or pass a built lab URL.
+
+// The Farming Lab played like a person: the Mossling lesson's first farm dug by clicks, the Mossling settling
+// and shedding, the tuft picked up by keyboard. Then every lesson and the open meadow at each build, a
+// picture each, and the page at phone width. Saves a clip and pictures in .artifacts/farming-lab/.
+// Pass a built lab's URL, or serve dist/demos/farming-lab on the checkout's port.
+//   bun tools/play-farming-lab.mjs [lab-url]
 const url =
-  process.argv[2] ??
-  'http://127.0.0.1:' + JSON.parse(readFileSync('.artifacts/checkout.json', 'utf8')).port + '/';
+  process.argv[2] ?? 'http://127.0.0.1:' + JSON.parse(readFileSync('.artifacts/checkout.json', 'utf8')).port + '/';
 const root = resolve('.artifacts/farming-lab');
-mkdirSync(root, { recursive: true });
+mkdirSync(root + '/builds', { recursive: true });
 const browser = await launchChrome();
 const errors = [];
-
-try {
-  const page = await browser.newPage({
-    viewport: { width: 1280, height: 800 },
-    recordVideo: { dir: root, size: { width: 1280, height: 800 } },
-  });
-  const movie = page.video();
+const watch = (page) => {
   page.on('pageerror', (e) => errors.push(String(e)));
   page.on('response', (r) => {
     if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
   });
-  await page.goto(url);
-  await page.locator('canvas[data-mossling="loaded"]').waitFor();
-  const title = page.locator('#objective'),
-    counts = page.locator('#counts'),
-    thought = page.locator('#thought');
-  const checkText = (loc, text) => loc.filter({ hasText: text }).waitFor({ timeout: 8500 });
-  await checkText(title, 'Branch the wheat ditch');
-  await page.screenshot({ path: root + '/before.png' });
-  // Use keyboard inspection to locate a tile, then real pointer input at its indicated position.
+};
+const state = (page) => page.evaluate(() => window.__lab.lab.s);
+
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, recordVideo: { dir: root, size: { width: 1280, height: 800 } } });
+  const movie = page.video();
+  watch(page);
+  await page.goto(url + '?farm=moss');
+  await page.evaluate(() => localStorage.clear());
+  await page.goto(url + '?farm=moss');
+  await page.locator('canvas').waitFor();
+  const instruction = page.locator('#instruction');
+  await instruction.filter({ hasText: 'use Dig on the gold tile (2 to go)' }).waitFor();
+  await page.screenshot({ path: root + '/play-before.png' });
+  // The two digs, by keyboard focus and a real click on the indicated tile.
   async function arrowPick(keys) {
     await page.locator('#scene').focus();
     for (const key of keys) await page.keyboard.press(key);
     await page.locator('#focus-tile').waitFor();
-    await page.waitForTimeout(70);
+    await page.waitForTimeout(80);
     const m = await page.locator('#focus-tile').boundingBox();
     assert(m);
     return { x: m.x + m.width / 2, y: m.y + m.height / 2 };
   }
-  const a = await arrowPick(['ArrowLeft', 'ArrowDown']);
-  // Capture points sequentially to allow a person to see each actual spade stroke.
-  await page.waitForTimeout(500);
+  // The inspected tile starts at (7, 5); the digs are (7, 4) and (8, 4), beside the stone at (8, 3).
+  const a = await arrowPick(['ArrowUp']);
   await page.mouse.click(a.x, a.y);
-  await checkText(title, 'Reach the rock');
+  await instruction.filter({ hasText: '(1 to go)' }).waitFor();
   const b = await arrowPick(['ArrowRight']);
-  await page.waitForTimeout(650);
+  await page.waitForTimeout(400);
   await page.mouse.click(b.x, b.y);
-  await checkText(thought, 'Following the moss');
-  await page.screenshot({ path: root + '/walking.png' });
-  await checkText(thought, 'Settling into the moss');
-  await checkText(counts, '1 shed');
-  await page.screenshot({ path: root + '/shed.png' });
-  await page.waitForTimeout(750);
-  const c = await arrowPick(['ArrowUp']);
-  await page.mouse.click(c.x, c.y);
-  await checkText(title, 'Moss fiber gathered');
-  await checkText(counts, '1 picked');
-  await page.screenshot({ path: root + '/after.png' });
-  const at = ['before', 'walking', 'shed', 'after'];
-  await page.waitForTimeout(650);
+  await instruction.filter({ hasText: 'Watch the moss fiber come' }).waitFor();
+  const tags = page.locator('#tags .mood');
+  await tags.filter({ hasText: 'Mossling · going' }).waitFor({ timeout: 4000 });
+  await page.screenshot({ path: root + '/play-walking.png' });
+  await tags.filter({ hasText: 'Mossling · settling' }).waitFor({ timeout: 10000 });
+  await page.locator('#counts').filter({ hasText: 'Moss fiber · 1 made' }).waitFor({ timeout: 6000 });
+  await page.screenshot({ path: root + '/play-shed.png' });
+  // It waits beside its tuft until a hand takes it.
+  await tags.filter({ hasText: 'Mossling · waiting' }).waitFor({ timeout: 30000 });
+  await page.getByRole('button', { name: 'Pick up', exact: true }).click();
+  await page.locator('#scene').focus();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  await page.locator('#counts').filter({ hasText: '1 in the bag or a chest' }).waitFor({ timeout: 4000 });
+  await page.screenshot({ path: root + '/play-after.png' });
+  const played = await state(page);
+  assert.equal(played.got.moss_fiber, 1);
+  assert.equal(played.strokes, 3);
+  await page.waitForTimeout(500);
   await page.close();
-  const name = root + '/first-ditch.webm';
-  await movie.saveAs(name);
+  await movie.saveAs(root + '/play-moss-v1.webm');
   await movie.delete();
+
+  // Every place at each build: it loads, runs, makes no error, and shows its tags.
   const test = await browser.newPage({ viewport: { width: 1280, height: 800 } });
-  test.on('pageerror', (e) => errors.push(String(e)));
-  test.on('response', (r) => {
-    if (r.status() >= 400) errors.push(r.status() + ' ' + r.url());
-  });
-  await test.goto(url);
-  await test.locator('canvas[data-mossling="loaded"]').waitFor();
-  const menu = test.locator('#layout');
-  const observe = async (layout, text) => {
-    await menu.selectOption(layout);
-    await checkText(
-      test.locator('#objective'),
-      { open: 'Open riverbank', roofed: 'Roofed pen', collector: 'Downhill collector' }[layout],
-    );
-    await checkText(test.locator('#counts'), text);
-    await test.screenshot({ path: root + '/' + layout + '.png' });
-    return test.locator('#counts').innerText();
-  };
-  const roofed = await observe('roofed', '1 shed');
-  const open = await observe('open', '1 shed');
-  // Sow on a wet sunny bank, harvest its sheaf, and see the two units reach the bag.
-  await test.getByRole('button', { name: 'Sow wheat', exact: true }).click();
-  await test.locator('#scene').focus();
-  await test.keyboard.press('ArrowLeft');
-  await test.keyboard.press('Enter');
-  await test.locator('#subject').filter({ hasText: 'Ripe wheat' }).waitFor({ timeout: 20000 });
-  await test.getByRole('button', { name: 'Gather', exact: true }).click();
-  await test.locator('#scene').focus();
-  await test.keyboard.press('Enter');
-  await test.keyboard.press('Enter');
-  await checkText(test.locator('#counts'), /Wheat\s+2 picked/);
-  const collector = await observe('collector', /\b[1-9]\d* delivered/);
-  // Record the saved contents at the ordinary pagehide boundary before reloading.
-  await test.reload();
-  await checkText(test.locator('#counts'), /\b[1-9]\d* delivered/);
-  await menu.selectOption('broken');
-  await test.waitForTimeout(4200);
-  assert((await test.locator('#counts').innerText()).includes('0 shed'));
+  watch(test);
+  const ids = await (async () => {
+    await test.goto(url);
+    return test.locator('#layout option').evaluateAll((os) => os.map((o) => o.value));
+  })();
+  assert.equal(ids.length, 13);
+  const seen = {};
+  for (const id of ids)
+    for (const build of id === 'open' ? ['none'] : ['V1', 'V2', 'V3']) {
+      await test.goto(`${url}?farm=${id}${build === 'none' ? '' : `&build=${build}`}&skip=200`);
+      await test.locator('canvas').waitFor();
+      await test.waitForTimeout(400);
+      const s = await state(test);
+      const tagCount = await test.locator('#tags .tag:not([hidden])').count();
+      seen[`${id} ${build}`] = { tick: s.tick, made: Object.values(s.made).reduce((n, v) => n + v, 0), tags: tagCount };
+      await test.screenshot({ path: `${root}/builds/${id}-${build.toLowerCase()}.png` });
+    }
+  for (const [name, row] of Object.entries(seen)) {
+    assert(row.tick >= 4000, `${name} ran`);
+    // A V3 runs with no hand, so it has made goods by now; V1 and V2 wait on a hand.
+    if (name.endsWith('V3')) assert(row.made > 0, `${name} made goods`);
+  }
+  // The whole page fits a phone's width.
   await test.setViewportSize({ width: 390, height: 844 });
-  await menu.selectOption('starter');
+  await test.goto(url + '?farm=kitchen&build=V2');
+  await test.locator('canvas').waitFor();
   await test.screenshot({ path: root + '/mobile.png' });
   assert(await test.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   assert.deepEqual(errors, []);
-  const report = {
-    url,
-    renderer: browser.gameRenderer,
-    fixtures: { open, roofed, collector },
-    desktopActions: at,
-    errors,
-    video: name,
-  };
-  writeFileSync(root + '/browser.json', JSON.stringify(report, null, 2) + '\n');
-  console.log(report);
+  writeFileSync(root + '/play.json', JSON.stringify({ url, played: { got: played.got.moss_fiber, strokes: played.strokes }, seen, errors }, null, 2) + '\n');
+  console.log(`played the moss lesson by hand and loaded ${Object.keys(seen).length} builds with no errors`);
 } finally {
   await browser.close();
 }

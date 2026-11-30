@@ -1,8 +1,8 @@
 // People as workers (section 3.6). A person works from the post the player sets, one job at a time, walking
 // real paths at 2.5 tiles a second, wading at half that, at half speed again when they have not eaten today.
 import { place, routeFor, setMood, walk } from './actors.sim.ts';
-import { SIZE, apart, neighbors, toward, within } from './board.sim.ts';
-import { growingSown, ripe } from './crops.sim.ts';
+import { SIZE, apart, isChest, neighbors, toward, within } from './board.sim.ts';
+import { growingSown, ripe, stubbleAge } from './crops.sim.ts';
 import { capacity, give, giveInto, spotFree, storeOf, stored } from './goods.sim.ts';
 import { BRAMBLE, PEOPLE, SPEED, steps } from './numbers.sim.ts';
 import { knock } from './parts.sim.ts';
@@ -19,7 +19,8 @@ export function sowable(r: Run, post: number, i: number) {
   const t = r.s.tiles[i];
   if (!within(post, i, PEOPLE.sowReach) || r.land.water[i] || !r.land.damp[i] || t.part !== 'none') return false;
   if (t.surface !== 'soil' && t.surface !== 'ditch') return false;
-  return t.plant === 'none' || (t.plant === 'wheat' && !t.sown && t.stage < 3);
+  // Fresh stubble is left a while, so a beast walked over the field can churn it first.
+  return t.plant === 'none' || (t.plant === 'wheat' && !t.sown && t.stage < 3 && stubbleAge(t) >= steps(PEOPLE.stubbleRest));
 }
 
 function sow(r: Run, a: Actor) {
@@ -128,7 +129,7 @@ const ITEM_INDEX = Object.fromEntries(ITEM_LIST.map((k, i) => [k, i])) as Record
 function cook(r: Run, a: Actor) {
   const stove = a.post ?? -1;
   if (stove < 0 || r.s.tiles[stove].part !== 'stove') return;
-  const pantry = neighbors[stove].find((j) => r.s.tiles[j].part === 'chest');
+  const pantry = neighbors[stove].find((j) => isChest(r.s.tiles[j].part));
   let table = -1;
   for (let i = 0; i < SIZE; i++) if (r.s.tiles[i].part === 'table' && (table < 0 || apart(i, stove) < apart(table, stove))) table = i;
   const wheat = pantry === undefined ? 0 : (r.s.stores[pantry]?.wheat ?? 0);
@@ -247,8 +248,13 @@ function brambleStep(r: Run, b: Actor, to: number) {
   if (b.n >= BRAMBLE.wearPerTip) {
     const post = wrenPosts(r).find((p) => within(p, to, 1));
     if (post !== undefined) {
+      // The tip falls at the post's foot, or, when something lies there, on the first free tile beside it.
       const earned = r.pristine.tiles[post].part !== 'post';
-      if (give(r, to, 'tusk_tip', 1, 'bramble', earned)) b.n -= BRAMBLE.wearPerTip;
+      const fall = [to, ...neighbors[to]].find((j) => {
+        const n = r.s.tiles[j];
+        return j !== post && (n.part === 'none' || n.part === 'bridge') && Math.abs(n.h - t.h) <= 1 && spotFree(r, j);
+      });
+      if (fall !== undefined && give(r, fall, 'tusk_tip', 1, 'bramble', earned)) b.n -= BRAMBLE.wearPerTip;
     }
   }
 }

@@ -1,30 +1,50 @@
 import * as THREE from 'three';
-import type { FieldActor } from './adapter.ts';
+/** A creature or person as a sprite: its sheet's name, where it is, whether it moves, what it carries. */
+export interface FieldActor {
+  kind: string;
+  x: number;
+  z: number;
+  next: number;
+  action: string;
+  facing: number;
+  cargo: number;
+}
 
 // These are the same idle, walk and action strips used by campaign characters.
 // Only species present in the current meadow request a sprite sheet.
 export function fieldActors(scene: THREE.Scene) {
-  const sprites = new Map<FieldActor['kind'], THREE.Sprite>();
+  // As many sprites of a kind as stand on the board at once. Each frames its own strip of the sheet, so each
+  // loads its own texture; the browser fetches the picture once.
+  const pools = new Map<string, THREE.Sprite[]>();
+  const used = new Map<string, number>();
+  function sprite(kind: string) {
+    const pool = pools.get(kind) ?? [];
+    pools.set(kind, pool);
+    const n = used.get(kind) ?? 0;
+    used.set(kind, n + 1);
+    if (!pool[n]) {
+      const own = new THREE.TextureLoader().load('./assets/sprites/' + kind + '.png');
+      own.colorSpace = THREE.SRGBColorSpace;
+      own.magFilter = THREE.NearestFilter;
+      own.minFilter = THREE.NearestFilter;
+      const s = new THREE.Sprite(
+        new THREE.SpriteMaterial({ map: own, transparent: true, alphaTest: 0.12, toneMapped: false }),
+      );
+      s.center.set(0.5, 0.09);
+      scene.add(s);
+      pool[n] = s;
+    }
+    return pool[n];
+  }
   function draw(
     actors: readonly FieldActor[],
     time: number,
     height: (x: number, z: number) => number,
   ) {
-    for (const s of sprites.values()) s.visible = false;
+    for (const pool of pools.values()) for (const s of pool) s.visible = false;
+    used.clear();
     for (const a of actors) {
-      let s = sprites.get(a.kind);
-      if (!s) {
-        const map = new THREE.TextureLoader().load('./assets/sprites/' + a.kind + '.png');
-        map.colorSpace = THREE.SRGBColorSpace;
-        map.magFilter = THREE.NearestFilter;
-        map.minFilter = THREE.NearestFilter;
-        s = new THREE.Sprite(
-          new THREE.SpriteMaterial({ map, transparent: true, alphaTest: 0.12, toneMapped: false }),
-        );
-        s.center.set(0.5, 0.09);
-        scene.add(s);
-        sprites.set(a.kind, s);
-      }
+      const s = sprite(a.kind);
       const moving = a.next >= 0;
       const rows = a.kind === 'burrower' ? 12 : a.kind === 'frog' ? 9 : 6;
       const map = s.material.map!;
@@ -62,11 +82,12 @@ export function fieldActors(scene: THREE.Scene) {
   return {
     draw,
     dispose() {
-      for (const s of sprites.values()) {
-        s.material.map?.dispose();
-        s.material.dispose();
-        scene.remove(s);
-      }
+      for (const pool of pools.values())
+        for (const s of pool) {
+          s.material.map?.dispose();
+          s.material.dispose();
+          scene.remove(s);
+        }
     },
   };
 }

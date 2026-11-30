@@ -786,10 +786,13 @@ tier table. These are the places where a check forced a change from this documen
 
 **Numbers changed** (`numbers.sim.ts`, each with a note there):
 
-- A collector chest holds 400, not 40, and a table holds 400, not 4. Section 3.2 and 3.4 cap them, but the V3
-  targets of 4.13 put 50 to 300 goods in one chest or on one table with no hand. With the caps, every V3 stops
-  at 40 and the kitchen at 4 loaves. Open question: is the cap a rule (then V3s need several chests or a
-  hauler), or did the targets assume none?
+- **Small and big chests** (his call, round 2). A collector chest holds 40, as section 3.2 says. A new part, the
+  big chest, holds 400; the proposal is that it costs two collector chests and 4 moss fiber and opens with the
+  water clock at the bench. The builds that fill a chest in five minutes use it: every V3 with a chest (moss,
+  wheat, thistle, bait, fox, gearling, pond, bees, trap, Bramble's terrace) and the wheat field's V2, which
+  fills 40 in under three minutes and would otherwise tie with V1.
+- A table holds 400, not 4 (the kitchen's V2 and V3 bake 66 and 103 loaves with nobody clearing it). A better
+  shape later: a small table of 4 that people eat from, with the rest going into a big chest beside the stove.
 - Farms join tiles within 3, not 2. The lamp pond's comb puts its frogs 3 apart, and check 23 wants each V2 to
   register as one farm. With 2 the pond's V2 counts as two farms.
 
@@ -816,16 +819,24 @@ tier table. These are the places where a check forced a change from this documen
 - Lamp pond and lamp trap ditches run away from the reeds, so their own still ends' frogs do not eat the flies
   meant for the lamps.
 
-**Failing, stopped and reported** (kept as expected failures in the tests, so they turn red if they pass):
+**Round 2 rules** (Kausthubh's calls of 2026-11-30, one small rule for each farm that failed):
 
-- **Check 5, Rootsnare patch** (V1 6, V2 6, V3 20). After a pull its ropes lie on the vine tiles, and it
-  cannot grow again until a hand takes them. The V2 hand has two strokes: it can pick up or pull, not both, so
-  a pull every visit makes no more than nightfall does. Two vine lengths instead of three passes the bar at
-  exactly 1.5 times, but only by making V1 smaller, so it is not applied.
-- **Check 5, Bramble's furrow** (V1 2, V2 0, V3 0). Dax sows each stubble tile within a second of the cut, so
-  Wren meets a growing crop and turns back before Bramble can churn it; with Dax removed V2 makes 3 and V3
-  still 0, because the flushed furrows are sown or under water whenever she reaches them. The V2 hand also
-  spends both strokes cutting the row and has none left to pick up a tip.
+- **The Rootsnare flings its ropes.** When it wakes, each rope lands one tile past the end of its vine, away
+  from the Rootsnare. Only when that tile is taken does the rope stay where the vine lay. So the vine tiles are
+  clear to grow again without a hand, and a rope flung into water floats on to a chest. Now 6, 11, 19.
+- **A sower leaves fresh stubble for 10 s.** Dax sows a cut stubble tile only after it has stood 10 s
+  (`PEOPLE.stubbleRest`), so Wren and Bramble have time to walk it and churn it.
+- **A tusk tip falls beside the post** when something already lies at the post's foot, on the first free tile
+  next to Bramble, as a rope does.
+- The hand also uses spare strokes to clear loose goods off the rows the build planted. Bramble's V2 row sits
+  one step above its ditch, so what he knocks out rolls into the water. Bramble is now 2, 4, 8. The V3
+  terrace's spring is one step up, as in the wheat meadow (it was dry before).
+
+**Still failing, reported:**
+
+- **Check 23, Rootsnare patch.** Under the Cycle dial the visit at dawn finds no vines, so a minute passes
+  with no rope, and by 60 s periods it never counts as a living farm. A period equal to the lab's day would
+  fix it; that is a choice for the designer, not a number to tune here.
 - **Check 18 at 12 s** (calm row 50, clock at 12 s 34, at 6 s 40). A Mossling's calm shed 3 s after it
   settles falls anywhere in the beat, so the next clack usually finds it unrested and sends it to the pond. The
   beat never holds. Only numbers that happen to line the phases up pass (a 40 s pond passes; 35 s and 45 s do

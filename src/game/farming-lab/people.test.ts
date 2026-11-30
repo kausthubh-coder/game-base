@@ -19,6 +19,20 @@ function bread(field: [number, number]) {
 }
 
 describe('people', () => {
+  test('a sower leaves freshly cut stubble for 10 s before sowing it', () => {
+    const lab = createLab('wheat', 'V3');
+    lab.s.tiles[cell(1, 6)].part = 'none';
+    lab.run.dirty = true;
+    lab.step(steps(13));
+    // Cut the north furrow by hand: it is stubble now.
+    lab.stroke({ tool: 'harvest', tiles: [cell(2, 5), cell(3, 5), cell(4, 5), cell(5, 5)] });
+    const furrow = () => [2, 3, 4, 5].map((x) => lab.tile(x, 5));
+    lab.step(steps(8));
+    expect(furrow().every((t) => !t.sown)).toBe(true);
+    lab.step(steps(12));
+    expect(furrow().some((t) => t.sown)).toBe(true);
+  });
+
   test('check 20: moving the field chest from 8 tiles to 2 from the pantry raises bread at least 1.5 times', () => {
     const far = bread([12, 6]),
       near = bread([7, 11]);

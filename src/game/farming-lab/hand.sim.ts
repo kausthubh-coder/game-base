@@ -2,7 +2,7 @@
 // and none for V3. It does what a player tending the farm would: pull a gate on ripe wheat, free a jammed
 // Gearling, shade a Rootsnare, carry wheat to the kitchen, pick up the farm's goods, cut ripe wheat, and sow
 // or replant what the build had planted. Each line it strokes is the one that covers the most.
-import { DEPTH, SIZE, WIDTH, cell, neighbors, toward } from './board.sim.ts';
+import { DEPTH, SIZE, WIDTH, cell, isChest, neighbors, toward } from './board.sim.ts';
 import { ripe } from './crops.sim.ts';
 import { stored } from './goods.sim.ts';
 import type { Lab } from './lab.sim.ts';
@@ -93,6 +93,9 @@ export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
     // The kitchen: lift wheat from a field chest into the pantry, and the bread off the table.
     if (good === 'bread') kitchen(use);
     lines('pickup', new Set(r.s.goods.filter((g) => kinds.includes(g.item) && !g.held).map((g) => g.at)));
+    // Then clear what lies on the rows the build planted, so the crop and the beasts can use them again.
+    const planted = new Set(sown);
+    lines('pickup', new Set(r.s.goods.filter((g) => planted.has(g.at) && !g.held).map((g) => g.at)));
     lines('harvest', new Set(sown.filter((i) => ripe(r.s.tiles[i]))));
     const sower = r.s.actors.some((a) => a.job === 'sow');
     if (!sower)
@@ -114,7 +117,7 @@ export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
     for (let i = 0; i < SIZE; i++) {
       const p = r.s.tiles[i].part;
       if (p === 'table') table = i;
-      if (p !== 'chest') continue;
+      if (!isChest(p)) continue;
       if (neighbors[i].some((j) => r.s.tiles[j].part === 'stove')) pantry = i;
       else if (field < 0 || stored(r, i) > stored(r, field)) field = i;
     }

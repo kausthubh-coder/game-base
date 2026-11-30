@@ -4,8 +4,7 @@ import { findFarms, madeAndGot } from './farms.sim.ts';
 import { createHand } from './hand.sim.ts';
 import { createLab, type Lab } from './lab.sim.ts';
 import { MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
-import { REPORTED } from './tiers.sim.ts';
-import { steps } from './numbers.sim.ts';
+import { FARMS, steps } from './numbers.sim.ts';
 import { emptyCounts } from './state.sim.ts';
 import { measure } from './tiers.sim.ts';
 
@@ -47,12 +46,14 @@ describe('events', () => {
 });
 
 describe('farms by counting', () => {
-  // Each V2 with the standard hand, two and then four periods in. A meadow's own farms (the kitchen's wheat
-  // field) are counted too, so only the farms of the lesson's good are read. Reported farms are expected to fail.
+  // Each V2 with the standard hand, two and then four periods in. A farm is the one holding the tiles where the
+  // lesson's good was made; its main good may be another (Bramble threshes wheat where he leaves tips), and a
+  // meadow's own farms (the kitchen's wheat field) are left out. The Rootsnare under the Cycle dial makes no rope
+  // in the minute after dawn, so it is not a living farm by 60 s periods: reported, an expected failure.
+  const GAPPY = new Set<MeadowId>(['rootsnare']);
   for (const id of Object.keys(MEADOWS) as MeadowId[])
-    (REPORTED.has(id) ? test.failing : test)(`check 23: ${id} V2 registers as one farm at its origin`, () => {
+    (GAPPY.has(id) ? test.failing : test)(`check 23: ${id} V2 registers as one farm at its origin`, () => {
       const good = MEADOWS[id].good;
-      const mine = (f: { good: string }) => f.good === good || (good === 'carrot_seeds' && f.good === 'sunroot_seeds');
       const lab = createLab(id, 'V2');
       const hand = createHand(lab, 'V2', good);
       const run = (seconds: number) => {
@@ -61,15 +62,19 @@ describe('farms by counting', () => {
           if (lab.s.tick % steps(60) === 0) hand.visit();
         }
       };
+      const madeAt = () =>
+        lab.s.events
+          .filter((e) => e.kind === 'made' && (e.item === good || (good === 'carrot_seeds' && e.item === 'sunroot_seeds')))
+          .map((e) => e.at);
+      // Joined to where the good was made, as the count joins tiles.
+      const mine = (f: { tiles: number[] }) => madeAt().some((t) => f.tiles.some((u) => within(t, u, FARMS.join)));
       run(100);
       // Two periods in, it has not yet made goods in each of the last three.
       expect(findFarms(lab.s).filter(mine)).toHaveLength(0);
       run(100);
       const farms = findFarms(lab.s).filter(mine);
+      // One farm, and it lies where the producer made its goods.
       expect(farms).toHaveLength(1);
-      const origin = lab.s.events.find((e) => e.kind === 'made' && (e.item === good || e.item === 'sunroot_seeds'))!.at;
-      // Its tiles lie where the producer works: by the first good it made.
-      expect(farms[0].tiles.some((t) => within(t, origin, 2))).toBe(true);
     });
 
   test('check 23: moving the chest makes no second farm, and with the water cut the farm is gone after one period', () => {

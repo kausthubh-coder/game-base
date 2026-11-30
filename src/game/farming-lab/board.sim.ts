@@ -50,6 +50,7 @@ export type Part =
   | 'post'
   | 'bridge'
   | 'chest'
+  | 'bigchest'
   | 'lamp'
   | 'beebox'
   | 'stove'
@@ -139,6 +140,8 @@ export function emptyLand(): Land {
   };
 }
 
+/** A collector chest of either size. */
+export const isChest = (p: Part) => p === 'chest' || p === 'bigchest';
 export const gateOpen = (t: Tile) => t.part === 'gate' && (t.timer > 0 || t.set === 1);
 export const hatchShut = (t: Tile) => t.cover === 'hatch' && (t.timer > 0 || t.set === 1);
 /** A tile water may stand in: a ditch or spring, with no shut floodgate. */

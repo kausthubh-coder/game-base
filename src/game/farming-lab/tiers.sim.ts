@@ -36,7 +36,7 @@ export function measure(id: MeadowId, tier: Tier, seconds = HAND.run): Measure {
  * Farms whose tier ratio numbers alone cannot reach: stopped and reported, not rescued with a new rule (the
  * design's stop rule, section 8). The reasons are in the rules status of docs/round-nov29/farming-design.md.
  */
-export const REPORTED: ReadonlySet<MeadowId> = new Set<MeadowId>(['rootsnare', 'bramble']);
+export const REPORTED: ReadonlySet<MeadowId> = new Set<MeadowId>([]);
 
 export interface Row {
   meadow: MeadowId;

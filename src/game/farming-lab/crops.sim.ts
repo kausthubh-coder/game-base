@@ -25,6 +25,10 @@ export const ripe = (t: Tile) => t.plant === 'wheat' && t.stage >= WHEAT.stages;
 /** Growing wheat that was sown: Wren turns back at it. */
 export const growingSown = (t: Tile) => t.plant === 'wheat' && t.sown && t.stage < WHEAT.stages;
 
+/** Steps since this wheat was cut and left as stubble; 0 for anything else. */
+export const stubbleAge = (t: Tile) =>
+  t.plant === 'wheat' && !t.sown && t.stage < WHEAT.stages ? t.stage * stubbleStep + t.grow : 0;
+
 /** Cuts the wheat on tile `i`, leaving stubble. Returns what it gives. */
 export function cutWheat(r: Run, i: number) {
   const t = r.s.tiles[i];

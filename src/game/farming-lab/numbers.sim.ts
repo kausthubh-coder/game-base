@@ -43,11 +43,13 @@ export const GOODS = {
   rollRest: 0.5,
   /** Seconds a rolling good takes for each tile. */
   rollStep: 0.3,
+  /** A collector chest holds 40 (section 3.2). */
+  chestHolds: 40,
   /**
-   * The design says 40 (section 3.2), but its V3 targets (4.13) put up to 300 goods in one chest with no hand.
-   * Raised so the tier table measures the farm, not the lid. An open question for the designer.
+   * The big chest (his call, 2026-11-30) holds 400, for builds that fill a chest in under five minutes. It costs
+   * two collector chests and 4 moss fiber, and opens with the water clock at the bench (quest 7). A proposal.
    */
-  chestHolds: 400,
+  bigChestHolds: 400,
   /**
    * The design says 4 spots (section 3.4), but its kitchen V2 and V3 bake 75 and 145 loaves with nobody clearing
    * the table. Raised for the same reason as the chest; an open question for the designer.
@@ -149,6 +151,8 @@ export const BRAMBLE = { wearPerTip: 8, grassOver: 150 };
 export const PEOPLE = {
   haulLoad: 4,
   sowTime: 1,
+  /** A sower leaves freshly cut stubble this long before sowing it (round 2, for Bramble's furrow). */
+  stubbleRest: 10,
   sowReach: 4,
   tendReach: 4,
   tendRipe: 3,

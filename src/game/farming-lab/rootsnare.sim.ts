@@ -3,7 +3,7 @@
 // lets every length go as a vine rope where it lay. Awake, it grabs any loose good within 1 and holds it until
 // it sleeps again.
 import { setMood } from './actors.sim.ts';
-import { LIGHT_SUN, neighbors, within, type Land, type Tile } from './board.sim.ts';
+import { LIGHT_SUN, neighbors, toward, within, type Land, type Tile } from './board.sim.ts';
 import { give, spotFree } from './goods.sim.ts';
 import { ROOTSNARE, steps } from './numbers.sim.ts';
 import type { Actor, Run } from './state.sim.ts';
@@ -22,6 +22,12 @@ const freeVine = (r: Run, a: Actor, j: number) => {
     spotFree(r, j)
   );
 };
+
+/** The tile one step on from `vine`, away from the Rootsnare at `from`. */
+function beyond(from: number, vine: number) {
+  for (let d = 0; d < 4; d++) if (toward(from, d) === vine) return toward(vine, d);
+  return -1;
+}
 
 export function stepRootsnare(r: Run, a: Actor) {
   a.t++;
@@ -47,10 +53,16 @@ export function stepRootsnare(r: Run, a: Actor) {
     if (a.n >= ROOTSNARE.lengths) a.k = 1;
     return;
   }
-  // Awake: every length becomes a rope where it lay.
+  // Awake: it flings every length out, and the rope lands one tile past the end of its vine, so the vine tile is
+  // clear to grow again. Only when that tile is taken does the rope stay where the vine lay.
   if (a.marks.length) {
     const earned = !sleeps(r.pristine.tiles, r.land.night ? r.pristine.night : r.pristine.day, a.at);
-    for (const j of a.marks) give(r, j, 'vine_rope', 1, 'rootsnare', earned);
+    for (const j of a.marks) {
+      const out = beyond(a.at, j);
+      const t = out >= 0 ? r.s.tiles[out] : null;
+      const lands = t && (t.part === 'none' || t.part === 'bridge') && Math.abs(t.h - r.s.tiles[j].h) <= 1 && spotFree(r, out);
+      give(r, lands ? out : j, 'vine_rope', 1, 'rootsnare', earned);
+    }
     a.marks = [];
     a.n = 0;
     setMood(a, 'give');
