@@ -141,6 +141,7 @@ stays flat underfoot. The axe rack, two bunks, ledger table and service counter 
 cells, with bare planks behind the counter for Tamsin.
 
 The finished image is `public/assets/interiors/lodge-2d.png`. The manifest lists it under
-`interiors.textures.lodge`. The room loads it on entry. Run `bun assets-src/interiors/build-lodge.mjs`
+`interiors.textures.lodge`. The room reads the packaged path on entry. The green mat breaks the south
+wall at the walk-out doorway. Run `bun assets-src/interiors/build-lodge.mjs`
 to fit the generated paintings to the grid and export the 1040 by 800 PNG. The source images,
 layout stencil and prompts are beside that script.

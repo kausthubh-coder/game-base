@@ -18,14 +18,36 @@ export interface Room2d {
   dispose(): void;
 }
 
+async function artUrl(id: RoomId, source: string, signal: AbortSignal): Promise<string> {
+  const base = `${import.meta.env.BASE_URL}assets/`;
+  // The production build replaces the source file with the fingerprinted path in the manifest.
+  const response = await fetch(`${base}manifest.json`, { signal });
+  if (!response.ok) return source;
+  const manifest = await response.json() as { interiors?: { textures?: Partial<Record<RoomId, string>> } };
+  const path = manifest.interiors?.textures?.[id];
+  return path ? base + path : source;
+}
+
 export function buildRoom2d(room: RoomDef): Room2d {
   const { w, d } = sizeOf(room);
   const group = new THREE.Group();
   group.name = 'interior-2d';
-  const url = ART[room.id];
-  const texture = url ? new THREE.TextureLoader().load(url) : new THREE.CanvasTexture(placeholder(room));
+  const pending = new AbortController();
+  const texture = new THREE.Texture(placeholder(room));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  const source = ART[room.id];
+  if (source) {
+    void artUrl(room.id, source, pending.signal)
+      .then((url) => pending.signal.aborted ? null : new THREE.ImageLoader().loadAsync(url))
+      .then((picture) => {
+        if (!picture || pending.signal.aborted) return;
+        texture.image = picture;
+        texture.needsUpdate = true;
+      })
+      .catch(() => { /* Keep the placeholder if the painting is unavailable. */ });
+  }
   const material = new THREE.MeshBasicMaterial({ map: texture, fog: false });
   const geometry = new THREE.PlaneGeometry(w, d);
   geometry.rotateX(-Math.PI / 2);
@@ -36,6 +58,7 @@ export function buildRoom2d(room: RoomDef): Room2d {
   return {
     group,
     dispose() {
+      pending.abort();
       texture.dispose();
       material.dispose();
       geometry.dispose();
