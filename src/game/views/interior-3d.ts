@@ -6,6 +6,9 @@ import {
   lodgeDesk,
   lodgeHearth,
   lodgeRack,
+  lodgeWallShelf,
+  lodgeHops,
+  lodgePennon,
 } from '../../features/props/builders/lodge-furniture.ts';
 import { lodgeFloor } from '../../features/props/builders/lodge-floor.ts';
 import { P } from '../../features/props/palette.ts';
@@ -25,7 +28,7 @@ function windowBay(s: Shape, glass: Shape, x: number) {
   const y = 1.2,
     z = 0.74,
     radius = 0.6;
-  s.box(x, y, z, 1.42, 0.9, 0.15, P.wood, { bevel: 0.035 });
+  s.box(x, y, z, 1.42, 0.9, 0.15, P.wood, { skin: 'grain', bevel: 0.035 });
   glass.box(x, y + 0.07, z + 0.075, 1.15, 0.8, 0.02, P.lampHot);
   for (let i = 0; i < 12; i++) {
     const a = (i * Math.PI) / 12,
@@ -48,18 +51,19 @@ function windowBay(s: Shape, glass: Shape, x: number) {
     const h = 0.87 + Math.sqrt(radius ** 2 - dx ** 2);
     s.box(x + dx, y + 0.07, z + 0.1, 0.046, h - 0.07, 0.048, P.ochre);
   }
-  for (const dy of [0.47, 0.87]) s.box(x, y + dy, z + 0.1, 1.2, 0.05, 0.05, P.plank);
-  s.box(x, y - 0.07, z + 0.06, 1.54, 0.13, 0.31, P.plankLight, { bevel: 0.025 });
+  for (const dy of [0.47, 0.87])
+    s.box(x, y + dy, z + 0.1, 1.2, 0.05, 0.05, P.plank, { skin: 'grain' });
+  s.box(x, y - 0.07, z + 0.06, 1.54, 0.13, 0.31, P.plankLight, { skin: 'grain', bevel: 0.025 });
 }
 
 function shell(s: Shape, glass: Shape, room: RoomDef) {
   const { w, d } = sizeOf(room);
-  s.box(w / 2, -0.24, d / 2, w, 0.23, d, P.timber, { bevel: 0.045 });
+  s.box(w / 2, -0.24, d / 2, w, 0.23, d, P.timber, { skin: 'grain', bevel: 0.045 });
   s.box(w / 2, 0, 0.43, w - 0.42, WALL, 0.41, P.plaster, { bevel: 0.025 });
-  for (const y of [0.1, 0.84, WALL - 0.18])
-    s.box(w / 2, y, 0.47, w - 0.34, 0.16, 0.53, P.wood, { bevel: 0.025 });
+  for (const y of [0.1, 0.84, WALL - 0.15])
+    s.box(w / 2, y, 0.47, w - 0.34, 0.175, 0.53, P.wood, { skin: 'grain', bevel: 0.025 });
   for (const x of [0.55, 3.78, 6.5, 9.22, w - 0.55]) {
-    s.box(x, 0, 0.5, 0.22, WALL, 0.5, P.timber, { bevel: 0.025 });
+    s.box(x, 0, 0.5, 0.22, WALL, 0.5, P.timber, { skin: 'grain', bevel: 0.025 });
     for (const side of [-1, 1]) {
       if (x + side < 0 || x + side > w) continue;
       s.poly(
@@ -74,17 +78,22 @@ function shell(s: Shape, glass: Shape, room: RoomDef) {
       );
     }
   }
+  lodgePennon(s, 7.92, 2.64, 0.77, 1.24);
+  lodgeHops(s, 3.91, 0.77, 1.94);
+  lodgeHops(s, 9.43, 0.77, 2.64);
   windowBay(s, glass, 5.1);
   windowBay(s, glass, 10.86);
   for (const x of [0.52, w - 0.52]) {
     s.box(x, 0, d / 2, 0.34, WALL, d - 1, P.plaster);
-    for (const y of [0.12, 0.81, WALL - 0.16])
-      s.box(x, y, d / 2, 0.43, 0.15, d - 1, P.wood, { bevel: 0.02 });
+    for (const y of [0.12, 0.81, WALL - 0.13])
+      s.box(x, y, d / 2, 0.43, 0.15, d - 1, P.wood, { skin: 'grain', bevel: 0.02 });
     for (const z of [0.55, 3.3, 6.1, d - 1.13])
-      s.box(x, 0, z, 0.52, WALL, 0.22, P.timber, { bevel: 0.025 });
+      s.box(x, 0, z, 0.52, WALL, 0.22, P.timber, { skin: 'grain', bevel: 0.025 });
     // The cutaway ends in a short newel before the entrance.
-    s.box(x, 0, d - 0.64, 0.58, FRONT_WALL, 0.6, P.plankLight, { bevel: 0.035 });
+    s.box(x, 0, d - 0.64, 0.58, FRONT_WALL, 0.6, P.plankLight, { skin: 'grain', bevel: 0.035 });
   }
+  lodgeWallShelf(s, 0.81, 4.48);
+  lodgeWallShelf(s, w - 0.81, 7.33);
   const door = room.grid[d - 1].indexOf('D');
   for (const [a, b] of [
     [0.5, door],
@@ -92,13 +101,13 @@ function shell(s: Shape, glass: Shape, room: RoomDef) {
   ]) {
     const x = (a + b) / 2;
     s.box(x, 0, d - 0.48, b - a, 0.42, 0.42, P.sandDark);
-    s.box(x, 0.39, d - 0.48, b - a, 0.11, 0.5, P.plankLight, { bevel: 0.025 });
+    s.box(x, 0.39, d - 0.48, b - a, 0.11, 0.5, P.plankLight, { skin: 'grain', bevel: 0.025 });
     for (const xx of [a + 0.12, b - 0.12])
-      s.box(xx, 0, d - 0.48, 0.24, FRONT_WALL, 0.52, P.wood, { bevel: 0.02 });
+      s.box(xx, 0, d - 0.48, 0.24, FRONT_WALL, 0.52, P.wood, { skin: 'grain', bevel: 0.02 });
   }
   s.box(door + 0.5, 0, d - 0.48, 0.98, 0.038, 0.83, P.burlapLight);
   for (let i = 0; i < 7; i++)
-    s.box(door + 0.5, 0.038, d - 0.81 + i * 0.11, 0.94, 0.012, 0.024, P.plank);
+    s.box(door + 0.5, 0.038, d - 0.81 + i * 0.11, 0.94, 0.012, 0.024, P.plank, { skin: 'grain' });
 }
 
 export function buildRoom3d(room: RoomDef): Room3d {
@@ -145,6 +154,41 @@ export function buildRoom3d(room: RoomDef): Room3d {
   const group = new THREE.Group();
   group.name = 'interior-3d';
   const paint = new THREE.MeshLambertMaterial({ vertexColors: true, fog: false });
+  paint.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+      attribute vec4 aSkin;
+      varying vec4 vLodgeSkin;
+      varying vec3 vLodgePos;`,
+      )
+      .replace(
+        '#include <begin_vertex>',
+        `#include <begin_vertex>
+      vLodgeSkin = aSkin;
+      vLodgePos = position;`,
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace(
+        '#include <common>',
+        `#include <common>
+      varying vec4 vLodgeSkin;
+      varying vec3 vLodgePos;`,
+      )
+      .replace(
+        '#include <color_fragment>',
+        `#include <color_fragment>
+      vec3 p = vLodgePos;
+      float brush = sin(p.x*19. + sin(p.y*33.) + p.z*12.) * sin(p.y*15. + p.z*18.);
+      diffuseColor.rgb *= 1. + .035*brush;
+      if (vLodgeSkin.x > 32.) {
+        vec2 uv = vLodgeSkin.zw;
+        float band = uv.x*48. + 1.8*sin(uv.y*2.8 + uv.x*9.) + .8*sin(uv.y*5.);
+        diffuseColor.rgb *= 1. + .10*sin(band) - .12*pow(.5+.5*sin(band*2.), 6.);
+      }`,
+      );
+  };
   const lit = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   const floorMap = lodgeFloor(w, d, shade);
   const boards = new THREE.MeshLambertMaterial({ map: floorMap, fog: false });

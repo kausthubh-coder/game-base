@@ -28,18 +28,35 @@ export function lodgeFloor(
       grain.addColorStop(1, `hsl(${hue} 37% ${light - 3}%)`);
       p.fillStyle = grain;
       p.fillRect(x + 0.008, z + 0.014, w - 0.018, 0.319);
-      for (let j = 0; j < 5; j++) {
+      for (let j = 0; j < 8; j++) {
         const a = x + 0.03 + rand() * (w - 0.8),
           b = z + 0.04 + rand() * 0.24;
         p.beginPath();
         p.moveTo(a, b);
         p.bezierCurveTo(a + 0.23, b - 0.038, a + 0.45, b + 0.023, a + 0.65, b - 0.008);
-        p.lineWidth = 0.009;
-        p.strokeStyle = j % 2 ? '#704e3438' : '#f4c78e48';
+        p.lineWidth = 0.015;
+        p.strokeStyle = j % 2 ? '#704e3447' : '#f4c78e5a';
         p.stroke();
       }
       x += w;
     }
+  }
+  // Raking light through the two north windows falls across the grain.
+  for (const x of [5.1, 10.86]) {
+    p.save();
+    p.translate(x - 0.38, 1.23);
+    p.transform(1, 0, 0.38, 1.16, 0, 0);
+    const sunlight = p.createLinearGradient(0, 0, 0, 1.85);
+    sunlight.addColorStop(0, '#ffda8e0e');
+    sunlight.addColorStop(0.29, '#ffe0a45c');
+    sunlight.addColorStop(1, '#ffe5b02a');
+    p.fillStyle = sunlight;
+    for (let col = 0; col < 4; col++)
+      for (let row = 0; row < 3; row++) {
+        const rise = row === 0 && (col === 0 || col === 3) ? 0.16 : 0;
+        p.fillRect(col * 0.29, row * 0.58 + rise, 0.263, 0.54 - rise);
+      }
+    p.restore();
   }
   for (const [x, z, w, d] of shade) {
     p.save();
