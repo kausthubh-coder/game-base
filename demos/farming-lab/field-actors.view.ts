@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { FieldActor } from '../../src/game/farming-lab/legacy/wildlife.sim.ts';
+import type { FieldActor } from './adapter.ts';
 
 // These are the same idle, walk and action strips used by campaign characters.
 // Only species present in the current meadow request a sprite sheet.

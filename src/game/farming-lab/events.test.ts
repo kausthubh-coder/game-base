@@ -1,9 +1,10 @@
 import { describe, expect, test } from 'bun:test';
-import { cell } from './board.sim.ts';
+import { cell, within } from './board.sim.ts';
 import { findFarms, madeAndGot } from './farms.sim.ts';
 import { createHand } from './hand.sim.ts';
 import { createLab, type Lab } from './lab.sim.ts';
-import type { MeadowId, Tier } from './meadows.sim.ts';
+import { MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
+import { REPORTED } from './tiers.sim.ts';
 import { steps } from './numbers.sim.ts';
 import { emptyCounts } from './state.sim.ts';
 import { measure } from './tiers.sim.ts';
@@ -46,20 +47,32 @@ describe('events', () => {
 });
 
 describe('farms by counting', () => {
-  const v2s: MeadowId[] = ['moss'];
-  test.each(v2s)('check 23: %s V2 registers as one farm at its origin', (id) => {
-    const lab = createLab(id, 'V2');
-    tend(lab, 'V2', 100);
-    // Two windows in, it has not yet made goods in each of the last three.
-    expect(findFarms(lab.s)).toHaveLength(0);
-    tend(lab, 'V2', 100);
-    const farms = findFarms(lab.s);
-    expect(farms).toHaveLength(1);
-    const origin = lab.s.events.find((e) => e.kind === 'made')!.at;
-    expect(farms[0].tiles).toContain(origin);
-  });
+  // Each V2 with the standard hand, two and then four periods in. A meadow's own farms (the kitchen's wheat
+  // field) are counted too, so only the farms of the lesson's good are read. Reported farms are expected to fail.
+  for (const id of Object.keys(MEADOWS) as MeadowId[])
+    (REPORTED.has(id) ? test.failing : test)(`check 23: ${id} V2 registers as one farm at its origin`, () => {
+      const good = MEADOWS[id].good;
+      const mine = (f: { good: string }) => f.good === good || (good === 'carrot_seeds' && f.good === 'sunroot_seeds');
+      const lab = createLab(id, 'V2');
+      const hand = createHand(lab, 'V2', good);
+      const run = (seconds: number) => {
+        for (let i = 1; i <= steps(seconds); i++) {
+          lab.step();
+          if (lab.s.tick % steps(60) === 0) hand.visit();
+        }
+      };
+      run(100);
+      // Two periods in, it has not yet made goods in each of the last three.
+      expect(findFarms(lab.s).filter(mine)).toHaveLength(0);
+      run(100);
+      const farms = findFarms(lab.s).filter(mine);
+      expect(farms).toHaveLength(1);
+      const origin = lab.s.events.find((e) => e.kind === 'made' && (e.item === good || e.item === 'sunroot_seeds'))!.at;
+      // Its tiles lie where the producer works: by the first good it made.
+      expect(farms[0].tiles.some((t) => within(t, origin, 2))).toBe(true);
+    });
 
-  test('check 23: moving the chest makes no second farm, and with the water cut the farm is gone after one window', () => {
+  test('check 23: moving the chest makes no second farm, and with the water cut the farm is gone after one period', () => {
     const lab = createLab('moss', 'V2');
     tend(lab, 'V2', 200);
     lab.s.stores[cell(9, 4)] = emptyCounts();

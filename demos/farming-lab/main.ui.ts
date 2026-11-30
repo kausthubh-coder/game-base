@@ -3,17 +3,15 @@ import {
   fieldLabels,
   goodsNames,
   isLesson,
-  type FieldTool,
-  type Lesson,
-} from '../../src/game/farming-lab/legacy/meadows.sim.ts';
-import type { Good } from '../../src/game/farming-lab/legacy/outcomes.sim.ts';
-import {
   createLab,
   WIDTH,
   DEPTH,
+  type FieldTool,
+  type Lesson,
+  type Good,
   type Layout,
   type Tool,
-} from '../../src/game/farming-lab/legacy/lab.sim.ts';
+} from './adapter.ts';
 import { STEP } from '../../src/game/kernel.sim.ts';
 import { FONTS, TOKENS } from '../../src/game/uiview/theme.ts';
 import { createLabView } from './scene.view.ts';
@@ -109,7 +107,7 @@ const lessonTools: Record<Lesson, Brush[]> = {
   furrow: ['post', 'thistle', 'fence'],
   kitchen: ['stove', 'seed', 'dig', 'fence'],
 };
-const storageKey = 'game-base.farming-lab.v1';
+const storageKey = 'game-base.farming-lab.v2';
 function read(key: string) {
   try {
     return localStorage.getItem(key);
@@ -344,7 +342,7 @@ function hud() {
       thistle: 'Thistles',
     }[t.plant];
   if (t.fixture !== 'none' && t.fixture !== 'chest' && t.fixture !== 'fence')
-    $('subject').textContent = fieldLabels[t.fixture];
+    $('subject').textContent = fieldLabels[t.fixture as FieldTool] ?? t.fixture;
   if (t.furrow) states.push('Turned earth');
   if (t.fixture === 'chest')
     states.push(

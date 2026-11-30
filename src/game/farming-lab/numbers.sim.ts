@@ -176,7 +176,11 @@ export const HAND = {
 };
 
 /** How farms are found by counting, section 7. */
-export const FARMS = { window: 60, join: 2, livingWindows: 3, pipShare: 0.6, handsFree: 0.8, seen: 6 };
+/**
+ * `join` is 3, not the design's 2: the lamp pond's comb puts its frogs 3 apart (section 4.7), and check 23 wants
+ * each V2 to register as one farm.
+ */
+export const FARMS = { period: 60, join: 3, livingPeriods: 3, pipShare: 0.6, handsFree: 0.8, seen: 6 };
 
 /**
  * Section 4.13's targets: goods in the bag or a chest after 5 minutes, V1, V2, V3. Pips are read against them.

@@ -484,4 +484,64 @@ export const MEADOWS = {
 } satisfies Record<string, Meadow>;
 export type MeadowId = keyof typeof MEADOWS;
 export const isMeadow = (id: string): id is MeadowId => Object.hasOwn(MEADOWS, id);
+
+// Check 2's bare meadow: grass, a spring, a ditch and every wild creature's way in, no plants and no stone.
+const bare: Meadow = {
+  name: 'Bare meadow',
+  good: 'moss_fiber',
+  dial: 'day',
+  ground(g) {
+    g.set(0, 6, { surface: 'spring' }).ditch(1, 6, 10, 6);
+  },
+  spawns: { mossling: [14, 0], burrower: [8, 0], gearling: [12, 0], lanternfly: [15, 2], frog: [15, 2] },
+  actors: [
+    ['mossling', 13, 1],
+    ['burrower', 8, 1, { post: -1, dir: -1 }],
+  ],
+  v1: [],
+  v2() {},
+  v3() {},
+};
+
+// The open meadow of section 8: a hillside with every creature and person on it, where farms can meet.
+const open: Meadow = {
+  name: 'Open meadow',
+  good: 'moss_fiber',
+  dial: 'cycle',
+  ground(g) {
+    g.raise(0, 0, 15, 1, 1).set(0, 6, { surface: 'spring' }).ditch(1, 6, 10, 6).ditch(11, 6, 14, 6, -1);
+    g.set(15, 6, { part: 'chest', face: 2, h: -1 });
+    for (const x of [3, 6, 9]) g.set(x, 5, { surface: 'stone', cover: 'roof' });
+    g.part(5, 9, 'den', 3).plant(4, 7, 'hedge').plant(6, 7, 'hedge');
+    for (const x of [8, 9, 10]) g.plant(x, 7, 'flower');
+    g.part(9, 9, 'beebox', 1).plant(13, 9, 'thistle').plant(13, 11, 'thistle').part(12, 10, 'post');
+    g.set(2, 9, { surface: 'soil', cover: 'none' });
+    g.plant(1, 10, 'carrot').set(1, 10, { cover: 'roof' });
+    g.part(11, 5, 'wheel').part(2, 3, 'post').part(12, 3, 'post').part(7, 11, 'stove').part(8, 11, 'chest', 2);
+    g.part(6, 11, 'table').part(12, 7, 'lamp', 3).plant(15, 1, 'reeds');
+    for (const x of [3, 4]) g.wheat(x, 7, 1);
+  },
+  spawns: { mossling: [14, 0], burrower: [0, 11], gearling: [14, 1], lanternfly: [15, 1], frog: [15, 1] },
+  actors: [
+    ['mossling', 13, 1],
+    ['mossling', 1, 1],
+    ['thistlehog', 13, 10],
+    ['burrower', 0, 11, { post: -1, dir: -1 }],
+    ['fox', 5, 8, { home: cell(5, 9) }],
+    ['gearling', 14, 1, { n: 1, dir: -1 }],
+    ['rootsnare', 2, 7],
+    ['wren', 3, 4, { job: 'walk' }],
+    ['bramble', 2, 4],
+    ['dax', 4, 8, { job: 'sow', post: cell(4, 8) }],
+    ['hobb', 7, 10, { job: 'cook', post: cell(7, 11) }],
+    ['mossling', 8, 1],
+  ],
+  v1: [],
+  v2() {},
+  v3() {},
+};
+
+/** Places that are not lessons: the open meadow and check 2's bare meadow. */
+export const PLACES = { ...MEADOWS, open, bare };
+export type PlaceId = keyof typeof PLACES;
 export { line, t as tileAt };

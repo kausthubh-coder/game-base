@@ -59,7 +59,7 @@ export function stepCrops(r: Run) {
           if (++t.churnAge >= grassOver) Object.assign(t, { surface: 'grass', soil: 'plain', churnAge: 0 });
         }
         break;
-      case 'wheat':
+      case 'wheat': {
         if (awash(s.tiles, land, i)) {
           if (t.stage >= WHEAT.stages) {
             const count = wheatYield(t);
@@ -76,6 +76,7 @@ export function stepCrops(r: Run) {
           t.grow -= need;
         }
         break;
+      }
       case 'thistle':
         if (t.timer > 0) t.timer--;
         if (t.stage === 0 && ++t.grow >= thistleBack) Object.assign(t, { stage: 1, grow: 0 });

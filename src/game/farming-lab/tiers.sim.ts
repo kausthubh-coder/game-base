@@ -32,6 +32,12 @@ export function measure(id: MeadowId, tier: Tier, seconds = HAND.run): Measure {
   return { meadow: id, tier, goods: counted(id, lab.s.got), build, hand: hand.strokes };
 }
 
+/**
+ * Farms whose tier ratio numbers alone cannot reach: stopped and reported, not rescued with a new rule (the
+ * design's stop rule, section 8). The reasons are in the rules status of docs/round-nov29/farming-design.md.
+ */
+export const REPORTED: ReadonlySet<MeadowId> = new Set<MeadowId>(['rootsnare', 'bramble']);
+
 export interface Row {
   meadow: MeadowId;
   name: string;
@@ -56,6 +62,7 @@ export function formatRow(row: Row) {
   const target = TARGETS[row.meadow];
   const cell = (m: Measure, k: number) => `${String(m.goods).padStart(4)} (${String(target[k]).padStart(3)})`;
   const ratio = (a: number, b: number) => (b ? (a / b).toFixed(1) : '-').padStart(5);
-  return `${row.name.padEnd(18)} ${MEADOWS[row.meadow].good.padEnd(13)} ${cell(row.v1, 0)} ${cell(row.v2, 1)} ${cell(row.v3, 2)} ${ratio(row.v2.goods, row.v1.goods)} ${ratio(row.v3.goods, row.v2.goods)} ${row.holds ? 'holds' : 'FAILS'}`;
+  const verdict = row.holds ? 'holds' : REPORTED.has(row.meadow) ? 'FAILS (reported)' : 'FAILS';
+  return `${row.name.padEnd(18)} ${MEADOWS[row.meadow].good.padEnd(13)} ${cell(row.v1, 0)} ${cell(row.v2, 1)} ${cell(row.v3, 2)} ${ratio(row.v2.goods, row.v1.goods)} ${ratio(row.v3.goods, row.v2.goods)} ${verdict}`;
 }
 export const HEADER = `${'Farm'.padEnd(18)} ${'Good'.padEnd(13)} ${'V1 (target)'.padEnd(10)} ${'V2 (target)'.padEnd(10)} ${'V3 (target)'.padEnd(10)} V2/V1 V3/V2 ratio`;

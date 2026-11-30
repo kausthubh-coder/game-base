@@ -7,7 +7,7 @@ import { stepCrops } from './crops.sim.ts';
 import { trimEvents } from './farms.sim.ts';
 import { stepGoods } from './goods.sim.ts';
 import { stepParts } from './parts.sim.ts';
-import { Ground, MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
+import { Ground, PLACES, type PlaceId, type Tier } from './meadows.sim.ts';
 import { blankTiles, isNight, newRun, newState, refresh, type Dial, type LabState, type Run, type Species } from './state.sim.ts';
 import { stroke, type Stroke } from './strokes.sim.ts';
 
@@ -42,13 +42,13 @@ export function play(r: Run, st: Stroke) {
 
 /** A lesson meadow, unbuilt or with one of its reference builds. V1 is played as its strokes. */
 export function createLab(
-  id: MeadowId,
+  id: PlaceId,
   build: Tier | 'none' = 'none',
   edit?: (g: Ground) => void,
   /** Changes the meadow itself, before the untouched land is kept. */
   meadowEdit?: (g: Ground) => void,
 ) {
-  const m = MEADOWS[id];
+  const m: (typeof PLACES)[PlaceId] = PLACES[id];
   const g = new Ground();
   m.ground(g);
   meadowEdit?.(g);

@@ -5,7 +5,7 @@ import { createHand } from './hand.sim.ts';
 import { createLab, type Lab } from './lab.sim.ts';
 import { MEADOWS, type MeadowId } from './meadows.sim.ts';
 import { DIAL, steps } from './numbers.sim.ts';
-import { counted, formatRow, tierRow } from './tiers.sim.ts';
+import { REPORTED, counted, formatRow, tierRow } from './tiers.sim.ts';
 
 const ids = Object.keys(MEADOWS) as MeadowId[];
 
@@ -40,11 +40,7 @@ describe('check 3: V1 of every lesson', () => {
   });
 });
 
-/**
- * Farms whose ratio numbers alone cannot reach, reported and not rescued (the design's stop rule). Each still
- * runs, as a test that is expected to fail, so it turns red the day it passes.
- */
-const REPORTED = new Set<MeadowId>(['rootsnare', 'bramble']);
+// A reported farm still runs, as a test that is expected to fail, so it turns red the day it passes.
 
 describe('check 5: tiers, all twelve', () => {
   const holds = (id: MeadowId) => {

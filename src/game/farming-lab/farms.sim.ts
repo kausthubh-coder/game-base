@@ -1,5 +1,5 @@
-// Farms are found by counting (section 7): group the tiles where goods were made in the last window, joining
-// tiles within 2. A group that made goods in each of the last three windows is a living farm. Nothing in the
+// Farms are found by counting (section 7): group the tiles where goods were made in the last period, joining
+// tiles within 2. A group that made goods in each of the last three periods is a living farm. Nothing in the
 // rules marks a farm; a chest's place never makes one.
 import { within } from './board.sim.ts';
 import { FARMS, TARGETS, TASTE, steps } from './numbers.sim.ts';
@@ -22,15 +22,15 @@ export const TARGET_ROW: Partial<Record<Item, string>> = {
   bread: 'kitchen',
 };
 
-const windowSteps = steps(FARMS.window);
+const periodSteps = steps(FARMS.period);
 type Made = Extract<LabEvent, { kind: 'made' }>;
 
 export interface Farm {
-  /** Tiles where its goods were made in the last window; the first is where most were made. */
+  /** Tiles where its goods were made in the last period; the first is where most were made. */
   tiles: number[];
   origin: number;
   good: Item;
-  /** Goods a minute over the last three windows. */
+  /** Goods a minute over the last three periods. */
   perMinute: number;
   pips: number;
   handsFree: boolean;
@@ -40,12 +40,12 @@ export interface Farm {
 
 export function findFarms(s: LabState): Farm[] {
   const now = s.tick;
-  const windows = FARMS.livingWindows;
-  const made = s.events.filter((e): e is Made => e.kind === 'made' && now - e.tick < windows * windowSteps);
-  const last = made.filter((e) => now - e.tick < windowSteps);
+  const periods = FARMS.livingPeriods;
+  const made = s.events.filter((e): e is Made => e.kind === 'made' && now - e.tick < periods * periodSteps);
+  const last = made.filter((e) => now - e.tick < periodSteps);
   const got = new Map<number, string>();
   for (const e of s.events) if (e.kind === 'got') got.set(e.made, e.by);
-  // Group the last window's tiles, joining tiles within 2 of each other.
+  // Group the last period's tiles, joining tiles within 2 of each other.
   const tiles = [...new Set(last.map((e) => e.at))];
   const seen = new Set<number>();
   const farms: Farm[] = [];
@@ -62,8 +62,8 @@ export function findFarms(s: LabState): Farm[] {
     const inGroup = (e: Made) => group.some((t) => within(t, e.at, 0));
     const mine = made.filter(inGroup);
     let living = true;
-    for (let w = 0; w < windows; w++)
-      if (!mine.some((e) => now - e.tick >= w * windowSteps && now - e.tick < (w + 1) * windowSteps)) living = false;
+    for (let w = 0; w < periods; w++)
+      if (!mine.some((e) => now - e.tick >= w * periodSteps && now - e.tick < (w + 1) * periodSteps)) living = false;
     if (!living) continue;
     const byItem = new Map<Item, number>();
     const byTile = new Map<number, number>();
@@ -72,11 +72,11 @@ export function findFarms(s: LabState): Farm[] {
       byTile.set(e.at, (byTile.get(e.at) ?? 0) + 1);
     }
     const good = [...byItem].sort((a, b) => b[1] - a[1])[0][0];
-    const perMinute = (byItem.get(good) ?? 0) / ((windows * FARMS.window) / 60);
+    const perMinute = (byItem.get(good) ?? 0) / ((periods * FARMS.period) / 60);
     const row = TARGETS[TARGET_ROW[good] ?? ''];
     let pips = 0;
     if (row) for (let p = 0; p < 3; p++) if (perMinute * 5 >= FARMS.pipShare * row[p]) pips = p + 1;
-    const lastMade = mine.filter((e) => now - e.tick < windowSteps);
+    const lastMade = mine.filter((e) => now - e.tick < periodSteps);
     const free = lastMade.filter((e) => {
       const by = got.get(e.id);
       return by !== undefined && by !== 'hand';
@@ -111,7 +111,7 @@ export function madeAndGot(s: LabState, item: Item) {
 
 /** Drops events older than the farms and quests look at. */
 export function trimEvents(s: LabState) {
-  const keep = (FARMS.livingWindows + 3) * windowSteps;
+  const keep = (FARMS.livingPeriods + 3) * periodSteps;
   let n = 0;
   while (n < s.events.length && s.tick - s.events[n].tick > keep) n++;
   if (n) s.events.splice(0, n);
