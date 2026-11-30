@@ -778,3 +778,55 @@ The handbook should follow once he has played the lab. Nobody should edit it thi
 - **Stubble that grows back.** Real wheat does not. Without it a flushed field needs a person from the start.
 - **Earned, on real land.** Asking the untouched land is cheap on a 16 by 12 board. The real world needs it
   worked out for a small patch round the tile.
+
+## 12. Rules status (F3, 2026-11-30)
+
+Slices 1 to 11 are built in `src/game/farming-lab/`. `bun tools/sim.ts scenarios farming-lab` prints the measured
+tier table. These are the places where a check forced a change from this document, or where the stop rule held.
+
+**Numbers changed** (`numbers.sim.ts`, each with a note there):
+
+- A collector chest holds 400, not 40, and a table holds 400, not 4. Section 3.2 and 3.4 cap them, but the V3
+  targets of 4.13 put 50 to 300 goods in one chest or on one table with no hand. With the caps, every V3 stops
+  at 40 and the kitchen at 4 loaves. Open question: is the cap a rule (then V3s need several chests or a
+  hauler), or did the targets assume none?
+- Farms join tiles within 3, not 2. The lamp pond's comb puts its frogs 3 apart, and check 23 wants each V2 to
+  register as one farm. With 2 the pond's V2 counts as two farms.
+
+**Readings the checks needed** (no new rule, but a choice the text left open):
+
+- "Within n" is the square n tiles round, everywhere: lamp light, sound, smell, reach, farm joining.
+- A chest takes only from a mouth level with it (check 13's "chest above its ditch").
+- A Gearling winds over six tiles rolled in one go; being carried by water ends the roll (check 8).
+- A Gearling that jams a wheel sits in the wheel's tile, so a shove puts it in the stream.
+- The Thistlehog's quill falls as it starts to scratch, so it has rolled off before the next post's turn.
+- Bramble churns a dry sown furrow as soft ground.
+- People start the run fed. A hungry person eats a loaf from any table without walking to it.
+- The kitchen floor starts with its table and pantry chest, and the player arrives carrying 8 wheat, so the V1
+  is two strokes: the stove, and putting the wheat in the pantry.
+
+**Builds laid out differently from the text:**
+
+- Gearling pit V2 has no chest, as the text says: its springs float to the still end and wait for the hand
+  (35). V3 is that same lap ending at a chest (159). The text's V3, a lap of three strikes each six rolled
+  tiles apart, was not laid out: on a 16 by 12 board the steer-toward-the-wheel rule keeps a lap short, and a
+  straight lap with two strikes made 171 (with hearing raised to 13 to reach it), no better than one strike,
+  because each strike still costs six rolled tiles and the float back grows with the lap.
+- Bee boxes V3 is three boxes on one ditch fed from the middle, not inside the wheat field.
+- Lamp pond and lamp trap ditches run away from the reeds, so their own still ends' frogs do not eat the flies
+  meant for the lamps.
+
+**Failing, stopped and reported** (kept as expected failures in the tests, so they turn red if they pass):
+
+- **Check 5, Rootsnare patch** (V1 6, V2 6, V3 20). After a pull its ropes lie on the vine tiles, and it
+  cannot grow again until a hand takes them. The V2 hand has two strokes: it can pick up or pull, not both, so
+  a pull every visit makes no more than nightfall does. Two vine lengths instead of three passes the bar at
+  exactly 1.5 times, but only by making V1 smaller, so it is not applied.
+- **Check 5, Bramble's furrow** (V1 2, V2 0, V3 0). Dax sows each stubble tile within a second of the cut, so
+  Wren meets a growing crop and turns back before Bramble can churn it; with Dax removed V2 makes 3 and V3
+  still 0, because the flushed furrows are sown or under water whenever she reaches them. The V2 hand also
+  spends both strokes cutting the row and has none left to pick up a tip.
+- **Check 18 at 12 s** (calm row 50, clock at 12 s 34, at 6 s 40). A Mossling's calm shed 3 s after it
+  settles falls anywhere in the beat, so the next clack usually finds it unrested and sends it to the pond. The
+  beat never holds. Only numbers that happen to line the phases up pass (a 40 s pond passes; 35 s and 45 s do
+  not), so none is applied. The 6 s half of check 18 passes.

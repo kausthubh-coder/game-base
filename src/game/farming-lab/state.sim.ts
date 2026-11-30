@@ -1,0 +1,190 @@
+// Everything a lab run holds, in one plain object that `save` copies and `load` puts back. The board's worked-out
+// states live beside it in a `Land` and are rebuilt from the tiles after a load.
+import { SIZE, blankTile, derive, emptyLand, type Land, type Tile } from './board.sim.ts';
+import { DIAL, steps } from './numbers.sim.ts';
+
+export const ITEMS = {
+  moss_fiber: 'Moss fiber',
+  wheat: 'Wheat',
+  copper: 'Copper',
+  quill: 'Quill',
+  gear_spring: 'Gear spring',
+  carrot_seeds: 'Carrot seeds',
+  sunroot_seeds: 'Sunroot seeds',
+  old_brass: 'Old brass',
+  honey: 'Honey',
+  wax: 'Wax',
+  frog_slick: 'Frog slick',
+  glow_dust: 'Glow dust',
+  vine_rope: 'Vine rope',
+  tusk_tip: 'Tusk tip',
+  bread: 'Bread',
+} as const;
+export type Item = keyof typeof ITEMS;
+export type Counts = Record<Item, number>;
+export const emptyCounts = () =>
+  Object.fromEntries(Object.keys(ITEMS).map((k) => [k, 0])) as Counts;
+
+/** A loose good on the board. A comb carries its wax as `also`. */
+export interface Good {
+  id: number;
+  at: number;
+  item: Item;
+  count: number;
+  also?: Item;
+  /** The `made` event it came from. */
+  made: number;
+  /** Steps at rest on land, or steps since its last move on water. */
+  t: number;
+  rolling: boolean;
+  /** The actor holding it, or 0. */
+  held: number;
+}
+
+export type Species =
+  | 'mossling'
+  | 'thistlehog'
+  | 'burrower'
+  | 'fox'
+  | 'gearling'
+  | 'frog'
+  | 'lanternfly'
+  | 'bee'
+  | 'rootsnare'
+  | 'bramble'
+  | 'wren'
+  | 'dax'
+  | 'hobb';
+/** Whatever makes a good: a creature, a person, or a crop. */
+export type Producer = Species | 'wheat';
+/** The seven states every creature shows (section 3.3). Startled covers bolting, hiding and running off. */
+export type Mood = 'seek' | 'go' | 'settle' | 'give' | 'rest' | 'startled' | 'blocked';
+
+export interface Actor {
+  id: number;
+  kind: Species;
+  /** Position in tiles. `at` is the tile it stands on, -1 while it is away from the board. */
+  x: number;
+  z: number;
+  at: number;
+  mood: Mood;
+  /** Steps in the current mood, and a countdown for the mood's own timer. */
+  t: number;
+  wait: number;
+  /** The tile it is going to or working at, and the tiles still to walk. */
+  target: number;
+  path: number[];
+  /** Steps since it last gave, or a large number when it never has. */
+  since: number;
+  /** The tile it belongs to: a den, a box, a post, a stone, the reeds. */
+  home: number;
+  /** Small per-kind numbers: quills held, wound, tiles rolled, direction, vine count, cargo, loads. */
+  n: number;
+  m: number;
+  k: number;
+  dir: number;
+  /** Tiles it has used this pass: posts scratched, lamps visited, vine tiles. */
+  marks: number[];
+  /** What a person does, the post it works from and the second post of a route. */
+  job?: 'haul' | 'sow' | 'tend' | 'cook' | 'walk';
+  post?: number;
+  post2?: number;
+  /** Steps of the day's meal left. */
+  fed?: number;
+}
+
+export type Dial = 'day' | 'night' | 'cycle';
+export type GotBy = 'hand' | 'chest' | 'table' | 'mouth';
+export type LabEvent =
+  | { kind: 'made'; id: number; tick: number; item: Item; count: number; at: number; by: Producer; earned: boolean }
+  | { kind: 'got'; tick: number; made: number; item: Item; count: number; by: GotBy; at: number }
+  | { kind: 'seen'; tick: number; at: number; by: Producer };
+
+export interface Sound {
+  at: number;
+  radius: number;
+  by: string;
+}
+
+export interface LabState {
+  version: 2;
+  meadow: string;
+  tick: number;
+  dial: Dial;
+  tiles: Tile[];
+  goods: Good[];
+  actors: Actor[];
+  /** Chests and tables by tile. */
+  stores: Record<number, Counts>;
+  bag: Counts;
+  /** Totals since the start: goods made, and goods that reached a hand, a chest or a table. */
+  made: Counts;
+  got: Counts;
+  events: LabEvent[];
+  strokes: number;
+  nextId: number;
+  /** Countdowns kept by name: arrivals, fly departures. */
+  clocks: Record<string, number>;
+  /** Where wild creatures come from, by kind: the wood's edge, the reeds, the hill. */
+  spawns: Partial<Record<Species, number>>;
+  /** Where the player watches from, for `seen`; -1 for nobody. */
+  watch: number;
+  /** Sounds made this step, heard next step. */
+  sounds: Sound[];
+}
+
+export function newState(meadow: string, tiles: Tile[], dial: Dial): LabState {
+  return {
+    version: 2,
+    meadow,
+    tick: 0,
+    dial,
+    tiles,
+    goods: [],
+    actors: [],
+    stores: {},
+    bag: emptyCounts(),
+    made: emptyCounts(),
+    got: emptyCounts(),
+    events: [],
+    strokes: 0,
+    nextId: 1,
+    clocks: {},
+    spawns: {},
+    watch: -1,
+    sounds: [],
+  };
+}
+export const blankTiles = () => Array.from({ length: SIZE }, blankTile);
+
+const cycleDay = steps(DIAL.cycleDay),
+  cycleLength = steps(DIAL.cycleDay + DIAL.cycleNight);
+export function isNight(s: LabState) {
+  if (s.dial === 'cycle') return s.tick % cycleLength >= cycleDay;
+  return s.dial === 'night';
+}
+
+/** The run: its state, the board worked out from it, and the untouched land of its meadow. */
+export interface Run {
+  s: LabState;
+  land: Land;
+  /** The meadow as it was before any stroke, worked out for day and for night. */
+  pristine: { tiles: Tile[]; day: Land; night: Land };
+  /** Set by any edit, gate or hatch move; the board is worked out again before the next rule reads it. */
+  dirty: boolean;
+  /** The sounds made last step, which creatures hear this step. */
+  heard: Sound[];
+}
+export function newRun(s: LabState, untouched: Tile[]): Run {
+  const day = emptyLand(),
+    night = emptyLand(),
+    land = emptyLand();
+  derive(untouched, false, day);
+  derive(untouched, true, night);
+  derive(s.tiles, isNight(s), land);
+  return { s, land, pristine: { tiles: untouched, day, night }, dirty: false, heard: [] };
+}
+export function refresh(r: Run) {
+  derive(r.s.tiles, isNight(r.s), r.land);
+  r.dirty = false;
+}

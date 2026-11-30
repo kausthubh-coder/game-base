@@ -1,30 +1,34 @@
-import { createLab, type Layout } from '../farming-lab/lab.sim.ts';
-import { STEP } from '../kernel.sim.ts';
+import { MEADOWS, type MeadowId } from '../farming-lab/meadows.sim.ts';
+import { HEADER, REPORTED, formatRow, tierRow } from '../farming-lab/tiers.sim.ts';
 import type { HeadlessScenario } from '../play/scenario.sim.ts';
 
-/** Three ordinary layouts run on the kernel clock, with no quest starts or gifts. */
+/**
+ * The Farming Lab's tier table (docs/round-nov29/farming-design.md, 4.13 and check 5): every lesson's three
+ * reference builds run 5 lab minutes with the standard hand. It prints the measured table with the design's
+ * targets in brackets.
+ */
 export const farmingLab: HeadlessScenario = {
   name: 'farming-lab',
-  about: 'An open shaded bank and an accessible roof produce physical tufts; a downhill inlet delivers repeated tufts to storage.',
+  about: 'Each farm’s V1, V2 and V3 make goods, V2 at least 1.5 times V1, V3 at least 1.5 times V2 and 3 times V1, V3 with no hand.',
   seed: 21,
   headless: true,
-  inputs: (['open', 'roofed', 'collector'] as const).map((layout: Layout) => ({
-    name: `${layout}: one minute of the editable farm`,
+  inputs: (Object.keys(MEADOWS) as MeadowId[]).map((id, k) => ({
+    name: `${MEADOWS[id].name}: five minutes of V1, V2 and V3`,
     run() {
-      const lab = createLab(layout);
-      const steps = Math.round(60 / STEP);
-      for (let i = 0; i < steps; i++) lab.step();
-      const loose = lab.drops.filter((drop) => drop.item === 'moss_fiber').reduce((sum, drop) => sum + drop.count, 0);
-      return {
-        steps,
-        state: lab.save(),
-        facts: [
-          ['the habitat produces a real moss tuft', lab.totals.produced.moss_fiber > 0],
-          ['nothing is silently collected by hand', lab.totals.hand.moss_fiber === 0],
-          ['every produced tuft remains loose or reaches the chest', lab.totals.produced.moss_fiber === loose + lab.totals.chest.moss_fiber],
-          [layout === 'collector' ? 'the downhill inlet delivers repeated tufts' : 'the bank keeps one tuft available by hand', layout === 'collector' ? lab.totals.chest.moss_fiber > 1 : loose === 1 && lab.totals.chest.moss_fiber === 0],
-        ],
-      };
+      if (k === 0) console.log(HEADER);
+      const row = tierRow(id);
+      console.log(formatRow(row));
+      const facts: [string, boolean][] = REPORTED.has(id)
+        ? // Reported in the design's rules status: it runs and prints, and its failure is the known one.
+          [['a reported farm still makes goods at V1', row.v1.goods > 0], ['a reported farm is still below the bar, as reported', !row.holds]]
+        : [
+          ['V1 makes goods', row.v1.goods > 0],
+          ['V2 makes at least 1.5 times V1', row.v2.goods >= 1.5 * row.v1.goods],
+          ['V3 makes at least 1.5 times V2', row.v3.goods >= 1.5 * row.v2.goods],
+          ['V3 makes at least 3 times V1', row.v3.goods >= 3 * row.v1.goods],
+          ['V3 needs no strokes', row.v3.build + row.v3.hand === 0],
+        ];
+      return { steps: 3 * 6000, state: { v1: row.v1.goods, v2: row.v2.goods, v3: row.v3.goods }, facts };
     },
   })),
 };
