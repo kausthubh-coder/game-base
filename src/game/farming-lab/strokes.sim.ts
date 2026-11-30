@@ -2,8 +2,9 @@
 // stroke, and the lab counts them.
 import { DEPTH, WIDTH, neighbors, point, toward, type Part, type Plant } from './board.sim.ts';
 import { cutWheat } from './crops.sim.ts';
+import { knock } from './parts.sim.ts';
 import { capacity, giveInto, goodAt, storeOf, stored, take } from './goods.sim.ts';
-import { BOARD, GOODS, HAND, PARTS, steps } from './numbers.sim.ts';
+import { BOARD, GOODS, HAND, PARTS } from './numbers.sim.ts';
 import type { Item, Run } from './state.sim.ts';
 
 export type Tool =
@@ -163,10 +164,8 @@ export function stroke(r: Run, st: Stroke): string {
         break;
       }
       case 'pull':
-        if (t.part === 'gate') t.timer = steps(PARTS.gateOpen);
-        else if (t.cover === 'hatch')
-          for (const j of hatchGroup(r, i)) s.tiles[j].timer = steps(PARTS.hatchShut);
-        else continue;
+        if (t.part !== 'gate' && t.cover !== 'hatch') continue;
+        knock(r, i);
         break;
       case 'lever':
         if (t.part === 'gate') t.set = t.set ? 0 : 1;

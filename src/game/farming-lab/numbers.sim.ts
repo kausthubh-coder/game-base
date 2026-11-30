@@ -43,7 +43,11 @@ export const GOODS = {
   rollRest: 0.5,
   /** Seconds a rolling good takes for each tile. */
   rollStep: 0.3,
-  chestHolds: 40,
+  /**
+   * The design says 40 (section 3.2), but its V3 targets (4.13) put up to 300 goods in one chest with no hand.
+   * Raised so the tier table measures the farm, not the lid. An open question for the designer.
+   */
+  chestHolds: 400,
   tableHolds: 4,
   strokeTiles: 4,
 };

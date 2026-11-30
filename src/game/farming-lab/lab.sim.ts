@@ -6,6 +6,7 @@ import { stepCreatures } from './creatures.sim.ts';
 import { stepCrops } from './crops.sim.ts';
 import { trimEvents } from './farms.sim.ts';
 import { stepGoods } from './goods.sim.ts';
+import { stepParts } from './parts.sim.ts';
 import { Ground, MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
 import { blankTiles, isNight, newRun, newState, refresh, type Dial, type LabState, type Run, type Species } from './state.sim.ts';
 import { stroke, type Stroke } from './strokes.sim.ts';
@@ -22,6 +23,8 @@ export function stepRun(r: Run) {
   r.heard = s.sounds;
   s.sounds = [];
   if (r.dirty || night !== isNight(s)) refresh(r);
+  stepParts(r);
+  if (r.dirty) refresh(r);
   stepMoss(s.tiles, r.land);
   stepCrops(r);
   if (r.dirty) refresh(r);
@@ -54,7 +57,8 @@ export function createLab(
   if (build === 'V3') m.v3(g);
   edit?.(g);
   const r = newRun(newState(id, g.tiles, m.dial), untouched);
-  for (const [kind, x, z, fields] of m.actors ?? []) spawnActor(r, kind, cell(x, z), fields);
+  const cast = [...(m.actors ?? []), ...(build === 'none' ? [] : (m.cast?.[build] ?? []))];
+  for (const [kind, x, z, fields] of cast) spawnActor(r, kind, cell(x, z), fields);
   for (const [kind, [x, z]] of Object.entries(m.spawns ?? {}) as [Species, [number, number]][])
     r.s.spawns[kind] = cell(x, z);
   Object.assign(r.s.clocks, m.clocks);

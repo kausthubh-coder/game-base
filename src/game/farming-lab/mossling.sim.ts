@@ -3,7 +3,7 @@
 import { NEVER, place, routeFor, runLoop, setMood, spawnActor, type Loop } from './actors.sim.ts';
 import { SIZE, hasMoss, mossCan, within, type Land, type Tile } from './board.sim.ts';
 import { give, spotFree } from './goods.sim.ts';
-import { MOSSLING, TASTE, steps } from './numbers.sim.ts';
+import { MOSSLING, SPEED, TASTE, steps } from './numbers.sim.ts';
 import type { Actor, Run } from './state.sim.ts';
 
 /** A stone where moss grows now, or still lies. */
@@ -25,11 +25,17 @@ const free = (r: Run, self: Actor | null, i: number) =>
   mosslingNeed(r.s.tiles, r.land, i) && spotFree(r, i) && !claimed(r, self as Actor, i);
 
 const loop: Loop = {
-  speed: 1.5,
+  speed: SPEED.mossling,
   gait: 'shy',
-  settle: steps(MOSSLING.settle),
-  rest: steps(MOSSLING.rest),
-  rethink: steps(MOSSLING.rethink),
+  get settle() {
+    return steps(MOSSLING.settle);
+  },
+  get rest() {
+    return steps(MOSSLING.rest);
+  },
+  get rethink() {
+    return steps(MOSSLING.rethink);
+  },
   seek: (r, a) => routeFor(r, a, 'shy', (i) => free(r, a, i)),
   holds: (r, a) => a.target >= 0 && mosslingNeed(r.s.tiles, r.land, a.target),
   give: (r, a) =>
@@ -38,9 +44,10 @@ const loop: Loop = {
 };
 export const pristineLand = (r: Run) => (r.land.night ? r.pristine.night : r.pristine.day);
 
-const away = steps(MOSSLING.pond),
-  rested = steps(MOSSLING.restedForSound),
-  arriveEvery = steps(MOSSLING.arriveEvery);
+// Read when used, so a tuning run can change them.
+const away = () => steps(MOSSLING.pond),
+  rested = () => steps(MOSSLING.restedForSound),
+  arriveEvery = () => steps(MOSSLING.arriveEvery);
 
 export function stepMossling(r: Run, a: Actor) {
   if (a.at < 0) {
@@ -57,7 +64,7 @@ export function stepMossling(r: Run, a: Actor) {
     if (!within(a.at, sound.at, sound.radius)) continue;
     const onStone = a.mood === 'settle' || a.mood === 'rest' || a.mood === 'blocked' || a.mood === 'give';
     if (!onStone) continue;
-    if (TASTE.soundStartles && a.since >= rested) {
+    if (TASTE.soundStartles && a.since >= rested()) {
       // A rested Mossling sheds at once and starts its rest again.
       if (loop.give(r, a)) {
         a.since = 0;
@@ -67,7 +74,7 @@ export function stepMossling(r: Run, a: Actor) {
       // An unrested one runs off to the pond.
       a.target = -1;
       place(a, -1);
-      setMood(a, 'startled', away);
+      setMood(a, 'startled', away());
     }
     break;
   }
@@ -89,5 +96,5 @@ export function mosslingArrivals(r: Run) {
   for (let i = 0; i < SIZE && freeStones <= seekers; i++) if (free(r, null, i)) freeStones++;
   if (freeStones <= seekers) return;
   spawnActor(r, 'mossling', source, { since: NEVER });
-  r.s.clocks.mossling = arriveEvery;
+  r.s.clocks.mossling = arriveEvery();
 }

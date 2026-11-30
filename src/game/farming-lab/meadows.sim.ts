@@ -57,6 +57,8 @@ export interface Meadow {
   v1: Stroke[];
   v2(g: Ground): void;
   v3(g: Ground): void;
+  /** Creatures and people that only a build brings, such as a worker at a job post. */
+  cast?: Partial<Record<Tier, [Species, number, number, Record<string, unknown>?][]>>;
   /** Starting countdowns, by name. */
   clocks?: Record<string, number>;
 }
@@ -94,7 +96,38 @@ const moss: Meadow = {
   },
 };
 
-export const MEADOWS = { moss } satisfies Record<string, Meadow>;
+// 4.2 Wheat field. A hillside: the spring stands one step up at the west edge. V1 branches a ditch off it and
+// sows its bank. V2 is the flushed terrace: a lower ditch at ground level runs east to a chest, with a sown
+// furrow of eight one step above it on each side, each behind a floodgate on the upper ditch by the spring. V3
+// adds a water clock in the upper ditch between the gates, and Dax sowing the stubble.
+const wheatField = (g: Ground) => {
+  g.raise(2, 4, 11, 5, 1).raise(2, 7, 11, 8, 1);
+  g.ditch(1, 6, 1, 6, 1).ditch(2, 6, 11, 6, 0).set(12, 6, { part: 'chest', face: 2, h: 0 });
+  for (const z of [5, 7]) {
+    g.ditch(1, z, 9, z, 1).part(1, z, 'gate');
+    for (let x = 2; x <= 9; x++) g.wheat(x, z, 0);
+  }
+};
+const wheat: Meadow = {
+  name: 'Wheat field',
+  good: 'wheat',
+  dial: 'day',
+  ground(g) {
+    g.raise(0, 0, 1, 11, 1).set(0, 6, { surface: 'spring', h: 1 });
+  },
+  v1: [
+    { tool: 'dig', tiles: line(1, 6, 4, 6) },
+    { tool: 'sow', tiles: line(1, 5, 4, 5) },
+  ],
+  v2: wheatField,
+  v3(g) {
+    wheatField(g);
+    g.part(1, 6, 'clock', 1, 12).part(6, 9, 'jobpost');
+  },
+  cast: { V3: [['dax', 6, 9, { job: 'sow', post: cell(6, 9) }]] },
+};
+
+export const MEADOWS = { moss, wheat } satisfies Record<string, Meadow>;
 export type MeadowId = keyof typeof MEADOWS;
 export const isMeadow = (id: string): id is MeadowId => Object.hasOwn(MEADOWS, id);
 export { line, t as tileAt };

@@ -3,7 +3,7 @@
 // its needs as small tests on a tile.
 import { STEP } from '../kernel.sim.ts';
 import { point, within, type Land, type Tile } from './board.sim.ts';
-import { SPEED, steps } from './numbers.sim.ts';
+import { PEOPLE, SPEED, steps } from './numbers.sim.ts';
 import { routeTo } from './route.sim.ts';
 import type { Actor, Mood, Run, Sound, Species } from './state.sim.ts';
 
@@ -28,6 +28,7 @@ export function spawnActor(r: Run, kind: Species, at: number, fields: Partial<Ac
     m: 0,
     dir: 0,
     marks: [],
+    ...(kind === 'dax' || kind === 'hobb' || kind === 'wren' ? { fed: steps(PEOPLE.meal) } : {}),
     ...fields,
   };
   r.s.actors.push(a);
