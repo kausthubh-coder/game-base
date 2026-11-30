@@ -6,6 +6,8 @@ import { stepThistlehog } from './thistlehog.sim.ts';
 import { burrowerArrivals, stepBurrower } from './burrower.sim.ts';
 import { stepFox } from './fox.sim.ts';
 import { beeArrivals, stepBee } from './bees.sim.ts';
+import { flyArrivals, frogArrivals, stepFrog, stepLanternfly } from './light.sim.ts';
+import { stepRootsnare } from './rootsnare.sim.ts';
 import type { Run } from './state.sim.ts';
 
 export function stepCreatures(r: Run) {
@@ -13,6 +15,8 @@ export function stepCreatures(r: Run) {
   gearlingArrivals(r);
   burrowerArrivals(r);
   beeArrivals(r);
+  flyArrivals(r);
+  frogArrivals(r);
   for (const a of r.s.actors) {
     switch (a.kind) {
       case 'mossling':
@@ -32,6 +36,15 @@ export function stepCreatures(r: Run) {
         break;
       case 'bee':
         stepBee(r, a);
+        break;
+      case 'lanternfly':
+        stepLanternfly(r, a);
+        break;
+      case 'frog':
+        stepFrog(r, a);
+        break;
+      case 'rootsnare':
+        stepRootsnare(r, a);
         break;
       case 'dax':
       case 'hobb':

@@ -313,7 +313,82 @@ const bees: Meadow = {
   },
 };
 
-export const MEADOWS = { moss, wheat, thistle, bait, fox, gearling, bees } satisfies Record<string, Meadow>;
+// 4.7 Lamp pond. By night. A ditch runs east along row 10 from the spring; reeds stand at the far north-east
+// edge. V1 digs a short dead end north off the ditch and stands a lamp beside its last tile. V2 is a comb of
+// three dead ends 3 apart, each with its lamp. V3 runs a deepened ditch behind the frogs' banks to a chest.
+const comb = (g: Ground) => {
+  for (const x of [4, 7, 10]) g.ditch(x, 8, x, 9).part(x + 1, 8, 'lamp', 1);
+};
+const pond: Meadow = {
+  name: 'Lamp pond',
+  good: 'frog_slick',
+  dial: 'night',
+  ground(g) {
+    // The ditch runs west from the spring, so its own still end lies far from the lamps.
+    g.set(12, 10, { surface: 'spring' }).ditch(1, 10, 11, 10).plant(15, 2, 'reeds');
+  },
+  spawns: { lanternfly: [15, 2], frog: [15, 2] },
+  v1: [
+    { tool: 'dig', tiles: line(7, 8, 7, 9) },
+    { tool: 'part', part: 'lamp', face: 1, tiles: [cell(8, 8)] },
+  ],
+  v2: comb,
+  v3(g) {
+    comb(g);
+    // A branch from the spring up the east side drops into the drain behind the banks.
+    g.ditch(12, 6, 12, 9).ditch(3, 6, 11, 6, -1).set(2, 6, { part: 'chest', face: 0, h: -1 });
+  },
+};
+
+// 4.9 Lamp trap. By night. Reeds at the north-east edge and no water near them; a spring far west. V1 stands a
+// lamp in the open. V2 stands it on the bank of a deepened ditch to a chest, its front over the water. V3 has
+// two such lamps 4 apart in a line toward a frog at a dead end, with a third lamp by the frog.
+const trapDitch = (g: Ground) => g.ditch(4, 6, 13, 6, -1).set(3, 6, { part: 'chest', face: 0, h: -1 });
+const trap: Meadow = {
+  name: 'Lamp trap',
+  good: 'glow_dust',
+  dial: 'night',
+  ground(g) {
+    g.set(14, 6, { surface: 'spring' }).plant(14, 1, 'reeds');
+  },
+  spawns: { lanternfly: [14, 1], frog: [14, 1] },
+  v1: [{ tool: 'part', part: 'lamp', face: 1, tiles: [cell(9, 4)] }],
+  v2(g) {
+    trapDitch(g);
+    g.part(9, 5, 'lamp', 1);
+  },
+  v3(g) {
+    trapDitch(g);
+    g.part(11, 5, 'lamp', 1).part(7, 5, 'lamp', 1).part(4, 4, 'lamp', 1);
+  },
+};
+
+// 4.10 Rootsnare patch. The Cycle dial. A calmed Rootsnare under a roof on dry soil, north of a short ditch. V1
+// takes the roof off and branches the ditch to its feet. V2 puts a hatch over it instead. V3 has a water clock in
+// the deepened ditch beside it knocking the hatch, a fence to the north, and the ditch running to a chest so the
+// ropes on its east and west roll in.
+const rootsnare: Meadow = {
+  name: 'Rootsnare patch',
+  good: 'vine_rope',
+  dial: 'cycle',
+  ground(g) {
+    g.set(0, 6, { surface: 'spring' }).ditch(1, 6, 4, 6).set(7, 5, { surface: 'soil', cover: 'roof' });
+  },
+  actors: [['rootsnare', 7, 5]],
+  v1: [
+    { tool: 'clear', tiles: [cell(7, 5)] },
+    { tool: 'dig', tiles: line(5, 6, 7, 6) },
+  ],
+  v2(g) {
+    g.ditch(5, 6, 7, 6).set(7, 5, { cover: 'hatch' });
+  },
+  v3(g) {
+    g.ditch(5, 6, 5, 6).ditch(6, 6, 12, 6, -1).set(13, 6, { part: 'chest', face: 2, h: -1 });
+    g.set(7, 5, { cover: 'hatch' }).part(7, 4, 'fence').part(7, 6, 'clock', 1, 12);
+  },
+};
+
+export const MEADOWS = { moss, wheat, thistle, bait, fox, gearling, pond, bees, trap, rootsnare } satisfies Record<string, Meadow>;
 export type MeadowId = keyof typeof MEADOWS;
 export const isMeadow = (id: string): id is MeadowId => Object.hasOwn(MEADOWS, id);
 export { line, t as tileAt };

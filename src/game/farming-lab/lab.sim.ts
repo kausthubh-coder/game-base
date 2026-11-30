@@ -78,6 +78,10 @@ function wrap(r: Run) {
       for (let i = 0; i < n; i++) stepRun(r);
     },
     stroke: (st: Stroke) => play(r, st),
+    setDial(dial: Dial) {
+      r.s.dial = dial;
+      refresh(r);
+    },
     save: () => structuredClone(r.s),
     load(data: LabState) {
       if (data.version !== 2 || data.tiles.length !== r.s.tiles.length) throw new Error('Unknown Farming Lab save.');

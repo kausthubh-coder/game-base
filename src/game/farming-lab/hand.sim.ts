@@ -7,7 +7,7 @@ import { ripe } from './crops.sim.ts';
 import { stored } from './goods.sim.ts';
 import type { Lab } from './lab.sim.ts';
 import type { Tier } from './meadows.sim.ts';
-import { GOODS, HAND, PEOPLE, ROOTSNARE } from './numbers.sim.ts';
+import { GOODS, HAND, PEOPLE } from './numbers.sim.ts';
 import type { Item, Run } from './state.sim.ts';
 import type { Stroke } from './strokes.sim.ts';
 
@@ -88,7 +88,7 @@ export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
     }
     // Shade a Rootsnare that has grown its vines.
     for (const a of r.s.actors)
-      if (a.kind === 'rootsnare' && a.n >= ROOTSNARE.lengths && r.s.tiles[a.at].cover === 'hatch')
+      if (a.kind === 'rootsnare' && a.n >= 1 && r.s.tiles[a.at].cover === 'hatch')
         use({ tool: 'pull', tiles: [a.at] });
     // The kitchen: lift wheat from a field chest into the pantry, and the bread off the table.
     if (good === 'bread') kitchen(use);
