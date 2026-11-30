@@ -1,7 +1,7 @@
 // People as workers (section 3.6). A person works from the post the player sets, one job at a time, walking
 // real paths at 2.5 tiles a second, wading at half that, at half speed again when they have not eaten today.
 import { place, routeFor, setMood, walk } from './actors.sim.ts';
-import { SIZE, apart, neighbors, toward, within } from './board.sim.ts';
+import { SIZE, apart, isChest, neighbors, toward, within } from './board.sim.ts';
 import { growingSown, ripe, stubbleAge } from './crops.sim.ts';
 import { capacity, give, giveInto, spotFree, storeOf, stored } from './goods.sim.ts';
 import { BRAMBLE, PEOPLE, SPEED, steps } from './numbers.sim.ts';
@@ -129,7 +129,7 @@ const ITEM_INDEX = Object.fromEntries(ITEM_LIST.map((k, i) => [k, i])) as Record
 function cook(r: Run, a: Actor) {
   const stove = a.post ?? -1;
   if (stove < 0 || r.s.tiles[stove].part !== 'stove') return;
-  const pantry = neighbors[stove].find((j) => r.s.tiles[j].part === 'chest');
+  const pantry = neighbors[stove].find((j) => isChest(r.s.tiles[j].part));
   let table = -1;
   for (let i = 0; i < SIZE; i++) if (r.s.tiles[i].part === 'table' && (table < 0 || apart(i, stove) < apart(table, stove))) table = i;
   const wheat = pantry === undefined ? 0 : (r.s.stores[pantry]?.wheat ?? 0);

@@ -786,10 +786,13 @@ tier table. These are the places where a check forced a change from this documen
 
 **Numbers changed** (`numbers.sim.ts`, each with a note there):
 
-- A collector chest holds 400, not 40, and a table holds 400, not 4. Section 3.2 and 3.4 cap them, but the V3
-  targets of 4.13 put 50 to 300 goods in one chest or on one table with no hand. With the caps, every V3 stops
-  at 40 and the kitchen at 4 loaves. Open question: is the cap a rule (then V3s need several chests or a
-  hauler), or did the targets assume none?
+- **Small and big chests** (his call, round 2). A collector chest holds 40, as section 3.2 says. A new part, the
+  big chest, holds 400; the proposal is that it costs two collector chests and 4 moss fiber and opens with the
+  water clock at the bench. The builds that fill a chest in five minutes use it: every V3 with a chest (moss,
+  wheat, thistle, bait, fox, gearling, pond, bees, trap, Bramble's terrace) and the wheat field's V2, which
+  fills 40 in under three minutes and would otherwise tie with V1.
+- A table holds 400, not 4 (the kitchen's V2 and V3 bake 66 and 103 loaves with nobody clearing it). A better
+  shape later: a small table of 4 that people eat from, with the rest going into a big chest beside the stove.
 - Farms join tiles within 3, not 2. The lamp pond's comb puts its frogs 3 apart, and check 23 wants each V2 to
   register as one farm. With 2 the pond's V2 counts as two farms.
 

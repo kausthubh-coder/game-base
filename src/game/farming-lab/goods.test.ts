@@ -86,6 +86,24 @@ describe('goods', () => {
     expect(stored(above, cell(8, 4))).toBeGreaterThan(0);
   });
 
+  test('a chest holds 40 and a big chest 400', () => {
+    for (const [part, holds] of [
+      ['chest', GOODS.chestHolds],
+      ['bigchest', GOODS.bigChestHolds],
+    ] as const) {
+      const { tiles, at } = stream(6);
+      Object.assign(at(6, 4), { part, face: 1 } satisfies Partial<Tile>);
+      const r = createRun(tiles);
+      r.s.stores[cell(6, 4)] = { ...r.s.bag, moss_fiber: holds - 1 };
+      give(r, cell(4, 5), 'moss_fiber', 1, 'mossling', true);
+      give(r, cell(2, 5), 'moss_fiber', 1, 'mossling', true);
+      run(r, 5);
+      expect(stored(r, cell(6, 4))).toBe(holds);
+      expect(r.s.goods).toHaveLength(1);
+    }
+    expect(GOODS.chestHolds).toBe(40);
+  });
+
   test('a full chest takes nothing and the queue shows', () => {
     const { tiles, at } = stream(6);
     Object.assign(at(6, 4), { part: 'chest', face: 1 } satisfies Partial<Tile>);

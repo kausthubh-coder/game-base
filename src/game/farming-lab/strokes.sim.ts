@@ -1,6 +1,6 @@
 // A stroke is one use of one tool over at most 4 tiles in a line (section 3.2). Every edit the player makes is a
 // stroke, and the lab counts them.
-import { DEPTH, WIDTH, neighbors, point, toward, type Part, type Plant } from './board.sim.ts';
+import { DEPTH, WIDTH, isChest, neighbors, point, toward, type Part, type Plant } from './board.sim.ts';
 import { cutWheat } from './crops.sim.ts';
 import { knock } from './parts.sim.ts';
 import { capacity, giveInto, goodAt, storeOf, stored, take } from './goods.sim.ts';
@@ -145,7 +145,7 @@ export function stroke(r: Run, st: Stroke): string {
       }
       case 'put': {
         // Put what the bag holds into a chest: the bag's goods were already counted when they reached it.
-        if (s.tiles[i].part !== 'chest') continue;
+        if (!isChest(s.tiles[i].part)) continue;
         let room = capacity(r, i) - stored(r, i);
         for (const k of Object.keys(s.bag) as Item[]) {
           if (st.item && k !== st.item) continue;

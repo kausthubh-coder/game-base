@@ -2,7 +2,7 @@
 // and none for V3. It does what a player tending the farm would: pull a gate on ripe wheat, free a jammed
 // Gearling, shade a Rootsnare, carry wheat to the kitchen, pick up the farm's goods, cut ripe wheat, and sow
 // or replant what the build had planted. Each line it strokes is the one that covers the most.
-import { DEPTH, SIZE, WIDTH, cell, neighbors, toward } from './board.sim.ts';
+import { DEPTH, SIZE, WIDTH, cell, isChest, neighbors, toward } from './board.sim.ts';
 import { ripe } from './crops.sim.ts';
 import { stored } from './goods.sim.ts';
 import type { Lab } from './lab.sim.ts';
@@ -117,7 +117,7 @@ export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
     for (let i = 0; i < SIZE; i++) {
       const p = r.s.tiles[i].part;
       if (p === 'table') table = i;
-      if (p !== 'chest') continue;
+      if (!isChest(p)) continue;
       if (neighbors[i].some((j) => r.s.tiles[j].part === 'stove')) pantry = i;
       else if (field < 0 || stored(r, i) > stored(r, field)) field = i;
     }

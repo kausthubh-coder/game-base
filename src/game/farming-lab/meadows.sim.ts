@@ -94,7 +94,7 @@ const moss: Meadow = {
   v3(g) {
     g.ditch(7, 4, 12, 4).ditch(13, 2, 13, 4, -1).ditch(6, 2, 12, 2, -1);
     for (const x of [6, 8, 10, 12]) g.set(x, 3, { surface: 'stone', cover: 'roof' });
-    g.set(5, 2, { part: 'chest', face: 0, h: -1 }).part(9, 2, 'bridge');
+    g.set(5, 2, { part: 'bigchest', face: 0, h: -1 }).part(9, 2, 'bridge');
   },
 };
 
@@ -102,9 +102,9 @@ const moss: Meadow = {
 // sows its bank. V2 is the flushed terrace: a lower ditch at ground level runs east to a chest, with a sown
 // furrow of eight one step above it on each side, each behind a floodgate on the upper ditch by the spring. V3
 // adds a water clock in the upper ditch between the gates, and Dax sowing the stubble.
-const wheatField = (g: Ground) => {
+const wheatField = (g: Ground, chest: 'chest' | 'bigchest' = 'bigchest') => {
   g.raise(2, 4, 11, 5, 1).raise(2, 7, 11, 8, 1);
-  g.ditch(1, 6, 1, 6, 1).ditch(2, 6, 11, 6, 0).set(12, 6, { part: 'chest', face: 2, h: 0 });
+  g.ditch(1, 6, 1, 6, 1).ditch(2, 6, 11, 6, 0).set(12, 6, { part: chest, face: 2, h: 0 });
   for (const z of [5, 7]) {
     g.ditch(1, z, 9, z, 1).part(1, z, 'gate');
     for (let x = 2; x <= 9; x++) g.wheat(x, z, 0);
@@ -152,7 +152,7 @@ const thistle: Meadow = {
   },
   v3(g) {
     g.set(2, 4, { plant: 'none', surface: 'grass' }).plant(3, 5, 'thistle');
-    g.ditch(1, 6, 10, 6, -1).set(11, 6, { part: 'chest', face: 2, h: -1 }).part(1, 6, 'clock', 1, 12);
+    g.ditch(1, 6, 10, 6, -1).set(11, 6, { part: 'bigchest', face: 2, h: -1 }).part(1, 6, 'clock', 1, 12);
     for (let x = 1; x <= 12; x++) g.part(x, 4, x >= 4 && x <= 9 ? 'post' : 'fence');
     g.plant(10, 5, 'thistle').plant(11, 5, 'thistle').part(12, 5, 'fence').part(1, 5, 'fence');
   },
@@ -184,7 +184,7 @@ const gearling: Meadow = {
   v2: lap,
   v3(g) {
     lap(g);
-    g.set(15, 9, { part: 'chest', face: 2, h: -1 });
+    g.set(15, 9, { part: 'bigchest', face: 2, h: -1 });
   },
 };
 
@@ -230,7 +230,7 @@ const bait: Meadow = {
       g.set(8 + dx, 5 + dz, { cover: 'roof' });
   },
   v3(g) {
-    g.set(0, 8, { surface: 'spring' }).ditch(1, 8, 7, 8, -1).ditch(8, 8, 15, 8, -2).set(15, 9, { part: 'chest', face: 3, h: -2 });
+    g.set(0, 8, { surface: 'spring' }).ditch(1, 8, 7, 8, -1).ditch(8, 8, 15, 8, -2).set(15, 9, { part: 'bigchest', face: 3, h: -2 });
     for (const x of [3, 8, 13]) {
       ringed(g, x, 5);
       for (const [dx, dz] of [
@@ -252,8 +252,8 @@ const bait: Meadow = {
 // V1 branches the ditch past the den and plants a hedge on its bank. V2 has three hedges within 2 of the den
 // and the ditch deepened past the den's mouth to a chest. V3 adds a second den 4 tiles east sharing a row of
 // hedges with flowers between them, and a bee box across the ditch.
-const foxDitch = (g: Ground, to: number) =>
-  g.ditch(5, 6, 7, 6).ditch(8, 6, to, 6, -1).set(to + 1, 6, { part: 'chest', face: 2, h: -1 });
+const foxDitch = (g: Ground, to: number, chest: 'chest' | 'bigchest' = 'chest') =>
+  g.ditch(5, 6, 7, 6).ditch(8, 6, to, 6, -1).set(to + 1, 6, { part: chest, face: 2, h: -1 });
 const fox: Meadow = {
   name: 'Fox hedge',
   good: 'carrot_seeds',
@@ -271,7 +271,7 @@ const fox: Meadow = {
     for (const x of [7, 9, 10]) g.plant(x, 5, 'hedge');
   },
   v3(g) {
-    foxDitch(g, 14);
+    foxDitch(g, 14, 'bigchest');
     g.part(12, 4, 'den', 1);
     for (const x of [7, 9, 11, 13]) g.plant(x, 5, 'hedge');
     for (const x of [6, 10, 14]) g.plant(x, 5, 'flower');
@@ -309,7 +309,7 @@ const bees: Meadow = {
   },
   v3(g) {
     g.set(0, 6, { surface: 'grass' }).set(7, 6, { surface: 'spring' }).ditch(1, 6, 6, 6, -1).ditch(8, 6, 14, 6, -1);
-    g.set(0, 6, { part: 'chest', face: 0, h: -1 }).set(15, 6, { part: 'chest', face: 2, h: -1 });
+    g.set(0, 6, { part: 'bigchest', face: 0, h: -1 }).set(15, 6, { part: 'bigchest', face: 2, h: -1 });
     for (const x of [3, 7, 11]) g.set(x, 5, { plant: 'none', surface: 'grass' }).part(x, 5, 'beebox', 1);
     for (const x of [1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14]) g.plant(x, 5, 'flower').plant(x, 7, 'flower');
   },
@@ -338,14 +338,15 @@ const pond: Meadow = {
   v3(g) {
     comb(g);
     // A branch from the spring up the east side drops into the drain behind the banks.
-    g.ditch(12, 6, 12, 9).ditch(3, 6, 11, 6, -1).set(2, 6, { part: 'chest', face: 0, h: -1 });
+    g.ditch(12, 6, 12, 9).ditch(3, 6, 11, 6, -1).set(2, 6, { part: 'bigchest', face: 0, h: -1 });
   },
 };
 
 // 4.9 Lamp trap. By night. Reeds at the north-east edge and no water near them; a spring far west. V1 stands a
 // lamp in the open. V2 stands it on the bank of a deepened ditch to a chest, its front over the water. V3 has
 // two such lamps 4 apart in a line toward a frog at a dead end, with a third lamp by the frog.
-const trapDitch = (g: Ground) => g.ditch(4, 6, 13, 6, -1).set(3, 6, { part: 'chest', face: 0, h: -1 });
+const trapDitch = (g: Ground, chest: 'chest' | 'bigchest' = 'chest') =>
+  g.ditch(4, 6, 13, 6, -1).set(3, 6, { part: chest, face: 0, h: -1 });
 const trap: Meadow = {
   name: 'Lamp trap',
   good: 'glow_dust',
@@ -360,7 +361,7 @@ const trap: Meadow = {
     g.part(9, 5, 'lamp', 1);
   },
   v3(g) {
-    trapDitch(g);
+    trapDitch(g, 'bigchest');
     g.part(11, 5, 'lamp', 1).part(7, 5, 'lamp', 1).part(4, 4, 'lamp', 1);
   },
 };
@@ -440,7 +441,7 @@ const bramble: Meadow = {
 // gives Dax haul posts at the field chest and the pantry. V3 runs the field's drain on to the pantry chest and
 // moves Dax to sowing.
 const kitchenField = (g: Ground) => {
-  wheatField(g);
+  wheatField(g, 'chest');
   g.part(1, 6, 'clock', 1, 12);
   g.part(3, 11, 'table').part(5, 11, 'chest', 3);
 };

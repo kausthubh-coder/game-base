@@ -1,6 +1,6 @@
 // Goods (section 3.2): one per spot, rolling to lower ground, floating downstream, queueing, and taken only by a
 // chest's mouth. A chest has no radius.
-import { SIZE, toward, neighbors } from './board.sim.ts';
+import { SIZE, isChest, toward, neighbors } from './board.sim.ts';
 import { recordGot, recordMade } from './events.sim.ts';
 import { GOODS, WATER, steps } from './numbers.sim.ts';
 import { emptyCounts, type Good, type GotBy, type Item, type Run, type Producer } from './state.sim.ts';
@@ -65,7 +65,7 @@ export function stored(r: Run, i: number) {
 }
 export function capacity(r: Run, i: number) {
   const t = r.s.tiles[i];
-  return t.part === 'chest' ? GOODS.chestHolds : t.part === 'table' ? GOODS.tableHolds : 0;
+  return t.part === 'chest' ? GOODS.chestHolds : t.part === 'bigchest' ? GOODS.bigChestHolds : t.part === 'table' ? GOODS.tableHolds : 0;
 }
 function addTo(r: Run, i: number, item: Item, count: number) {
   storeOf(r, i)[item] += count;
@@ -133,7 +133,7 @@ export function stepGoods(r: Run) {
   }
   // A chest takes what floats through or comes to rest on its mouth, until it is full.
   for (let c = 0; c < SIZE; c++) {
-    if (s.tiles[c].part !== 'chest') continue;
+    if (!isChest(s.tiles[c].part)) continue;
     const m = mouthOf(r, c);
     if (m < 0 || !occupied[m]) continue;
     const g = s.goods.find((x) => x.at === m && !x.held);
