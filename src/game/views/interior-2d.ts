@@ -1,33 +1,53 @@
 // The 2D look of a room behind a door (`?interiors=2d`): one painted picture of the whole room, seen from above and
 // a little to the south, laid flat on the room's floor. The characters stand on it as sprites, as in the world.
 //
-// The picture is a placeholder painted here in code until the real one exists. The real one is a PNG of
-// ROOM_PIXELS a block: for the Lodge, 13 by 10 blocks, so 1040 by 800 pixels, at `ART.lodge`. Its top row of
-// blocks is the north wall's face, painted standing up; the rest is the floor and the furniture on it, each piece
-// over the cells the grid in src/game/interiors/rooms.sim.ts makes solid, so the hero walks where the picture
-// shows floor. Add the file to public/assets/manifest.json as the other textures are, then set its path in `ART`.
+// The north wall's face fills the top row. The painted furniture sits over the solid cells in rooms.sim.ts.
 import * as THREE from 'three';
 import { sizeOf, type RoomDef, type RoomId } from '../interiors/rooms.sim.ts';
 
 /** Pixels a block in a room's picture. */
 export const ROOM_PIXELS = 80;
 
-/** The painted pictures, by room. Empty until they are painted: the placeholder stands in. */
-export const ART: Partial<Record<RoomId, string>> = {};
+/** The painted pictures, by room. An unpainted room uses the placeholder. */
+export const ART: Partial<Record<RoomId, string>> = {
+  lodge: '/assets/interiors/lodge-2d.png',
+};
 
 export interface Room2d {
   readonly group: THREE.Group;
   dispose(): void;
 }
 
+async function artUrl(id: RoomId, source: string, signal: AbortSignal): Promise<string> {
+  const base = `${import.meta.env.BASE_URL}assets/`;
+  // The production build replaces the source file with the fingerprinted path in the manifest.
+  const response = await fetch(`${base}manifest.json`, { signal });
+  if (!response.ok) return source;
+  const manifest = await response.json() as { interiors?: { textures?: Partial<Record<RoomId, string>> } };
+  const path = manifest.interiors?.textures?.[id];
+  return path ? base + path : source;
+}
+
 export function buildRoom2d(room: RoomDef): Room2d {
   const { w, d } = sizeOf(room);
   const group = new THREE.Group();
   group.name = 'interior-2d';
-  const url = ART[room.id];
-  const texture = url ? new THREE.TextureLoader().load(url) : new THREE.CanvasTexture(placeholder(room));
+  const pending = new AbortController();
+  const texture = new THREE.Texture<HTMLCanvasElement | HTMLImageElement>(placeholder(room));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
+  texture.needsUpdate = true;
+  const source = ART[room.id];
+  if (source) {
+    void artUrl(room.id, source, pending.signal)
+      .then((url) => pending.signal.aborted ? null : new THREE.ImageLoader().loadAsync(url))
+      .then((picture) => {
+        if (!picture || pending.signal.aborted) return;
+        texture.image = picture;
+        texture.needsUpdate = true;
+      })
+      .catch(() => { /* Keep the placeholder if the painting is unavailable. */ });
+  }
   const material = new THREE.MeshBasicMaterial({ map: texture, fog: false });
   const geometry = new THREE.PlaneGeometry(w, d);
   geometry.rotateX(-Math.PI / 2);
@@ -38,6 +58,7 @@ export function buildRoom2d(room: RoomDef): Room2d {
   return {
     group,
     dispose() {
+      pending.abort();
       texture.dispose();
       material.dispose();
       geometry.dispose();

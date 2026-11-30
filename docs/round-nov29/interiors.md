@@ -147,3 +147,15 @@ The [comparison](../../.artifacts/interior-3d/beside-guild-hall.png) shows the h
 with Tamsin behind the counter. At [low](../../.artifacts/interior-3d/low.png) the full frame used
 5 draw calls and 9,035 triangles. At [high](../../.artifacts/interior-3d/high.png) it used 9 draw calls
 and 9,039 triangles. Both pictures use the game camera at 1440 × 900 after skipping to the blessing quest.
+
+## 2D look
+
+The Lodge now has a painted timber-and-plaster room. The hearth lights the oak floor and the woven rug
+stays flat underfoot. The axe rack, two bunks, ledger table and service counter sit on their collision
+cells, with bare planks behind the counter for Tamsin.
+
+The finished image is `public/assets/interiors/lodge-2d.png`. The manifest lists it under
+`interiors.textures.lodge`. The room reads the packaged path on entry. The green mat breaks the south
+wall at the walk-out doorway. Run `bun assets-src/interiors/build-lodge.mjs`
+to fit the generated paintings to the grid and export the 1040 by 800 PNG. The source images,
+layout stencil and prompts are beside that script.
