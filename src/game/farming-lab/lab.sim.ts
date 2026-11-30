@@ -4,6 +4,7 @@ import { spawnActor } from './actors.sim.ts';
 import { cell, stepMoss, type Tile } from './board.sim.ts';
 import { stepCreatures } from './creatures.sim.ts';
 import { stepCrops } from './crops.sim.ts';
+import { trimEvents } from './farms.sim.ts';
 import { stepGoods } from './goods.sim.ts';
 import { Ground, MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
 import { blankTiles, isNight, newRun, newState, refresh, type Dial, type LabState, type Run, type Species } from './state.sim.ts';
@@ -27,6 +28,7 @@ export function stepRun(r: Run) {
   stepCreatures(r);
   if (r.dirty) refresh(r);
   stepGoods(r);
+  if (s.tick % 20 === 0) trimEvents(s);
 }
 
 export function play(r: Run, st: Stroke) {
@@ -36,10 +38,17 @@ export function play(r: Run, st: Stroke) {
 }
 
 /** A lesson meadow, unbuilt or with one of its reference builds. V1 is played as its strokes. */
-export function createLab(id: MeadowId, build: Tier | 'none' = 'none', edit?: (g: Ground) => void) {
+export function createLab(
+  id: MeadowId,
+  build: Tier | 'none' = 'none',
+  edit?: (g: Ground) => void,
+  /** Changes the meadow itself, before the untouched land is kept. */
+  meadowEdit?: (g: Ground) => void,
+) {
   const m = MEADOWS[id];
   const g = new Ground();
   m.ground(g);
+  meadowEdit?.(g);
   const untouched = structuredClone(g.tiles);
   if (build === 'V2') m.v2(g);
   if (build === 'V3') m.v3(g);

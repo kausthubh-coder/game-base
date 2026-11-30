@@ -34,6 +34,8 @@ export interface Stroke {
   face?: number;
   /** A clock's period in seconds. */
   period?: number;
+  /** What a put stroke puts in a chest; everything when left out. */
+  item?: Item;
 }
 
 /** True when the tiles are distinct, at most 4, and one straight run of neighbours. */
@@ -145,6 +147,7 @@ export function stroke(r: Run, st: Stroke): string {
         if (s.tiles[i].part !== 'chest') continue;
         let room = capacity(r, i) - stored(r, i);
         for (const k of Object.keys(s.bag) as Item[]) {
+          if (st.item && k !== st.item) continue;
           const n = Math.min(room, s.bag[k]);
           if (!n) continue;
           s.bag[k] -= n;

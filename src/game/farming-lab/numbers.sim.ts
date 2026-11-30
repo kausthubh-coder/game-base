@@ -169,3 +169,22 @@ export const HAND = {
 
 /** How farms are found by counting, section 7. */
 export const FARMS = { window: 60, join: 2, livingWindows: 3, pipShare: 0.6, handsFree: 0.8, seen: 6 };
+
+/**
+ * Section 4.13's targets: goods in the bag or a chest after 5 minutes, V1, V2, V3. Pips are read against them.
+ * Check 5 holds the ratios, not these numbers.
+ */
+export const TARGETS: Record<string, readonly [number, number, number]> = {
+  moss: [5, 12, 48],
+  wheat: [40, 80, 290],
+  thistle: [5, 15, 150],
+  bait: [5, 20, 110],
+  fox: [5, 50, 100],
+  gearling: [5, 110, 270],
+  pond: [5, 15, 50],
+  bees: [5, 100, 300],
+  trap: [5, 50, 100],
+  rootsnare: [5, 12, 50],
+  bramble: [2, 5, 9],
+  kitchen: [20, 75, 145],
+};
