@@ -133,3 +133,17 @@ the floor clear. The placeholder in `interior-2d.ts` shows the layout.
 - Browser recordings of door, walk, hearth, Tamsin and out for both looks at low and high:
   `.artifacts/interiors/<look>-<quality>/recording.webm`, with pictures and `report.json` beside each. The high
   runs also save inside, reload the page, continue and check the room comes back.
+
+## 3D look
+
+In Tamsin's Lodge, a kettle hangs over a fire under a limewashed hood with patches of exposed masonry.
+Dried hops hang above the arched windows. The spare axes sit on a peg rack beside two made beds.
+An open ledger and inkpot face a bench. The lamp embroidered on Tamsin's counter cloth also hangs
+above the rack. The long green rug leads to a separate striped mat in the gap in the south wall.
+Walking onto that mat takes the player outside.
+
+The Saltgate guild hall sheet supplied the desk and bunks, and Hobb's kitchen supplied the hearth.
+The [comparison](../../.artifacts/interior-3d/beside-guild-hall.png) shows the hero just east of the fire,
+with Tamsin behind the counter. At [low](../../.artifacts/interior-3d/low.png) the full frame used
+5 draw calls and 9,035 triangles. At [high](../../.artifacts/interior-3d/high.png) it used 9 draw calls
+and 9,039 triangles. Both pictures use the game camera at 1440 × 900 after skipping to the blessing quest.
