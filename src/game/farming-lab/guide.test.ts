@@ -10,6 +10,7 @@ import {
   restoreOnLoad,
   savedStep,
   waitHint,
+  watchText,
 } from './guide.sim.ts';
 import { createLab } from './lab.sim.ts';
 import { MEADOWS, type MeadowId } from './meadows.sim.ts';
@@ -67,6 +68,15 @@ describe('the lab page guide', () => {
     const refused = guidedClick(step, { id: 'dig', label: 'Dig' }, step.stroke.tiles[0], null, () => 'No.');
     expect(refused).toEqual({ advanced: false, feedback: 'No.' });
     expect(guidedClick(step, { id: 'inspect', label: 'Look' }, 0, null, (st) => lab.stroke(st))).toBeNull();
+  });
+
+  test('the closing line names only the builds still to see', () => {
+    // An earlier note: V3 loaded still said "Load V2 or V3".
+    expect(watchText('bread', 'none')).toBe('Watch the bread come. Load V2 or V3 to see the better builds.');
+    expect(watchText('bread', 'V1')).toContain('Load V2 or V3');
+    expect(watchText('bread', 'V2')).toBe('Watch the bread come. Load V3 to see the best build.');
+    expect(watchText('bread', 'V3')).toBe('Watch the bread come. This is its best build.');
+    expect(watchText('bread', 'V3')).not.toContain('Load');
   });
 
   test('a reload opens the saved meadow, with its build and guide step', () => {

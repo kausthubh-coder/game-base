@@ -243,6 +243,9 @@ try {
     await click('V3');
     await click('Load it');
     await page.locator('[data-build="V3"][aria-pressed="true"]').waitFor();
+    // At V3 the closing line names no better build to load.
+    const v3Guide = await instruction.innerText();
+    assert.equal(v3Guide, 'Watch the wheat come. This is its best build.', 'V3 names no build left to load');
     await click('Mound');
     await page.locator('#scene').focus();
     await page.keyboard.press('Enter');
@@ -319,7 +322,7 @@ try {
       speedBottom: document.querySelector('#speed').getBoundingClientRect().bottom,
     }));
     save('controls', {
-      mossReloaded, afterDig, reloaded, wrongTool, beforeCancel, afterCancel, afterV3Reload,
+      mossReloaded, afterDig, reloaded, v3Guide, wrongTool, beforeCancel, afterCancel, afterV3Reload,
       phoneGuide, phonePickupHint, phoneAfterPickup, phoneWheatDig, phone, narrow, overlappingTags, brambleRates, brambleCount, errors,
     });
   } else {

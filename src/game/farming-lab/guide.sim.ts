@@ -96,6 +96,12 @@ export function waitHint(r: Run, good: string, got = 0, name = 'good'): Hint | n
 /** Sown in a ditch's furrow, where water from a gate carries the cut wheat away. */
 const furrowed = (r: Run, i: number) => r.s.tiles[i].surface === 'ditch';
 
+/** What to do once the farm is built and needs nothing: watch it, and load the builds that are still better. */
+export function watchText(name: string, build: string) {
+  const more = build === 'V3' ? 'This is its best build.' : build === 'V2' ? 'Load V3 to see the best build.' : 'Load V2 or V3 to see the better builds.';
+  return `Watch the ${name} come. ${more}`;
+}
+
 /** A saved meadow, as the page keeps it. */
 export interface SavedMeadow {
   build?: string;

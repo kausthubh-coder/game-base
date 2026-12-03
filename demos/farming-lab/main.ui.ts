@@ -12,6 +12,7 @@ import {
   waitHint,
   type GuideStep,
   type SavedMeadow,
+  watchText,
 } from '../../src/game/farming-lab/guide.sim.ts';
 import { capacity, stored } from '../../src/game/farming-lab/goods.sim.ts';
 import { createLab, type Lab } from '../../src/game/farming-lab/lab.sim.ts';
@@ -398,7 +399,7 @@ function hud() {
     : hint
       ? hint.text
       : lesson
-      ? `Watch the ${goodName(lesson.good).toLowerCase()} come. Load V2 or V3 to see the better builds.`
+      ? watchText(goodName(lesson.good).toLowerCase(), build)
       : place === 'sorting'
         ? 'Two chutes sort the furrow’s chest: wheat to the big chest, the rest to the small one. Click a chute or the storehouse.'
         : 'Every creature and part on one hillside. Build what you like.';
