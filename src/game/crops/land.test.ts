@@ -170,26 +170,30 @@ describe('stubble and the flush', () => {
   });
 
   /**
-   * The flushed furrow, on the real homestead: the trench runs from the pond along z -229; one row south at
-   * z -230 a ditch dug a block deeper runs from 14 to 18 into a chest at 19, -230. A floodgate at 15, -229 holds
-   * back the trench, so the trench's last two tiles at 16 and 17 are a dry furrow, damp from the deep ditch beside
-   * it. Wheat is sown in the furrow's tilled bed.
+   * The flushed furrow, on the real homestead. The trench runs from the pond along z -229 to x 14. One row south,
+   * a ditch a block deeper runs from 14 to 18 into a chest standing level with it at 19. The trench goes on past
+   * a floodgate at 15 as a furrow at 16 and 17: dry while the gate is shut, damp from the deep ditch beside it.
+   * Wheat is sown in the furrow's tilled bed.
    */
   function furrow(): Play {
     const p = homestead({ floodgate: 1, collector_chest: 1 });
-    trench(p);
-    // The chest stands in a hole two deep at the deep ditch's end, level with it, its mouth on the last tile.
+    trench(p, 14);
+    // The chest stands in a hole two deep, level with the deep ditch, its mouth on the ditch's last tile.
     dig(p, 19, -230);
     click(p, 'spade', 19, G - 1, -230);
     click(p, 'collector_chest', 19, G - 2, -230, { x: 18, z: -230 });
-    for (let x = 14; x <= 18; x++) dig(p, x, -230);
+    // The deep ditch: its first tile, beside the trench's end, is deepened while the water there has nowhere to go
+    // (on the land only a ditch's end deepens). Each next tile is dry when dug, so the spade digs it twice.
+    dig(p, 14, -230);
     away(p);
     p.advance(1);
-    // The spade deepens each wet tile of the row once.
-    for (let x = 14; x <= 18; x++) {
+    click(p, 'spade', 14, G - 1, -230);
+    for (let x = 15; x <= 18; x++) {
+      dig(p, x, -230);
       click(p, 'spade', x, G - 1, -230);
-      p.advance(0.2);
     }
+    // The trench on past the gate's place: the furrow.
+    for (const x of [15, 16, 17]) dig(p, x, TRENCH_Z);
     away(p);
     p.advance(1);
     for (let x = 14; x <= 18; x++) expect(p.sys.farms.tile?.(x, -230)).toMatchObject({ surface: 'ditch', h: G - 1, water: 'wet' });
