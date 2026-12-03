@@ -38,8 +38,8 @@ const STYLE = /* css */ `
 .ui-book .fm-dia { flex: none; width: 10px; height: 10px; rotate: 45deg; background: var(--ui-gold-bright); box-shadow: 0 0 6px rgb(240 212 138 / 0.7); }
 .ui-book .fm-dia.is-done { background: var(--ui-done-light); box-shadow: 0 0 6px rgb(169 208 138 / 0.7); }
 .ui-book .fm-dia.is-new { background: var(--ui-new); }
-.ui-book .fm-good { flex: none; width: 32px; height: 32px; margin: -4px 0; image-rendering: pixelated; }
-.ui-book .fm-good > .ui-cell { display: block; width: 100%; height: 100%; }
+.ui-book .fm-tag-good { flex: none; width: 32px; height: 32px; margin: -4px 0; image-rendering: pixelated; }
+.ui-book .fm-tag-good > .ui-cell { display: block; width: 100%; height: 100%; }
 .ui-book .fm-pips { display: inline-flex; gap: 5px; align-items: center; }
 .ui-book .fm-pips > .fm-dia.is-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ui-gold); }
 .ui-book .fm-free { padding: 1px 8px; border-radius: 999px; font: 800 11px/16px var(--ui-font); letter-spacing: 0.04em; text-transform: uppercase;
@@ -530,7 +530,7 @@ export function install(view: GameView): void {
     const key = keyOf(farm);
     let tag = tags.get(key);
     if (!tag) {
-      const good = el('span', { class: 'fm-good', 'aria-hidden': 'true' });
+      const good = el('span', { class: 'fm-tag-good', 'aria-hidden': 'true' });
       const title = el('b');
       const sub = el('i');
       const dots = pips(0);

@@ -267,7 +267,8 @@ export function install(view: GameView): void {
     farmState = new Float32Array(placements.length);
     for (let i = 0; i < farmList.length; i++) farmState[i] = farmTarget(farmList[i], board);
     farmBatch = createFarmPartBatch(placements, detail, material);
-    farmBatch.group.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+    const shadows = QUALITY[view.ctx.quality].propShadows;
+    farmBatch.group.traverse((o) => { o.castShadow = shadows; o.receiveShadow = true; });
     group.add(farmBatch.group);
     farmBatch.update(stateAt);
   }
@@ -314,12 +315,13 @@ export function install(view: GameView): void {
   function drawFarm(dt: number) {
     const placeables = sys.placeables;
     const list = placeables?.all() ?? [];
-    const detail = QUALITY[view.ctx.quality].propDetail;
+    // The detail level and whether props cast shadows: both build the batch again.
+    const detail = QUALITY[view.ctx.quality].propDetail + (QUALITY[view.ctx.quality].propShadows ? 10 : 0);
     const sig = farmSignature(list);
     if (sig !== farmSig || detail !== farmDetail) {
       farmSig = sig;
       farmDetail = detail;
-      buildFarm(list, detail);
+      buildFarm(list, QUALITY[view.ctx.quality].propDetail);
     }
     if (!farmBatch) return;
     const board = landOf(game)?.board() ?? null;

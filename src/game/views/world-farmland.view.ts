@@ -62,10 +62,12 @@ const NEED_WORDS: Record<Need | 'take', string> = {
 
 /** Seconds a sound's ring grows, and then fades. */
 const RING_GROW = 0.4, RING_FADE = 0.35;
+/** A need bubble's size in meters: about a Mossling's height, so it reads at the 2.5D camera's middle zoom. */
+const BUBBLE_SIZE = 0.85;
 /** Seconds a new good bounces with a puff beside it. */
 const POP = 0.6;
 /** The stain of damp ground runs this far past its tile on each side. */
-const SPREAD = 0.17;
+const SPREAD = 1 / 6;
 /** Above the drawn ground, so the decals never fight with it. */
 const LIFT = 0.03;
 /** How the board's moss steps read as 0 to 1. */
@@ -194,6 +196,28 @@ export function install(view: GameView): void {
       pen2d.fillRect(x + fx, y + fy, 2, 2);
     }
   }
+  /**
+   * A stain that fills its cell and fades over the last quarter to each edge, so the quads of side-by-side damp
+   * tiles, which overlap by that much, join into one band. Flecks of a second colour on top.
+   */
+  function stain(cell: number, rgb: readonly [number, number, number], alpha: number, fleck: readonly [number, number, number] | null, seed: number) {
+    const img = pen2d.createImageData(SIDE, SIDE);
+    const fade = SIDE / 4;
+    let s = seed;
+    for (let y = 0; y < SIDE; y++)
+      for (let x = 0; x < SIDE; x++) {
+        const edge = Math.min(x + 0.5, y + 0.5, SIDE - x - 0.5, SIDE - y - 0.5);
+        s = (s * 1103515245 + 12345) & 0x7fffffff;
+        const grain = 0.9 + 0.2 * ((s >> 8) % 100) / 100;
+        const k = (y * SIDE + x) * 4;
+        img.data[k] = rgb[0]; img.data[k + 1] = rgb[1]; img.data[k + 2] = rgb[2];
+        img.data[k + 3] = Math.round(255 * Math.min(1, alpha * grain) * Math.min(1, edge / fade));
+        if (fleck && edge > fade && (s >> 4) % 23 === 0) {
+          img.data[k] = fleck[0]; img.data[k + 1] = fleck[1]; img.data[k + 2] = fleck[2]; img.data[k + 3] = 230;
+        }
+      }
+    pen2d.putImageData(img, cellX(cell), cellY(cell));
+  }
   function paintAtlas() {
     pen2d.clearRect(0, 0, canvas.width, canvas.height);
     // A blob shadow.
@@ -217,34 +241,20 @@ export function install(view: GameView): void {
     pen2d.strokeRect(x + 2.5, y + 2.5, SIDE - 5, SIDE - 5);
     pen2d.fillStyle = 'rgba(240,212,138,0.18)';
     pen2d.fillRect(x + 4, y + 4, SIDE - 8, SIDE - 8);
-    // Bubbles: a dark rim, a cream face, a tail down to the left. Each need's picture inside one.
-    for (let k = -1; k < NEEDS.length; k++) {
-      const c = k < 0 ? BUBBLE : NEED0 + k;
-      x = cellX(c); y = cellY(c);
-      pen2d.fillStyle = '#3b2a1e';
-      pen2d.beginPath();
-      pen2d.roundRect(x + 1, y + 1, 30, 25, 7);
-      pen2d.moveTo(x + 6, y + 23); pen2d.lineTo(x + 14, y + 23); pen2d.lineTo(x + 3, y + 31);
-      pen2d.fill();
-      pen2d.fillStyle = '#fff6dd';
-      pen2d.beginPath();
-      pen2d.roundRect(x + 3, y + 3, 26, 21, 6);
-      pen2d.moveTo(x + 7, y + 22); pen2d.lineTo(x + 12, y + 22); pen2d.lineTo(x + 5, y + 28);
-      pen2d.fill();
-      if (k >= 0 && view.assets.iconNames().includes(`farm-need-${NEEDS[k]}`)) {
-        const icon = view.assets.icon(`farm-need-${NEEDS[k]}`);
-        const img = icon.texture.image as { data: Uint8Array; width: number };
-        const data = new ImageData(icon.tile, icon.tile);
-        for (let r = 0; r < icon.tile; r++) {
-          const from = ((icon.y + r) * img.width + icon.x) * 4;
-          data.data.set(img.data.subarray(from, from + icon.tile * 4), r * icon.tile * 4);
-        }
-        const tmp = document.createElement('canvas');
-        tmp.width = tmp.height = icon.tile;
-        tmp.getContext('2d')!.putImageData(data, 0, 0);
-        pen2d.drawImage(tmp, x + 6, y + 3, 20, 20);
-      }
-    }
+    // The bubble: a dark rim, a cream face, a tail down to the left. Its picture is drawn over it from its own cell,
+    // at the sheet's full size, so a 32 px icon is not squeezed into the face.
+    x = cellX(BUBBLE); y = cellY(BUBBLE);
+    pen2d.fillStyle = '#3b2a1e';
+    pen2d.beginPath();
+    pen2d.roundRect(x + 1, y + 1, 30, 25, 7);
+    pen2d.moveTo(x + 6, y + 23); pen2d.lineTo(x + 14, y + 23); pen2d.lineTo(x + 3, y + 31);
+    pen2d.fill();
+    pen2d.fillStyle = '#fff6dd';
+    pen2d.beginPath();
+    pen2d.roundRect(x + 3, y + 3, 26, 21, 6);
+    pen2d.moveTo(x + 7, y + 22); pen2d.lineTo(x + 12, y + 22); pen2d.lineTo(x + 5, y + 28);
+    pen2d.fill();
+    NEEDS.forEach((n, k) => blit(`farm-need-${n}`, NEED0 + k));
     blit('farm-take', HAND);
     blit('farm-startle', STARTLE);
     blit('farm-give-puff', PUFF);
@@ -253,8 +263,8 @@ export function install(view: GameView): void {
     ['farm-vine-left', 'farm-vine-back', 'farm-vine-right'].forEach((n, k) => blit(n, VINE0 + k));
     // Ground states. Damp soil dark brown with bright flecks; damp grass a darker green-brown; damp stone dark and
     // glossy; moss green; churned soil in rough clods; stubble short pale stalks; a lamp's pool warm.
-    blot(DAMP, 'rgba(44,30,18,0.78)', 'rgba(44,30,18,0)', 'rgba(150,190,220,0.8)', 7);
-    blot(DAMP_GRASS, 'rgba(26,40,22,0.5)', 'rgba(26,40,22,0)', null, 0);
+    stain(DAMP, [44, 30, 18], 0.78, [150, 190, 220], 7);
+    stain(DAMP_GRASS, [22, 38, 24], 0.42, null, 3);
     x = cellX(STONE_DAMP); y = cellY(STONE_DAMP);
     pen2d.fillStyle = 'rgba(38,44,52,0.62)';
     pen2d.fillRect(x + 2, y + 2, SIDE - 4, SIDE - 4);
@@ -776,10 +786,14 @@ export function install(view: GameView): void {
         const bob = 0.03 * Math.sin(time * 2.4 + a.id);
         if (n === TAKE) {
           const good = OWN_GOOD[a.kind];
-          beside(cues, BUBBLE, ax, ay, az, 0.32, head + 0.35 + bob, 0.62);
-          if (good) beside(cues, cellOf(good), ax, ay, az, 0.32, head + 0.39 + bob, 0.34);
-          beside(cues, HAND, ax, ay, az, 0.52, head + 0.22 + bob, 0.3);
-        } else beside(cues, NEED0 + n, ax, ay, az, 0.32, head + 0.35 + bob, 0.62);
+          beside(cues, BUBBLE, ax, ay, az, 0.4, head + 0.42 + bob, BUBBLE_SIZE);
+          if (good) beside(cues, cellOf(good), ax, ay, az, 0.4, head + 0.47 + bob, BUBBLE_SIZE * 0.62);
+          // The hand sits on the bubble's lower right corner, outside the good, so the two never read as one thing.
+          beside(cues, HAND, ax, ay, az, 0.4 + BUBBLE_SIZE * 0.48, head + 0.42 - BUBBLE_SIZE * 0.3 + bob, BUBBLE_SIZE * 0.42);
+        } else {
+          beside(cues, BUBBLE, ax, ay, az, 0.4, head + 0.42 + bob, BUBBLE_SIZE);
+          beside(cues, NEED0 + n, ax, ay, az, 0.4, head + 0.47 + bob, BUBBLE_SIZE * 0.62);
+        }
       }
     }
 
@@ -862,7 +876,7 @@ export function install(view: GameView): void {
           lensRead = time;
           readLens(b, i);
         }
-        const on = view.project(cx, top + 0.6, cz, point);
+        const on = view.project(cx, top + 2.4, cz, point);
         if (on) {
           lens.style.display = '';
           lens.style.transform = `translate(calc(${on.x.toFixed(0)}px - 50%), calc(${on.y.toFixed(0)}px - 100% - 18px))`;
