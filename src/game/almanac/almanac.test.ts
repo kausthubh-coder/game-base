@@ -42,10 +42,10 @@ test('the book has a page for each creature, the pet, the crop and the eight peo
 test('the mossling page has the exact words of the field book', () => {
   const { almanac } = book();
   expect(almanac.page('mossling')!.facts).toEqual([
-    { id: 'comes', column: 'needs', text: 'Comes to: damp mossy stone in shade.', known: false },
-    { id: 'fears', column: 'needs', text: 'Fears: dry ground and the open sun.', known: false },
-    { id: 'gives', column: 'gives', text: 'Gives: moss fiber, 10 a day each.', known: false },
-    { id: 'proved', column: 'gives', text: 'Proved: a fed pair brings a third.', known: false },
+    { id: 'comes', column: 'needs', text: 'Comes to: stone that is damp and out of the light.', known: false },
+    { id: 'fears', column: 'needs', text: 'Fears: sun on its stone, and a stone gone dry.', known: false },
+    { id: 'gives', column: 'gives', text: 'Gives: a tuft of moss fiber after each rest.', known: false },
+    { id: 'proved', column: 'gives', text: 'Proved: a sudden sound makes a rested one shed at once.', known: false },
   ]);
 });
 

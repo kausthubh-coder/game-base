@@ -66,10 +66,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'mossling',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: damp mossy stone in shade.' },
-      { id: 'fears', column: 'needs', text: 'Fears: dry ground and the open sun.' },
-      { id: 'gives', column: 'gives', text: 'Gives: moss fiber, 10 a day each.' },
-      { id: 'proved', column: 'gives', text: 'Proved: a fed pair brings a third.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: stone that is damp and out of the light.' },
+      { id: 'fears', column: 'needs', text: 'Fears: sun on its stone, and a stone gone dry.' },
+      { id: 'gives', column: 'gives', text: 'Gives: a tuft of moss fiber after each rest.' },
+      { id: 'proved', column: 'gives', text: 'Proved: a sudden sound makes a rested one shed at once.' },
     ],
   },
   {
@@ -78,10 +78,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'burrower',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: the darkest carrots it can reach, at night.' },
-      { id: 'fears', column: 'needs', text: 'Fears: light. It will not come near a lamp.' },
-      { id: 'gives', column: 'gives', text: 'Gives: copper, 1 a block every two days.' },
-      { id: 'proved', column: 'gives', text: 'Proved: it surfaces at the darkest carrots in reach.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: a carrot it can smell, coming up on dark soil.' },
+      { id: 'fears', column: 'needs', text: 'Fears: light. Stone and water stop its tunnel.' },
+      { id: 'gives', column: 'gives', text: 'Gives: copper where it comes up.' },
+      { id: 'proved', column: 'gives', text: 'Proved: ringed in stone, it works round the carrot again and again.' },
     ],
   },
   {
@@ -90,10 +90,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'gearling',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: any running machine within sixteen blocks.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: the sound of a turning waterwheel.' },
       { id: 'fears', column: 'needs', text: 'Fears: nothing. Fences turn it.' },
-      { id: 'gives', column: 'gives', text: 'Gives: a gear spring for each pit it stops in.' },
-      { id: 'proved', column: 'gives', text: 'Proved: it stops dead where there is no light.' },
+      { id: 'gives', column: 'gives', text: 'Gives: a gear spring when it drops onto stone, wound.' },
+      { id: 'proved', column: 'gives', text: 'Proved: rolling winds it. A short loop makes nothing.' },
     ],
   },
   {
@@ -102,10 +102,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'frog',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: the bank under a lamp.' },
-      { id: 'fears', column: 'needs', text: 'Fears: nothing on its own pond.' },
-      { id: 'gives', column: 'gives', text: 'Gives: frog slick, 2 for each frog fed.' },
-      { id: 'proved', column: 'gives', text: 'Proved: it eats any lanternfly within three blocks.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: the still end of a ditch.' },
+      { id: 'fears', column: 'needs', text: 'Fears: water running past its end.' },
+      { id: 'gives', column: 'gives', text: 'Gives: frog slick for each lanternfly it eats.' },
+      { id: 'proved', column: 'gives', text: 'Proved: it snaps any lanternfly that passes close.' },
     ],
   },
   {
@@ -114,10 +114,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'bee',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: every flower within ten blocks.' },
-      { id: 'fears', column: 'needs', text: 'Fears: a field planted wall to wall, and a farm on Take.' },
-      { id: 'gives', column: 'gives', text: 'Gives: honey and wax, 4 a day a box.' },
-      { id: 'proved', column: 'gives', text: 'Proved: crops they visit ripen faster.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: a box with three flowers near it.' },
+      { id: 'fears', column: 'needs', text: 'Fears: night, and a loud sound.' },
+      { id: 'gives', column: 'gives', text: 'Gives: honey and wax, a comb every third trip.' },
+      { id: 'proved', column: 'gives', text: 'Proved: a crop beside the flowers they visit grows faster.' },
     ],
   },
   {
@@ -126,10 +126,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'thistlehog-calmed',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: its strip of thistles, and any post on it.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: thistles to graze, and any post on its way.' },
       { id: 'fears', column: 'needs', text: 'Fears: a sudden noise. It bolts in a straight line.' },
-      { id: 'gives', column: 'gives', text: 'Gives: quills, 6 a day at a walk, 18 at a run.' },
-      { id: 'proved', column: 'gives', text: 'Proved: a clapper sends it past every post at a run.' },
+      { id: 'gives', column: 'gives', text: 'Gives: a quill at each post it scratches.' },
+      { id: 'proved', column: 'gives', text: 'Proved: bolting, it drops a quill at every post it brushes.' },
     ],
   },
   {
@@ -138,10 +138,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'rootsnare-calmed',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: a roof with a hatch.' },
-      { id: 'fears', column: 'needs', text: 'Fears: the dark. It grows nothing shut in.' },
-      { id: 'gives', column: 'gives', text: 'Gives: vine rope, 2 a day.' },
-      { id: 'proved', column: 'gives', text: 'Proved: it sleeps in sunlight, and grows vine while it sleeps.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: sunlight, and sleeps in it.' },
+      { id: 'fears', column: 'needs', text: 'Fears: nothing while it sleeps. Awake, it grabs what lies near.' },
+      { id: 'gives', column: 'gives', text: 'Gives: vine rope, a length for each it grew.' },
+      { id: 'proved', column: 'gives', text: 'Proved: it grows vine while it sleeps in sunlight, and lets go when it wakes.' },
     ],
   },
   {
@@ -152,8 +152,8 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     facts: [
       { id: 'comes', column: 'needs', text: 'Comes to: Wren, and the strip she walks him.' },
       { id: 'fears', column: 'needs', text: 'Fears: nothing that has not hurt him.' },
-      { id: 'gives', column: 'gives', text: 'Gives: tilled ground, old brass and tusk tips.' },
-      { id: 'proved', column: 'gives', text: 'Proved: he roots up whatever ground he walks on.' },
+      { id: 'gives', column: 'gives', text: 'Gives: churned ground, old brass and tusk tips.' },
+      { id: 'proved', column: 'gives', text: 'Proved: fresh ground wears his tusks.' },
     ],
   },
   {
@@ -188,10 +188,10 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
     picture: 'lanternfly-world',
     kind: 'creature',
     facts: [
-      { id: 'comes', column: 'needs', text: 'Comes to: the brightest light within twelve blocks, at night.' },
+      { id: 'comes', column: 'needs', text: 'Comes to: the nearest lit lamp, at night.' },
       { id: 'fears', column: 'needs', text: 'Fears: nothing. A frog eats it.' },
-      { id: 'gives', column: 'gives', text: 'Gives: glow dust in a lamp trap, 10 on a dry night.' },
-      { id: 'proved', column: 'gives', text: 'Proved: every lamp in reach takes a share of the flies.' },
+      { id: 'gives', column: 'gives', text: 'Gives: glow dust under each lamp it circles.' },
+      { id: 'proved', column: 'gives', text: 'Proved: every lamp takes a share of the flies.' },
     ],
   },
   person('tamsin', 'Tamsin', 'To see one plot kept', 'The Almanac, an axe and dry advice'),
