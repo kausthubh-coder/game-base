@@ -12,7 +12,7 @@ export const farmingLab: HeadlessScenario = {
   about: 'Each farm’s V1, V2 and V3 make goods, V2 at least 1.5 times V1, V3 at least 1.5 times V2 and 3 times V1, V3 with no hand.',
   seed: 21,
   headless: true,
-  inputs: (Object.keys(MEADOWS) as MeadowId[]).map((id, k) => ({
+  inputs: (Object.keys(MEADOWS) as MeadowId[]).map<HeadlessScenario['inputs'][number]>((id, k) => ({
     name: `${MEADOWS[id].name}: five minutes of V1, V2 and V3`,
     run() {
       if (k === 0) console.log(HEADER);
@@ -38,7 +38,7 @@ export const farmingLab: HeadlessScenario = {
       return {
         steps: 6000,
         state: { wheat: row.wheat, rest: row.rest },
-        facts: [
+        facts: <[string, boolean][]>[
           ['the wheat chest holds only wheat, and plenty of it', row.wheatOnly && row.wheat >= 100],
           ['the other chest holds the rest and no wheat', row.restNoWheat && row.rest > 0],
           ['every good that reached a chest is in a chest, a chute or the bag', row.kept],
