@@ -1,4 +1,4 @@
-// Rooms behind doors, behind `?interiors=3d` or `?interiors=2d`. Without the flag this installs nothing.
+// Rooms behind doors: 3D unless the address asks for `?interiors=2d`; `?interiors=off` installs nothing.
 //
 // It adds the rules (src/game/interiors/interiors.sim.ts) to the kernel, then does the picture's part:
 // - the fade: a black sheet over the page, as dark as the rules' `fade()`;
