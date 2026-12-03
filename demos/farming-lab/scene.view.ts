@@ -622,6 +622,19 @@ export function createLabView(
 
   return {
     draw,
+    /** The gold arrow's box on screen, in client pixels, or null when no step or hint is up. */
+    guideBox() {
+      if (!guideArrow.visible) return null;
+      pickVector.copy(guideArrow.position).project(camera);
+      const rect = canvas.getBoundingClientRect(),
+        pixels = rect.height / (camera.top - camera.bottom);
+      const x = rect.left + ((pickVector.x + 1) * rect.width) / 2,
+        y = rect.top + ((1 - pickVector.y) * rect.height) / 2,
+        // Half the sprite, and the 0.1 tile it bobs by.
+        w = (guideArrow.scale.x * pixels) / 2,
+        h = ((guideArrow.scale.y + 0.2) * pixels) / 2;
+      return { left: x - w, right: x + w, top: y - h, bottom: y + h };
+    },
     /** Where a point over the board shows on screen, `lift` tiles above the ground. */
     screenAt(x: number, z: number, lift = 0.05) {
       const y = elevation(current ? current.s.tiles[cell(Math.round(x), Math.round(z))].h : 0);

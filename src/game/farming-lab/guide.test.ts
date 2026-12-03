@@ -3,6 +3,7 @@ import { cell } from './board.sim.ts';
 import { findFarms } from './farms.sim.ts';
 import { storedOf } from './goods.sim.ts';
 import {
+  clearOfMarker,
   guidedClick,
   guideSteps,
   guideText,
@@ -77,6 +78,22 @@ describe('the lab page guide', () => {
     expect(watchText('bread', 'V2')).toBe('Watch the bread come. Load V3 to see the best build.');
     expect(watchText('bread', 'V3')).toBe('Watch the bread come. This is its best build.');
     expect(watchText('bread', 'V3')).not.toContain('Load');
+  });
+
+  test('a tag over the gold marker moves the short way out of it, past the other tags', () => {
+    // docs/bugs/farming-lab-kitchen-guide-arrow-covered.md: the 0/40 and Hobb's tag covered the arrow.
+    const marker = { left: 100, right: 124, top: 200, bottom: 230 };
+    const box = (left: number, right: number, top: number, bottom: number) => ({ left, right, top, bottom });
+    // The chest's 0/40 over the arrow's top goes up; a tag over its foot goes down; a tag beside it stays.
+    expect(clearOfMarker([box(95, 130, 190, 206)], marker)).toEqual([-8]);
+    expect(clearOfMarker([box(80, 150, 222, 238)], marker)).toEqual([10]);
+    expect(clearOfMarker([box(124, 160, 205, 220), box(95, 130, 170, 200)], marker)).toEqual([0, 0]);
+    // Two tags over the arrow's top both go up, one above the other, not on top of each other.
+    const kitchen = [box(90, 140, 196, 212), box(98, 128, 198, 214)];
+    const dy = clearOfMarker(kitchen, marker);
+    const moved = kitchen.map((b, i) => ({ ...b, top: b.top + dy[i], bottom: b.bottom + dy[i] }));
+    for (const b of moved) expect(b.bottom).toBeLessThanOrEqual(marker.top - 2);
+    expect(moved[1].bottom <= moved[0].top - 2 || moved[0].bottom <= moved[1].top - 2).toBe(true);
   });
 
   test('a reload opens the saved meadow, with its build and guide step', () => {

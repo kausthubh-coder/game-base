@@ -4,6 +4,7 @@
 import { LIGHT_LAMP, LIGHT_SUN, WIDTH, DEPTH, cell, hasMoss, isChest, point, toward } from '../../src/game/farming-lab/board.sim.ts';
 import { findFarms } from '../../src/game/farming-lab/farms.sim.ts';
 import {
+  clearOfMarker,
   guideSteps,
   guideText,
   guidedClick,
@@ -384,6 +385,17 @@ function tags() {
     tag(p.x, p.z, 2.4, `${goodName(f.good)}${rate} · ${pips}${f.handsFree ? ' · hands-free' : ''}`, 'farm');
   }
   placeRates(tagPool, firstChest, firstRate, n, rect);
+  // The gold arrow is the next thing to click: a tag over it moves the short way out.
+  const marker = view.guideBox();
+  if (marker) {
+    // A DOMRect's sides are getters, so copy them out.
+    const boxes = tagPool.slice(0, n).map((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { left, right, top, bottom };
+    });
+    const dy = clearOfMarker(boxes, marker);
+    for (let k = 0; k < n; k++) if (dy[k]) tagPool[k].style.top = `${Number.parseFloat(tagPool[k].style.top) + dy[k]}px`;
+  }
   for (let k = n; k < tagPool.length; k++) tagPool[k].hidden = true;
 }
 

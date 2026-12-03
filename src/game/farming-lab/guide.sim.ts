@@ -102,6 +102,47 @@ export function watchText(name: string, build: string) {
   return `Watch the ${name} come. ${more}`;
 }
 
+/** A screen box, in pixels. */
+export interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const overlaps = (a: Box, b: Box, gap: number) =>
+  a.right + gap > b.left && a.left < b.right + gap && a.bottom + gap > b.top && a.top < b.bottom + gap;
+
+/**
+ * How far to move each tag up or down so none covers the guide marker. A tag over it moves the short way out,
+ * then on past any tag it would land on, in the same direction; a tag that is clear stays. The marker is the next
+ * thing to click, so the tags give way to it, never the other way.
+ */
+export function clearOfMarker(tags: readonly Box[], marker: Box, gap = 2) {
+  const at = tags.map((t) => ({ ...t }));
+  const dy = tags.map(() => 0);
+  const shift = (b: Box, d: number) => {
+    b.top += d;
+    b.bottom += d;
+  };
+  for (let i = 0; i < at.length; i++) {
+    const b = at[i];
+    if (!overlaps(b, marker, 0)) continue;
+    const up = marker.top - gap - b.bottom,
+      down = marker.bottom + gap - b.top;
+    const goUp = -up <= down;
+    shift(b, goUp ? up : down);
+    // Each pass steps past one tag; a tag it passes is never met again in this direction.
+    for (let pass = 0; pass < at.length; pass++) {
+      const k = at.findIndex((o, j) => j !== i && overlaps(b, o, gap));
+      if (k < 0) break;
+      shift(b, goUp ? at[k].top - gap - b.bottom : at[k].bottom + gap - b.top);
+    }
+    dy[i] = b.top - tags[i].top;
+  }
+  return dy;
+}
+
 /** A saved meadow, as the page keeps it. */
 export interface SavedMeadow {
   build?: string;
