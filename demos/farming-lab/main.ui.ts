@@ -309,7 +309,7 @@ const goodName = (item: Item) => ITEMS[item];
 /** The tags over the board: a mood over each creature, a count on each chest, a rate over each farm. */
 const tagHost = $('tags');
 const tagPool: HTMLElement[] = [];
-const placeRates = rateTagLayout();
+const placeRates = rateTagLayout($('objective').parentElement as HTMLElement);
 function tags() {
   const rect = $('scene').getBoundingClientRect();
   let n = 0;
