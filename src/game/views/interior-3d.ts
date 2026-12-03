@@ -18,6 +18,7 @@ import { sizeOf, type RoomDef, type RoomId } from '../interiors/rooms.sim.ts';
 import { granaryFurniture } from './granary-furniture.ts';
 import { farmhouseFurniture } from './farmhouse-furniture.ts';
 import { kennelFurniture } from './kennel-furniture.ts';
+import { dyeRunner } from './town-room-rugs.ts';
 
 type Furniture = (s: Shape, x: number, z: number, width: number) => void;
 const WORK_ROOMS: Record<Exclude<RoomId, 'lodge'>, Partial<Record<string, Furniture>>> = {
@@ -218,6 +219,7 @@ export function buildRoom3d(room: RoomDef): Room3d {
   };
   const lit = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false });
   const floorMap = lodgeFloor(w, d, shade);
+  if (room.id !== 'lodge') dyeRunner(floorMap.image, w, d, room.id);
   const boards = new THREE.MeshLambertMaterial({ map: floorMap, fog: false });
   const wood = new THREE.Mesh(s.done(), paint),
     windows = new THREE.Mesh(glass.done(), lit);

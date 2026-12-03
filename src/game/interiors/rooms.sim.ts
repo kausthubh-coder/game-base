@@ -134,7 +134,7 @@ export const ROOMS: Readonly<Record<RoomId, RoomDef>> = {
     door: { place: 'kennel', x: 3.0, z: -7.0, reach: 1.6 },
     grid: [
       '#############',
-      '#bbbb..rr...#',
+      '#bbbb..rr.cc#',
       '#bbbb.......#',
       '#...........#',
       '#.......tt..#',
