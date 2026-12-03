@@ -12,7 +12,8 @@ import { cutWheat } from '../farming-lab/crops.sim.ts';
 import { findFarms, type Farm } from '../farming-lab/farms.sim.ts';
 import { give } from '../farming-lab/goods.sim.ts';
 import { stepRun } from '../farming-lab/lab.sim.ts';
-import { MOSS, steps } from '../farming-lab/numbers.sim.ts';
+import { CAMPAIGN_PROFILE, MOSS, steps, type Profile } from '../farming-lab/numbers.sim.ts';
+import { skip, type Paid } from '../farming-lab/skip.sim.ts';
 import { newRun, newState, refresh, type Actor, type Good, type LabEvent, type LabState, type Run, type Species } from '../farming-lab/state.sim.ts';
 import { stroke } from '../farming-lab/strokes.sim.ts';
 import type { LandBounds } from '../content/farmland.ts';
@@ -70,13 +71,18 @@ export interface Board {
   /** Runs a hand action and returns why nothing happened, or ''. */
   act(tool: 'pull' | 'set' | 'shove', i: number, extra?: { period?: number; face?: number }): string;
   spawn(kind: Species, at: number, fields?: Partial<Actor>): Actor;
+  /** Farms found by counting, by the campaign's numbers: a hold of 3 game days, pips over one game day. */
   farms(): Farm[];
+  /** Skipped time (1.6): each hands-free farm is paid its counted rate straight into its chest; no step runs. */
+  skip(lightSeconds: number, darkSeconds: number): Paid[];
   /** Columns kept damp by a working sprinkler, by its id. Soil only. */
   damp: Map<string, number[]>;
 }
 
 export interface BoardOptions {
-  /** Crop times are multiplied by this: 50 in the campaign (1.4). */
+  /** The numbers the rules read differently in the campaign (1.4, 1.8): the campaign's unless a test says so. */
+  profile?: Profile;
+  /** Crop times are multiplied by this: the profile's, 50 in the campaign (1.4). */
   cropScale?: number;
   /** How the rules reach a chest: the storage module in the game, the lab's own stores when left out. */
   chests?: ChestPort;
@@ -88,6 +94,7 @@ export function createBoard(bounds: LandBounds, tiles: Tile[], untouched: Tile[]
   const run = newRun(newState('land', tiles, night ? 'night' : 'day'), untouched, {
     grid: grid.lab,
     isNight: (s) => s.dial === 'night',
+    profile: options.profile ?? CAMPAIGN_PROFILE,
     cropScale: options.cropScale,
     chests: options.chests,
   });
@@ -152,7 +159,13 @@ export function createBoard(bounds: LandBounds, tiles: Tile[], untouched: Tile[]
       return why;
     },
     spawn: (kind, at, fields) => spawnActor(run, kind, at, fields),
-    farms: () => findFarms(run.s),
+    farms: () => findFarms(run.s, run.profile, run.g),
+    skip(light, dark) {
+      const paid = skip(run, light, dark);
+      if (run.dirty) refresh(run);
+      wet();
+      return paid;
+    },
   };
 }
 

@@ -6,7 +6,8 @@ import { blockId } from '../../content/blocks.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import { World, buildChunk } from '../../features/world/world.sim.ts';
 import { footprint } from '../content/placeables.ts';
-import { FARMLAND, FOX_DEN, LAND_CROP_SCALE, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, isDark, type LandBounds } from '../content/farmland.ts';
+import { DAY_SECONDS as WEATHER_DAY, daySecondAt, timeOfDayAt } from '../../features/weather/clock.sim.ts';
+import { FARMLAND, FOX_DEN, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, type LandBounds } from '../content/farmland.ts';
 import { FLAG } from '../content/flags.ts';
 import { FARM_IDS, type FarmId, type ItemId } from '../content/ids.ts';
 import { farmDef } from '../content/farms.ts';
@@ -17,7 +18,7 @@ import type {
 import { take } from '../farming-lab/goods.sim.ts';
 import { labChests, type ChestPort } from '../farming-lab/chests.sim.ts';
 import type { Farm } from '../farming-lab/farms.sim.ts';
-import { BRAMBLE, MOSSLING, THISTLEHOG, steps } from '../farming-lab/numbers.sim.ts';
+import { BRAMBLE, CAMPAIGN_PROFILE, MOSSLING, THISTLEHOG, darkAt, steps } from '../farming-lab/numbers.sim.ts';
 import type { Actor, Item, LabEvent, Species } from '../farming-lab/state.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import {
@@ -66,7 +67,7 @@ const EVERY = 20;
 /** Seconds a sound stays in `sounds()`. */
 const SOUND_SECONDS = 0.5;
 /** Seconds in a game day, for `farm.handsfree.day`. */
-const DAY_SECONDS = 1200;
+const DAY_SECONDS = CAMPAIGN_PROFILE.dayLength;
 
 interface MadeInfo {
   farm: FarmId | null;
@@ -136,6 +137,21 @@ export interface StorePort {
   take(chest: string, item: ItemId, n: number): number;
   /** A chute tile in this column takes up to `n` of a good the board offers it, and says how many. */
   offer?(x: number, z: number, item: ItemId, n: number): number;
+}
+
+/** The game day's dial runs 20 minutes; the weather clock's day is the same day at its own scale. */
+const DIAL_SCALE = WEATHER_DAY / CAMPAIGN_PROFILE.dayLength;
+/** The light and dark seconds of `seconds` of game time from the time of day `from`, read off the game's dial. */
+export function splitSkip(from: number, seconds: number): { light: number; dark: number } {
+  const start = daySecondAt(from) / DIAL_SCALE;
+  const STEP = 5;
+  let dark = 0;
+  for (let t = 0; t < seconds; t += STEP) {
+    const span = Math.min(STEP, seconds - t);
+    const at = (start + t + span / 2) % CAMPAIGN_PROFILE.dayLength;
+    if (darkAt(timeOfDayAt(at * DIAL_SCALE))) dark += span;
+  }
+  return { light: seconds - dark, dark };
 }
 
 export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): LandSystem {
@@ -254,7 +270,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
 
   function build(): Board {
     const g = gridOf(bounds);
-    const b0 = createBoard(bounds, blankBoard(g), blankBoard(g), isDark(game.clock.timeOfDay), { cropScale: LAND_CROP_SCALE, chests });
+    const b0 = createBoard(bounds, blankBoard(g), blankBoard(g), darkAt(game.clock.timeOfDay), { chests });
     const pristine = untouchedOf(world.seed, bounds);
     const untouched = blankBoard(b0.grid);
     untouchedH = new Int16Array(b0.grid.size);
@@ -317,6 +333,22 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
   events.on('tree.felled', ({ box }) => {
     for (let x = box.x0; x < box.x1; x++) for (let z = box.z0; z < box.z1; z++) touch(x, z);
   });
+
+  // Skipped time (1.6): a sleep or a wait plays no steps. The board pays each hands-free farm its counted rate for
+  // the skipped light and dark, straight into its chest, and the flags and events follow from what it paid.
+  /** The time of day at the last step: where a skip starts. */
+  let lastTime = game.clock.timeOfDay;
+  function skipped(seconds: number) {
+    const b = board;
+    if (!b || seconds <= 0) return;
+    const { light, dark } = splitSkip(lastTime, seconds);
+    b.skip(light, dark);
+    hear(b, b.drain());
+    count(b);
+    lastTime = game.clock.timeOfDay;
+  }
+  events.on('slept', ({ skipped: seconds }) => skipped(seconds));
+  events.on('waited', ({ skipped: seconds }) => skipped(seconds));
 
   function freshen(b: Board) {
     // Placed things have no removal event: compare the list once a second.
@@ -680,7 +712,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       tick++;
       freshen(b);
       const p = game.player.pos;
-      const list = b.step(isDark(game.clock.timeOfDay), b.index(p.x, p.z));
+      const list = b.step(darkAt(game.clock.timeOfDay), b.index(p.x, p.z));
+      lastTime = game.clock.timeOfDay;
       // The sounds made this step, kept half a second for the view.
       for (let k = 0; k < b.run.s.sounds.length; k++) {
         const snd = b.run.s.sounds[k];

@@ -5,7 +5,7 @@ import { blockId } from '../../content/blocks.ts';
 import { newPlay, type Play } from '../play/harness.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import type { Board } from './land.sim.ts';
-import { createLandSystem } from './land-system.sim.ts';
+import { createLandSystem, splitSkip } from './land-system.sim.ts';
 import { landOf } from './index.sim.ts';
 import { sampleColumn } from './sampler.sim.ts';
 import { FARMLAND_CUT } from '../content/farmland.ts';
@@ -248,6 +248,43 @@ describe('the land', () => {
       if (t.surface !== 'ditch') continue;
       expect({ x: fb.colX(i), water: far.world.getBlock(fb.colX(i), t.h, fb.colZ(i)) === WATER }).toEqual({ x: fb.colX(i), water: fb.run.land.water[i] === 1 });
     }
+  });
+
+  test('a wait to dusk pays a hands-free stone its rate into its chest, and a stone that waits on a hand nothing', () => {
+    const stoneWith = (chest: boolean) => {
+      const p = homestead();
+      trench(p);
+      away(p);
+      p.advance(30);
+      lessonDigs(p);
+      if (chest) {
+        // A collector chest east of the lesson stone, facing it: its mouth is the stone.
+        expect(p.sys.placeables.place('collector_chest', LX + 1, G + 1, LZ, 3)).not.toBeNull();
+        p.game.events.emit('placeable.placed', { kind: 'collector_chest', x: LX + 1, y: G + 1, z: LZ });
+      }
+      away(p);
+      p.advance(240);
+      return p;
+    };
+    const stored = (p: Play) => (p.sys.farms.store?.(LX + 1, LZ) ?? []).reduce((n, s) => n + (s?.count ?? 0), 0);
+    const free = stoneWith(true);
+    expect(free.sys.farms.found?.()[0]).toMatchObject({ id: 'moss', handsFree: true });
+    const [inChest, got] = [stored(free), n(free, FARM_FLAG.got('moss'))];
+    const rates = boardOf(free).farms()[0].rates;
+    const from = free.game.clock.timeOfDay, heard = free.heard.length;
+    expect(free.sys.time.waitUntilDusk()).toBe(true);
+    const waited = (free.heard.slice(heard).find((e) => e.name === 'waited')?.data as { skipped: number }).skipped;
+    // The stone's counted rates for the skipped light and dark, and every tuft got by the chest.
+    const { light, dark } = splitSkip(from, waited);
+    expect(light).toBeGreaterThan(dark);
+    const paid = stored(free) - inChest;
+    expect(paid).toBeGreaterThan(0);
+    expect(paid).toBe(Math.round(((rates.light.moss_fiber ?? 0) * light + (rates.dark.moss_fiber ?? 0) * dark) / 60));
+    expect(n(free, FARM_FLAG.got('moss')) - got).toBe(paid);
+    const tended = stoneWith(false);
+    const made = n(tended, FARM_FLAG.made('moss'));
+    expect(tended.sys.time.waitUntilDusk()).toBe(true);
+    expect(n(tended, FARM_FLAG.made('moss'))).toBe(made);
   });
 
   test('a save in mid-cycle, loaded, gives the same next 600 steps, and the save is small', () => {
