@@ -45,7 +45,6 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | L1 | Loading screen: honest progress, Gilded Hearth look | Opus | `round/loading` | `src/main.ts` and the loading node in `index.html` (granted), `src/game/boot.ts`, progress parts of `src/game/shell/art.ts` and `game.ts`, new screen files under `src/game/ui*`, the film-start wait in `story-opening.view.ts` and `demos/opening/sound/index.ts`, `docs/round-nov29/loading.md` | merged cfe6f4f0, dusk softened on his pick; sounds held during the film: Begin wait 5.9 s -> 2.8 s at 10 Mbps |
 | P1 | Dialogue rewritten to F2's personas | Opus | `round/dialogue` | `src/game/content/dialogue.ts` and the scene line files | paused 2026-11-30 on his word; merge only with new voice clips |
 | S* | Test each finished build like a player | Sol | `round/test-<x>` | `docs/bugs/`, `.artifacts/` | 2-3 |
-
 | F4 | Farming into the campaign: design for the real world, quests, pips, bench, build slices | Fable (his OK 12-03) | `round/farm-campaign` | `docs/round-nov29/farming-campaign.md` | wave 3, started 12-03 |
 | S2 | Storage: small and big chests, chutes with filters, a storehouse with one searchable inventory | Opus | `round/storage` | `src/game/storage/`, lab `.sim.ts` and `main.ui.ts`, `lab.css`, `docs/round-nov29/storage.md`, `docs/farming-lab.md` | wave 3, started 12-03 |
 | F5 | The Farming Lab's 3D world (section 8, "What Astra builds") | Astra | `round/lab-world` | lab `*.view.ts`, `src/features/props/builders/lab-*.ts` | wave 3, started 12-03 |
