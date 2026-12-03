@@ -53,10 +53,12 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | S4 | Play the round's game build end to end | Sol | `round/test-game` | `docs/bugs/round-*`, `.artifacts/test-game/` | done fdad915a: six bugs, fixing in B1 (`round/fixes-1`) |
 | FC-S1 | Lab rules size-free, the two rule fixes, the lab page bugs | Opus | `round/fc-s1` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
 | FC-S2 | The land: sampler, farms system, flags and events | Opus | `round/fc-s2` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
-| FC-S3 | Quests and words, the land's plan, the moss pen replaced | Opus | `round/fc-s3` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
+| FC-S3 | Quests and words, the land's plan, the moss pen replaced | Opus | `round/fc-s3` | farming-campaign.md 5.2 | done 2a2ac55f, merges after FC-S2 (two tests wait on its flag rule) |
 | FC-S4 | Parts, recipes, bench prices, chests and the storehouse in the game | Opus | `round/fc-s4` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
-| FC-S9a | Creature poses, bubbles, goods icons | Sol | `round/fc-s9-sprites` | `public/assets/**` new files | wave 3b, started 12-03 |
+| FC-S9a | Creature poses, bubbles, goods icons | Sol | `round/fc-s9-sprites` | `public/assets/**` new files | merged cf36bcf4: 60 poses, 7 need bubbles, meters, 2 icons |
 | B1 | Fix the six bugs S4 found: phone Continue, bridge rail, breakfast marker, hold to skip, Lodge prompt, dotted lines | Opus | `round/fixes-1` | anything outside the farming slices | wave 3b, started 12-03 |
+| F6 | The new poses, bubbles and meters in the lab; wet ground and a tile grid readable again | Opus | `round/lab-poses` | lab `*.view.ts` | wave 3b, started 12-03 |
+| FC-S8 | Farm parts as game models (part models first; ground and water after FC-S6) | Astra | `round/fc-s8` | `src/features/props/builders/farm/**` | wave 3b, started 12-03 |
 
 **Wave 3 (2026-12-03).** His words: "just implement the farm labs or new farm stuff and implement the rest of the
 game and make it better use a bunch of agents dont care about usage limits care about computer resources ... use
