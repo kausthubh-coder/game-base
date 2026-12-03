@@ -322,6 +322,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     touch(x, z - 1);
   };
   events.on('block.placed', ({ x, z }) => touchAround(x, z));
+  // The hoe sends no block event: a tilled column is read again too.
+  events.on('soil.tilled', ({ x, z }) => touch(x, z));
   events.on('block.broken', ({ x, z }) => touchAround(x, z));
   events.on('placeable.placed', ({ x, z }) => {
     if (board) placedSig = '';

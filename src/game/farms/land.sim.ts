@@ -161,6 +161,11 @@ export function createBoard(bounds: LandBounds, tiles: Tile[], untouched: Tile[]
     spawn: (kind, at, fields) => spawnActor(run, kind, at, fields),
     farms: () => findFarms(run.s, run.profile, run.g),
     skip(light, dark) {
+      // Worked out, with the sprinklers' damp laid, before the skip reads the farms: its own refresh would drop it.
+      if (run.dirty) {
+        refresh(run);
+        wet();
+      }
       const paid = skip(run, light, dark);
       if (run.dirty) refresh(run);
       wet();

@@ -306,6 +306,17 @@ describe('the land', () => {
     expect(n(tended, FARM_FLAG.made('moss'))).toBe(made);
   });
 
+  test('a column the hoe tills is read again as soil', () => {
+    const p = homestead();
+    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ surface: 'grass' });
+    p.sys.inventory.add('hoe', 1);
+    p.teleport({ x: 12.5, z: -224.5 });
+    p.take('hoe');
+    expect(p.use(12, G, -226)).toBe(true);
+    p.advance(0.1);
+    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ surface: 'soil' });
+  });
+
   test('a save in mid-cycle, loaded, gives the same next 600 steps, and the save is small', () => {
     const p = homestead();
     trench(p);
