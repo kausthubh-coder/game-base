@@ -56,13 +56,14 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | FC-S3 | Quests and words, the land's plan, the moss pen replaced | Opus | `round/fc-s3` | farming-campaign.md 5.2 | done 2a2ac55f, merges after FC-S2 (two tests wait on its flag rule) |
 | FC-S4 | Parts, recipes, bench prices, chests and the storehouse in the game | Opus | `round/fc-s4` | farming-campaign.md 5.2 | merged 198620d2: parts, prices, small/big chest, chutes, storehouse panel in the game, 1644 tests; open: `tools/chapters/seed-vault.test.mjs` has old prices (FC-S9 replay tools), Almanac toast covers the storehouse title |
 | FC-S9a | Creature poses, bubbles, goods icons | Sol | `round/fc-s9-sprites` | `public/assets/**` new files | merged cf36bcf4: 60 poses, 7 need bubbles, meters, 2 icons |
-| B1 | Fix the six bugs S4 found: phone Continue, bridge rail, breakfast marker, hold to skip, Lodge prompt, dotted lines | Opus | `round/fixes-1` | anything outside the farming slices | wave 3b, started 12-03 |
+| B1 | Fix the six bugs S4 found: phone Continue, bridge rail, breakfast marker, hold to skip, Lodge prompt, dotted lines | Opus | `round/fixes-1` | anything outside the farming slices | merged 468f737a: 5 of 6 fixed; breakfast marker patch waits for FC-S3 (`.artifacts/fixes-1/bug3-quests-place.patch`) |
 | F6 | The new poses, bubbles and meters in the lab; wet ground and a tile grid readable again | Opus | `round/lab-poses` | lab `*.view.ts` | merged cc585715, live on the lab link; peak 24 draws / 37,570 triangles at low |
 | FC-S8 | Farm parts as game models (part models first; ground and water after FC-S6) | Astra | `round/fc-s8` | `src/features/props/builders/farm/**` | part models merged bf24d3b2: 12 props, 24 states, 37 V3 parts at 9 draws / 7,086 triangles at low; ground and water wait on FC-S6 |
 | FC-S5 | Crops on the land | Opus | `round/fc-s5` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
 | FC-S6 | The farm view in the game: ground, goods, creatures, tags, lens, parts; farm panel fixed | Opus | `round/fc-s6` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
 | FC-S7 | Workers on the land, the Heartstone on pips, old farm reader retired | Opus | `round/fc-s7` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
-| S5 | Blind check 25, lab roster and controls replay, kitchen guide marker | Sol | `round/test-lab-2` | `docs/bugs/farming-lab-*`, `.artifacts/test-lab-2/` | wave 3c, started 12-03 |
+| S5 | Blind check 25, lab roster and controls replay, kitchen guide marker | Sol | `round/test-lab-2` | `docs/bugs/farming-lab-*`, `.artifacts/test-lab-2/` | merged 679957f1: check 25 passes blind 14/15; three small lab bugs to B2 |
+| B2 | Lab guide polish: kitchen arrow, wheat feedback, moss pickup hint, controls replay, resting pose | Opus | `round/fixes-2` | `demos/farming-lab/**`, guide, lab tool | wave 3c, started 12-03 |
 
 **Wave 3 (2026-12-03).** His words: "just implement the farm labs or new farm stuff and implement the rest of the
 game and make it better use a bunch of agents dont care about usage limits care about computer resources ... use
