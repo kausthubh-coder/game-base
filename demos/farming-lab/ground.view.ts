@@ -14,7 +14,7 @@ export function fieldGround(scene: THREE.Scene) {
   const loader = new THREE.TextureLoader();
   function painting(name: string) {
     const map = loader.load('./assets/painted/' + name + '.webp');
-    map.wrapS = map.wrapT = THREE.RepeatWrapping;
+    map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
     map.colorSpace = THREE.SRGBColorSpace;
     return map;
   }
@@ -57,7 +57,8 @@ export function fieldGround(scene: THREE.Scene) {
           vec4 edges=vec4(.5-local.x,.5-local.z,.5+local.x,.5+local.z);
           vec4 stain=wetEdge*(1.-smoothstep(vec4(.08),vec4(.38+brush*.14),edges));
           float damp=max(max(stain.x,stain.y),max(stain.z,stain.w));
-          vec3 grass=mix(vec3(.13,.225,.078),vec3(.48,.53,.18),clamp(turf.g*1.75+brush*.24,0.,1.));
+          float sunlight=.5+.5*sin(p.x*.42+p.y*.29+sin(p.y*.56));
+          vec3 grass=mix(vec3(.079,.164,.055),vec3(.34,.40,.111),clamp(turf.g*1.45+sunlight*.23,0.,1.));
           vec3 soil=mix(vec3(.28,.17,.073),vec3(.65,.48,.23),clamp(earth.g*2.8,0.,1.));
           ground=grass;
           if(tile.x>.5) ground=tile.x<1.5?soil:tile.x<2.5?soil*vec3(.49,.52,.49):texture2D(rock,p*.37).rgb*.77;
@@ -77,7 +78,7 @@ export function fieldGround(scene: THREE.Scene) {
           if(tile.x<.5 && depth<.075+brush*.12)ground=mix(vec3(.12,.18,.065),turf,.35);
           ground*=normalDir.x>.5?.80:.94;
         }
-        gl_FragColor=vec4(ground*mix(vec3(1.),vec3(.43,.50,.71),night),1.);
+        gl_FragColor=vec4(ground*mix(vec3(1.),vec3(.30,.40,.62),night),1.);
         #include <colorspace_fragment>
       }`,
   });

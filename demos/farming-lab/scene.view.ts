@@ -20,7 +20,6 @@ import {
   cell,
   gateOpen,
   hatchShut,
-  isChest,
   point,
   toward,
 } from '../../src/game/farming-lab/board.sim.ts';
@@ -147,6 +146,7 @@ export function createLabView(
   const structure = {
     supports: batch(models.supports),
     roof: batch(models.thatch),
+    binding: batch(models.binding),
     roofFade: batch(models.thatch, veiled),
     slats: batch(models.slats, prop, SIZE * 5),
     slatsFade: batch(models.slats, veiled, SIZE * 5),
@@ -172,7 +172,7 @@ export function createLabView(
     crate: batch(crate(0)),
   };
   const plants = {
-    grass: batch(grassTuft(1)),
+    grass: batch(grassTuft(1), prop, SIZE * 2),
     flowers: batch(flower(5), prop, SIZE * 2),
     thistle: batch(flower(4)),
     hedge: batch(berryBush()),
@@ -402,7 +402,19 @@ export function createLabView(
       const ditch = t.surface === 'ditch' || t.surface === 'spring';
       const waterY = y + 0.145;
       if (t.surface === 'stone') {
-        put(land.damp[i] ? structure.wetStone : structure.stone, x, y, z, 1, 1, 1, 0.13 * (i % 5));
+        put(
+          land.damp[i] ? structure.wetStone : structure.stone,
+          x,
+          y,
+          z,
+          1,
+          1,
+          1,
+          0.13 * (i % 5),
+          0,
+          0,
+          land.shade[i] ? 0xadbad1 : 0xffffff,
+        );
         for (let d = 0; d < 4; d++) {
           const n = toward(i, d);
           if (n >= 0 && land.water[n]) {
@@ -470,25 +482,32 @@ export function createLabView(
         t.surface === 'grass' &&
         t.soil === 'plain'
       ) {
-        const hash = (Math.imul(i + 91, 41687) % 99991) / 99991;
-        if (hash < quality.plants * 0.6)
+        const patch = Math.sin(x * 0.81 + z * 0.49) + Math.sin(z * 1.2 - 0.4 * x);
+        const hash = Math.abs(Math.sin((i + 1) * 127.1) * 43758.5453) % 1;
+        if (hash < quality.plants * (0.26 + 0.17 * patch)) {
+          const size = 0.58 + hash * 0.5;
           put(
             plants.grass,
-            x + 0.19 * Math.sin(i),
+            x + 0.34 * Math.sin(i * 1.7),
             y,
-            z + 0.19 * Math.cos(i * 3),
-            0.5 + hash,
-            0.55 + hash,
-            0.48 + hash,
+            z + 0.32 * Math.cos(i * 2.1),
+            size,
+            size * 0.78,
+            size,
             i,
           );
+          if (patch > 1.1)
+            put(plants.grass, x - 0.26 * Math.cos(i), y, z - 0.28 * Math.sin(i), size * 0.61);
+        }
       }
       if (t.cover === 'tree') put(structure.tree, x - 0.29, y, z - 0.28, 0.8, 0.87, 0.8, i);
       if (t.cover === 'roof' || t.cover === 'hatch') {
         const see = occupied[i] || t.plant !== 'none' || t.surface === 'stone' || t.part !== 'none';
         put(structure.supports, x, y, z);
-        if (t.cover === 'roof') put(see ? structure.roofFade : structure.roof, x, y + 1.17, z);
-        else {
+        if (t.cover === 'roof') {
+          put(see ? structure.roofFade : structure.roof, x, y + 1.17, z);
+          if (see) put(structure.binding, x, y + 1.17, z);
+        } else {
           const shut = hatchShut(t);
           for (let k = 0; k < 5; k++)
             put(
@@ -512,7 +531,7 @@ export function createLabView(
           : (x > 0 && tiles[i - 1].surface === 'ditch') ||
             (x < WIDTH - 1 && tiles[i + 1].surface === 'ditch');
       const across = alongX ? 0 : Math.PI / 2;
-      if (isChest(part)) {
+      if (part === 'chest' || part === 'bigchest') {
         const s = part === 'bigchest' ? 1.17 : 0.83,
           fill = Math.min(1, stored(lab.run, i) / capacity(lab.run, i));
         put(body, x, y, z, s, s, s, face);

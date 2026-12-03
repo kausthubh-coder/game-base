@@ -20,6 +20,12 @@ export function meadowEdge(scene: THREE.Scene, quality: QualityValues) {
   const coords = ground.getAttribute('position'),
     colors = new THREE.Float32BufferAttribute(new Float32Array(coords.count * 3), 3);
   const earth = new THREE.MeshLambertMaterial({ map: meadow, vertexColors: true });
+  earth.onBeforeCompile = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <map_fragment>',
+      'diffuseColor.rgb *= vec3(.79) + .62 * texture2D(map, vMapUv).rgb;',
+    );
+  };
   // The opening is fixed while the ground inside it changes height.
   const indices = ground.index!,
     kept = [];
@@ -64,8 +70,8 @@ export function meadowEdge(scene: THREE.Scene, quality: QualityValues) {
         gl_Position=projectionMatrix*p;}`,
     fragmentShader: `uniform sampler2D mask;uniform float night;varying vec2 at;varying float light;
       void main(){vec4 leaf=texture2D(mask,at);if(leaf.a<.43)discard;
-        vec3 c=mix(vec3(.053,.126,.076),vec3(.36,.45,.135),smoothstep(.12,1.,light))*(.69+.48*leaf.g);
-        gl_FragColor=vec4(c*mix(vec3(1.),vec3(.39,.50,.70),night),1.);
+        vec3 c=mix(vec3(.027,.075,.041),vec3(.25,.34,.080),smoothstep(.12,1.,light))*(.76+.40*leaf.g);
+        gl_FragColor=vec4(c*mix(vec3(1.),vec3(.30,.40,.62),night),1.);
         #include <colorspace_fragment>
       }`,
   });
@@ -83,8 +89,8 @@ export function meadowEdge(scene: THREE.Scene, quality: QualityValues) {
     blooms = stand(flower(1), colored, 100);
   const pen = new THREE.Object3D(),
     tint = new THREE.Color(),
-    brown = new THREE.Color('#c5a675'),
-    green = new THREE.Color('#86a25e');
+    brown = new THREE.Color('#baaa79'),
+    green = new THREE.Color('#779254');
   const uv = ground.getAttribute('uv');
   let seed = 0,
     hill = 0,
@@ -93,7 +99,7 @@ export function meadowEdge(scene: THREE.Scene, quality: QualityValues) {
   function height(x: number, z: number) {
     const d = distance(x, z);
     return (
-      -0.42 +
+      -0.27 +
       Math.min(1, d * 0.4) * (fbm(x * 0.12, z * 0.13, 3, seed) * 1.65 - 0.86) +
       Math.exp(-((z + 3) ** 2) / 10) * hill * Math.min(1, d * 0.45)
     );
@@ -120,22 +126,12 @@ export function meadowEdge(scene: THREE.Scene, quality: QualityValues) {
       random = (Math.imul(1664525, random) + 1013904223) >>> 0;
       return random / 4294967296;
     };
-    for (let j = 0; j < coords.count; j++) {
-      const x = coords.getX(j),
-        z = coords.getZ(j),
-        d = distance(x, z);
-      coords.setY(j, height(x, z));
-      const path = Math.abs(d - 1.1 - 0.37 * Math.sin(x * 0.56 + z * 0.32 + trail));
-      tint
-        .copy(green)
-        .lerp(brown, Math.max(0, 1 - path * 0.88) * 0.94)
-        .multiplyScalar(0.91 + 0.37 * fbm(x * 0.38, z * 0.34, 3, seed));
-      colors.setXYZ(j, tint.r, tint.g, tint.b);
-      uv.setXY(j, x * 0.115, z * 0.115);
-    }
-    coords.needsUpdate = colors.needsUpdate = uv.needsUpdate = true;
-    ground.computeVertexNormals();
     trunks.count = leaves.count = tufts.count = blooms.count = 0;
+    const treePlaces: { x: number; z: number; s: number }[] = [];
+    function plantTree(x: number, z: number, s: number) {
+      treePlaces.push({ x, z, s });
+      grove(x, z, s, next() * 6.28);
+    }
     const entrance =
       lab.s.spawns.mossling ??
       lab.s.spawns.gearling ??
@@ -146,10 +142,30 @@ export function meadowEdge(scene: THREE.Scene, quality: QualityValues) {
     for (let i = 0; i < 17; i++) {
       const x = i < 7 ? groveX + (next() - 0.5) * 6 : next() * 31 - 8;
       const z = i < 7 ? -2.4 - next() * 3 : -4.2 - next() * 3.2;
-      grove(x, z, 0.72 + next() * 0.67, next() * 6.28);
+      plantTree(x, z, 0.72 + next() * 0.67);
     }
-    for (let j = 0; j < 7; j++)
-      grove(-3.3 - next() * 4, next() * 17 - 1, 0.62 + next() * 0.61, next() * 6.28);
+    for (let j = 0; j < 7; j++) plantTree(-3.3 - next() * 4, next() * 17 - 1, 0.62 + next() * 0.61);
+    for (let j = 0; j < coords.count; j++) {
+      const x = coords.getX(j),
+        z = coords.getZ(j),
+        d = distance(x, z);
+      coords.setY(j, height(x, z));
+      const path = Math.abs(d - 1.1 - 0.37 * Math.sin(x * 0.56 + z * 0.32 + trail));
+      tint
+        .copy(green)
+        .lerp(brown, Math.max(0, 1 - path * 0.88) * 0.94)
+        .multiplyScalar(0.91 + 0.37 * fbm(x * 0.38, z * 0.34, 3, seed));
+      let shade = 1;
+      for (const tree of treePlaces) {
+        const dx = (x - tree.x) / tree.s - 0.35,
+          dz = (z - tree.z) / tree.s + 0.25;
+        shade = Math.min(shade, 0.53 + 0.47 * Math.min(1, (dx * dx * 0.58 + dz * dz * 0.73) / 2.3));
+      }
+      colors.setXYZ(j, tint.r * shade, tint.g * shade, tint.b * (0.23 + 0.77 * shade));
+      uv.setXY(j, x * 0.115, z * 0.115);
+    }
+    coords.needsUpdate = colors.needsUpdate = uv.needsUpdate = true;
+    ground.computeVertexNormals();
     for (let j = 0; j < 950; j++) {
       const x = next() * 35 - 10,
         z = next() * 27 - 8,

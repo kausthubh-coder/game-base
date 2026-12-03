@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEPTH, SIZE, WIDTH } from '../../src/game/farming-lab/board.sim.ts';
+import { DEPTH, SIZE, WIDTH, hatchShut } from '../../src/game/farming-lab/board.sim.ts';
 import type { Lab } from '../../src/game/farming-lab/lab.sim.ts';
 import { LIGHT } from '../../src/game/farming-lab/numbers.sim.ts';
 import type { Sound } from '../../src/game/farming-lab/state.sim.ts';
@@ -27,7 +27,7 @@ export function fieldDecals(scene: THREE.Scene) {
         else if(ink.x<1.5){c=vec3(.062,.11,.18);a=.50*(1.-smoothstep(.35,1.52,r+.09*sin(p.x*12.)*sin(p.y*13.)));}
         else if(ink.x<2.5){c=vec3(1.,.59,.15);
           float edge=pow(pow(abs(p.x),4.)+pow(abs(p.y),4.),.25);
-          a=(1.-smoothstep(.1,ink.w+.5,edge))*mix(.23,.61,night);}
+          a=(.07+.93*(1.-smoothstep(.1,ink.w+.5,edge)))*mix(.24,.64,night);}
         else if(ink.x<3.5){c=vec3(1.,.84,.52);a=(1.-smoothstep(.025,.075,abs(r-ink.w)))*.86;}
         else if(ink.x<4.5){c=vec3(.07,.11,.17);a=.26*smoothstep(.1,.8,sin(p.y*32.));}
         else{c=vec3(.055,.084,.06);a=.29*(1.-smoothstep(.15,.50,r));}
@@ -85,11 +85,9 @@ export function fieldDecals(scene: THREE.Scene) {
         x = i % WIDTH,
         z = Math.floor(i / WIDTH);
       const y = floorAt(t) + (lab.run.land.water[i] ? 0.15 : 0);
-      if (
-        t.cover === 'roof' ||
-        (t.cover === 'hatch' && lab.run.land.shade[i] && (t.timer > 0 || t.set === 1))
-      )
-        mark(x, y, z, 0);
+      if (t.part !== 'none' || t.surface === 'stone')
+        mark(x + 0.05, y, z + 0.055, 5, 0, 0, 0, 1, 0.86);
+      if (t.cover === 'roof' || hatchShut(t)) mark(x, y, z, 0);
       else if (t.cover === 'hatch') mark(x, y, z, 4);
       if (lab.run.land.shade[i] || lab.run.land.lamp[i]) {
         let lamp = -1,

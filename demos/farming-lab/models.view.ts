@@ -44,6 +44,13 @@ export function farmModels(detail: number) {
     }
     wood(s, 0, 0.28, 0, 0.59, 0.05, 0.08);
   });
+  const binding = make(64, (s) => {
+    // The ridge and the two bound eaves stay readable through the faded bundles.
+    for (const z of [-0.48, 0.48])
+      s.box(0, 0.045, z, 1.0, 0.046, 0.055, RAMP.hay, { skin: 'thatch' });
+    wood(s, 0, 0.28, 0, 0.59, 0.06, 0.09);
+    for (const x of [-0.23, 0.23]) s.box(x, 0.29, 0, 0.04, 0.055, 0.105, P.ochre);
+  });
   const slats = make(34, (s) => wood(s, 0, 0, 0, 0.95, 0.055, 0.15));
   const gate = make(36, (s) => {
     for (const x of [-0.42, 0.42]) {
@@ -230,6 +237,7 @@ export function farmModels(detail: number) {
   return {
     supports,
     thatch,
+    binding,
     slats,
     gate,
     shutter,

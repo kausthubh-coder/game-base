@@ -10,8 +10,8 @@ import { floorAt } from './ground.view.ts';
 // next tile. The same mesh folds over a drop, so the lip and fall cannot overlap.
 export function channel(scene: THREE.Scene, quality: QualityValues) {
   const geometry = new THREE.BufferGeometry();
-  const positions = new THREE.Float32BufferAttribute(new Float32Array(SIZE * 9 * 6 * 3), 3);
-  const paint = new THREE.Float32BufferAttribute(new Float32Array(SIZE * 9 * 6 * 4), 4);
+  const positions = new THREE.Float32BufferAttribute(new Float32Array(SIZE * 12 * 6 * 3), 3);
+  const paint = new THREE.Float32BufferAttribute(new Float32Array(SIZE * 12 * 6 * 4), 4);
   geometry.setAttribute('position', positions);
   geometry.setAttribute('stream', paint);
   const uniforms = {
@@ -33,14 +33,18 @@ export function channel(scene: THREE.Scene, quality: QualityValues) {
       void main(){
         vec2 at=p.xz, flow=water.xy;
         float brush=sin(at.x*3.+sin(at.y*3.4))*.5+.5;
-        vec3 color=mix(deep*.82,shallow,clamp(.19+brush*.16+water.z*.54,0.,1.));
+        vec3 color=mix(deep*.82,shallow,clamp(.19+brush*.16+mod(water.z,2.)*.49,0.,1.));
         float across=dot(at,vec2(-flow.y,flow.x)), along=dot(at,flow);
         float wave=sin(across*32.+2.1*sin(along*3.1-time*1.6)+.6*sin(along*7.-time*3.));
         float stroke=smoothstep(.79,.98,wave)*smoothstep(.05,.87,sin(along*8.-time*4.8+across*13.));
-        color=mix(color,ivory,.55*stroke*min(1.,length(flow)));
+        color=mix(color,ivory,.42*stroke*min(1.,length(flow)));
+        float source=step(1.5,water.z);
+        vec2 vent=fract(at+.5)-.5;
+        float ring=1.-smoothstep(.009,.033,abs(length(vent)-(.05+.24*fract(time*.72))));
+        color=mix(color,ivory,source*ring*(1.-fract(time*.72))*.60);
         float spray=water.w*smoothstep(-.75,.6,sin(at.x*24.+at.y*17.+p.y*27.+time*6.));
         color=mix(color,ivory,spray*foam*.94);
-        gl_FragColor=vec4(color*mix(vec3(1.),vec3(.40,.49,.69),night),1.);
+        gl_FragColor=vec4(color*mix(vec3(1.),vec3(.31,.42,.65),night),1.);
         #include <colorspace_fragment>
       }`,
   });
@@ -50,10 +54,11 @@ export function channel(scene: THREE.Scene, quality: QualityValues) {
   const snapshot = new Int32Array(SIZE).fill(-1);
   let used = 0,
     dx = 0,
-    dz = 0;
+    dz = 0,
+    spring = 0;
   function vertex(x: number, y: number, z: number, edge: number, foam: number) {
     positions.setXYZ(used, x, y, z);
-    paint.setXYZW(used++, dx, dz, edge, foam);
+    paint.setXYZW(used++, dx, dz, edge + spring * 2, foam);
   }
   const halfWidth = (reach: number) => 0.435 - Math.max(0, reach - WATER.reach + 2) * 0.105;
   function update(lab: Lab) {
@@ -62,7 +67,11 @@ export function channel(scene: THREE.Scene, quality: QualityValues) {
     let changed = false;
     for (let i = 0; i < SIZE; i++) {
       const stamp = land.water[i]
-        ? 1 + ((tiles[i].h + 3) * 12 + land.reach[i]) * 256 + land.flow[i] + 1
+        ? 1 +
+          Number(tiles[i].surface === 'spring') * 65536 +
+          ((tiles[i].h + 3) * 12 + land.reach[i]) * 256 +
+          land.flow[i] +
+          1
         : 0;
       if (stamp !== snapshot[i]) {
         snapshot[i] = stamp;
@@ -79,6 +88,7 @@ export function channel(scene: THREE.Scene, quality: QualityValues) {
         y = floorAt(tiles[i]) + 0.145;
       const to = land.flow[i],
         radius = halfWidth(land.reach[i]);
+      spring = Number(tiles[i].surface === 'spring');
       dx = to < 0 ? 0 : (to % WIDTH) - x;
       dz = to < 0 ? 0 : Math.floor(to / WIDTH) - z;
       for (let d = 0; d < 4; d++) {
@@ -108,11 +118,22 @@ export function channel(scene: THREE.Scene, quality: QualityValues) {
         if (drop) {
           const low = floorAt(tiles[n]) + 0.145;
           vertex(ax, y, az, 0, 0.24);
-          vertex(ax, low, az, 0, 1);
+          vertex(ax + nx * 0.012, low + 0.008, az + nz * 0.012, 0, 1);
           vertex(bx, y, bz, 0, 0.24);
           vertex(bx, y, bz, 0, 0.24);
-          vertex(ax, low, az, 0, 1);
-          vertex(bx, low, bz, 0, 1);
+          vertex(ax + nx * 0.012, low + 0.008, az + nz * 0.012, 0, 1);
+          vertex(bx + nx * 0.012, low + 0.008, bz + nz * 0.012, 0, 1);
+          if (quality.rainRings > 1) {
+            // Broken white water spreads downstream at the foot of the lip.
+            const fx = nx * 0.19,
+              fz = nz * 0.19;
+            vertex(ax + nx * 0.012, low + 0.008, az + nz * 0.012, 0, 1);
+            vertex(bx + nx * 0.012, low + 0.008, bz + nz * 0.012, 0, 1);
+            vertex(bx + fx, low + 0.01, bz + fz, 0, 0);
+            vertex(ax + nx * 0.012, low + 0.008, az + nz * 0.012, 0, 1);
+            vertex(bx + fx, low + 0.01, bz + fz, 0, 0);
+            vertex(ax + fx, low + 0.01, az + fz, 0, 0);
+          }
         }
       }
     }
