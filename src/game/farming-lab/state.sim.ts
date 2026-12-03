@@ -2,7 +2,7 @@
 // states live beside it in a `Land` and are rebuilt from the tiles after a load.
 import { LAB_GRID, blankTile, derive, emptyLand, type Grid, type Land, type Tile } from './board.sim.ts';
 import { labChests, type ChestPort } from './chests.sim.ts';
-import { DIAL, steps } from './numbers.sim.ts';
+import { DIAL, LAB_PROFILE, steps, type Profile } from './numbers.sim.ts';
 import type { ChuteState } from '../storage/chute.sim.ts';
 import type { Inventory } from '../storage/inventory.sim.ts';
 
@@ -103,6 +103,28 @@ export type LabEvent =
   | { kind: 'got'; tick: number; made: number; item: Item; count: number; by: GotBy; at: number }
   | { kind: 'seen'; tick: number; at: number; by: Producer };
 
+/** What one tile made in one period: earned goods by kind, those made in the dark, and those that then reached a
+ * chest or table with no hand. */
+export interface PeriodTally {
+  p: number;
+  made: Partial<Record<Item, number>>;
+  dark: Partial<Record<Item, number>>;
+  free: number;
+}
+/** The registry's count for one tile where earned goods are made (farming-campaign.md, 1.8). */
+export interface Tally {
+  /** The tick of the last earned good made here. */
+  last: number;
+  /** The period its unbroken run of goods began in: a gap of one hold breaks a run. */
+  begun: number;
+  /** The last good made here and who made it, and the chest or table that last took one, or -1. */
+  item: Item;
+  by: Producer;
+  chest: number;
+  /** Its periods inside the pips window, oldest first. */
+  periods: PeriodTally[];
+}
+
 export interface Sound {
   at: number;
   radius: number;
@@ -134,6 +156,10 @@ export interface LabState {
   spawns: Partial<Record<Species, number>>;
   /** Where the player watches from, for `seen`; -1 for nobody. */
   watch: number;
+  /** The farm registry: earned goods counted by tile and period. */
+  tally: Record<number, Tally>;
+  /** Steps of each period that were night, for the rates a skip pays. */
+  darkSteps: Record<number, number>;
   /** Sounds made this step, heard next step. */
   sounds: Sound[];
 }
@@ -158,6 +184,8 @@ export function newState(meadow: string, tiles: Tile[], dial: Dial): LabState {
     clocks: {},
     spawns: {},
     watch: -1,
+    tally: {},
+    darkSteps: {},
     sounds: [],
   };
 }
@@ -185,7 +213,9 @@ export interface Run {
   heard: Sound[];
   /** Whether it is night now: the lab's dial, or the campaign's clock. */
   isNight: (s: LabState) => boolean;
-  /** Crop growth times are multiplied by this: 1 in the lab. */
+  /** The numbers the lab and the campaign read differently. */
+  profile: Profile;
+  /** Crop growth times are multiplied by this: the profile's, 1 in the lab. */
   cropScale: number;
   /** How the rules reach chests and tables. */
   chests: ChestPort;
@@ -196,6 +226,7 @@ export interface Run {
 /** How a run differs from the lab's: its board size, its night, its crop clock and its chests. */
 export interface RunOptions {
   grid?: Grid;
+  profile?: Profile;
   isNight?: (s: LabState) => boolean;
   cropScale?: number;
   chests?: ChestPort;
@@ -219,7 +250,8 @@ export function newRun(s: LabState, untouched: Tile[], options: RunOptions = {})
     dirty: false,
     heard: [],
     isNight: night,
-    cropScale: options.cropScale ?? 1,
+    profile: options.profile ?? LAB_PROFILE,
+    cropScale: options.cropScale ?? (options.profile ?? LAB_PROFILE).cropScale,
     chests: options.chests ?? labChests,
     occupied: new Int32Array(g.size),
   };
