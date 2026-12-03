@@ -25,8 +25,8 @@ export const PLACEABLES: readonly PlaceableDef[] = [
   { kind: 'gear_shaft', name: 'Gear shaft', prop: 'partShaft', size: [1, 1, 1], prompt: null, drawnBy: 'machines' },
   { kind: 'lever', name: 'Lever', prop: 'partLever', size: [1, 1, 1], prompt: 'Pull', drawnBy: 'machines' },
   { kind: 'sprinkler', name: 'Sprinkler', prop: 'partSprinkler', size: [1, 1, 1], prompt: null, waters: 1, drawnBy: 'machines' },
-  { kind: 'chute', name: 'Chute', prop: 'partChute', size: [1, 1, 1], prompt: 'Set what it carries', drawnBy: 'machines' },
-  { kind: 'collector_chest', name: 'Collector chest', prop: 'partCollector', size: [1, 1, 1], prompt: 'Open', station: 'collector', drawnBy: 'machines', backs: true },
+  { kind: 'chute', name: 'Chute', prop: 'farmChute', size: [1, 1, 1], prompt: 'Set what it carries', drawnBy: 'machines' },
+  { kind: 'collector_chest', name: 'Collector chest', prop: 'farmSmallChest', size: [1, 1, 1], prompt: 'Open', station: 'collector', drawnBy: 'machines', backs: true },
   { kind: 'pusher', name: 'Pusher', prop: 'partPusher', size: [1, 1, 1], prompt: null, drawnBy: 'machines' },
   { kind: 'sensor', name: 'Sensor', prop: 'partSensor', size: [1, 1, 1], prompt: 'Set what it watches', drawnBy: 'machines' },
   { kind: 'switch_lamp', name: 'Switchable lamp', prop: 'partSwitchableLamp', size: [1, 1, 1], prompt: null, drawnBy: 'machines' },
@@ -35,17 +35,17 @@ export const PLACEABLES: readonly PlaceableDef[] = [
   { kind: 'bee_box', name: 'Bee box', prop: 'partBeeBox', size: [1, 1, 1], prompt: null, drawnBy: 'machines' },
   { kind: 'post', name: 'Post', prop: 'partFence', size: [1, 1, 1], prompt: null, drawnBy: 'machines' },
   { kind: 'clapper', name: 'Clapper', prop: 'partClapper', size: [1, 1, 1], prompt: null, drawnBy: 'machines' },
-  { kind: 'hatch', name: 'Hatch', prop: 'partHatch', size: [1, 1, 1], prompt: 'Pull it shut', drawnBy: 'machines' },
+  { kind: 'hatch', name: 'Hatch', prop: 'farmHatch', size: [1, 1, 1], prompt: 'Pull it shut', drawnBy: 'machines' },
   // The campaign's farming parts and the storage module's chests (docs/round-nov29/farming-campaign.md 3.2,
-  // storage.md). The farms system's board reads each as a tile's part. Until S8 builds their own models they borrow
-  // the nearest part's, and the stations view draws them.
-  { kind: 'roof_panel', name: 'Roof panel', prop: 'partHatch', size: [1, 1, 1], prompt: null, open: true },
-  { kind: 'plank_bridge', name: 'Plank bridge', prop: 'partDitch', size: [1, 1, 1], prompt: null, open: true, onWater: true },
-  { kind: 'floodgate', name: 'Floodgate', prop: 'partHatch', size: [1, 1, 1], prompt: 'Pull it open', onWater: true },
-  { kind: 'water_clock', name: 'Water clock', prop: 'partClapper', size: [1, 1, 1], prompt: 'Set its beat', onWater: true },
-  { kind: 'job_post', name: 'Job post', prop: 'partFence', size: [1, 1, 1], prompt: null },
-  { kind: 'big_chest', name: 'Big chest', prop: 'partCollector', size: [1, 1, 1], prompt: 'Open', station: 'collector', backs: true },
-  { kind: 'storehouse', name: 'Storehouse', prop: 'crate', size: [1, 1, 1], prompt: 'Open', station: 'storehouse', backs: true },
+  // storage.md). The farms system's board reads each as a tile's part. Their models are Astra's farm parts
+  // (src/features/props/builders/farm), which the machines view draws in one batch with their states.
+  { kind: 'roof_panel', name: 'Roof panel', prop: 'farmRoofPanel', size: [1, 1, 1], prompt: null, open: true, drawnBy: 'machines' },
+  { kind: 'plank_bridge', name: 'Plank bridge', prop: 'farmPlankBridge', size: [1, 1, 1], prompt: null, open: true, onWater: true, drawnBy: 'machines' },
+  { kind: 'floodgate', name: 'Floodgate', prop: 'farmFloodgate', size: [1, 1, 1], prompt: 'Pull it open', onWater: true, drawnBy: 'machines' },
+  { kind: 'water_clock', name: 'Water clock', prop: 'farmWaterClock', size: [1, 1, 1], prompt: 'Set its beat', onWater: true, drawnBy: 'machines' },
+  { kind: 'job_post', name: 'Job post', prop: 'farmJobPost', size: [1, 1, 1], prompt: null, drawnBy: 'machines' },
+  { kind: 'big_chest', name: 'Big chest', prop: 'farmBigChest', size: [1, 1, 1], prompt: 'Open', station: 'collector', backs: true, drawnBy: 'machines' },
+  { kind: 'storehouse', name: 'Storehouse', prop: 'farmStorehouse', size: [1, 1, 1], prompt: 'Open', station: 'storehouse', backs: true, drawnBy: 'machines' },
   // The settlement's buildings: the oven, the homes, the dinner table and the rest.
   ...HOME_PLACEABLES,
 ];

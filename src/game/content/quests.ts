@@ -241,12 +241,6 @@ export const MOSS_STONE_CUES = {
   tuft: 'Pick up the tuft.',
 } as const;
 
-/**
- * The narrow shape the old fence guide (src/game/views/world-moss-pen-guide.view.ts) still reads. No step shows
- * this text, so the guide never draws. It goes when slice S6 deletes that view.
- */
-export const MOSS_PEN_DIRECTIONS = { place: { text: '' } } as const;
-
 export const QUESTS: readonly QuestDef[] = [
   // ---------------------------------------------------------------------------- chapter 1: the Shut Door
   quest({

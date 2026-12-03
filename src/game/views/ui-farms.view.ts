@@ -1,16 +1,17 @@
 // The farms' interface, in the Gilded Hearth look (docs/ui-look.md) and from the approved sheets in
 // assets-src/concept/interface: `ratetag`, `bench` and `kit`. The field book's creature pages are the Almanac's.
 //
-// - The rate tag hangs over each farm the hero stands near: its name and rate on night glass, and under it the one
-//   line that says what is wrong. E beside the farm opens its panel: the rate, the symptom, the fix one press
-//   further ("Why?"), the best rate, and Give or Take.
-// - A collector chest's use opens what it holds, with Take all.
+// - The rate tag hangs over each farm the land found by counting its goods (farming-campaign.md 1.8): the good's
+//   picture, one number (goods a minute), its pips, and a mark when it runs hands-free. E beside the farm opens its
+//   panel: the rule, the rate and pips, how to make it better one press further ("Why?"), and Give or Take.
+// - A chest's use opens what it holds, out of what it holds at most, with Take all.
 // - The Workbench: the four steps, the sword, the bow, the staff and the armour, the recipe, the two fittings, Make.
 //   It opens from the Make panel's gold pill, or from the Road kit's tab.
 // - The Road kit (K): the three slots and every kit thing in the bag, a detail card, Equip.
 //
 // Panels pause the game while open and take Esc before the pause menu does.
-import type { BenchMake, FarmView, FarmsApi, Systems } from '../api.sim.ts';
+import type { BenchMake, FarmsApi, FoundFarm, Systems } from '../api.sim.ts';
+import { landOf } from '../farms/index.sim.ts';
 import { farmDef } from '../content/farms.ts';
 import { FITTINGS, FITTING_ICONS, GEAR_ICONS, GEAR_STEPS, KIT, type FittingId, type GearTier, type WeaponKind } from '../content/gear.ts';
 import { KIT_IDS, type FarmId, type KitId } from '../content/ids.ts';
@@ -37,6 +38,12 @@ const STYLE = /* css */ `
 .ui-book .fm-dia { flex: none; width: 10px; height: 10px; rotate: 45deg; background: var(--ui-gold-bright); box-shadow: 0 0 6px rgb(240 212 138 / 0.7); }
 .ui-book .fm-dia.is-done { background: var(--ui-done-light); box-shadow: 0 0 6px rgb(169 208 138 / 0.7); }
 .ui-book .fm-dia.is-new { background: var(--ui-new); }
+.ui-book .fm-good { flex: none; width: 32px; height: 32px; margin: -4px 0; image-rendering: pixelated; }
+.ui-book .fm-good > .ui-cell { display: block; width: 100%; height: 100%; }
+.ui-book .fm-pips { display: inline-flex; gap: 5px; align-items: center; }
+.ui-book .fm-pips > .fm-dia.is-off { background: transparent; box-shadow: inset 0 0 0 1.5px var(--ui-gold); }
+.ui-book .fm-free { padding: 1px 8px; border-radius: 999px; font: 800 11px/16px var(--ui-font); letter-spacing: 0.04em; text-transform: uppercase;
+  color: var(--ui-night); background: var(--ui-done-light); }
 
 @media (max-width: 640px) {
   .ui-book .fm-tag { max-width: calc(100vw - 16px); gap: 4px; }
@@ -247,6 +254,18 @@ export function install(view: GameView): void {
     return button;
   };
 
+  // ---------------------------------------------------------------- the land's farms
+  /** Goods a minute as one short number. */
+  const rate = (n: number): string => (n >= 10 ? String(Math.round(n)) : n.toFixed(1));
+  /** Three diamonds, gold for each pip. */
+  const pips = (n: number): HTMLElement[] => [0, 1, 2].map((k) => el('i', { class: `fm-dia${k < n ? '' : ' is-off'}`, 'aria-hidden': 'true' }));
+  /** The best farm of this id the land found, or null. */
+  const bestFound = (id: FarmId): FoundFarm | null => {
+    let best: FoundFarm | null = null;
+    for (const f of sys.farms?.found?.() ?? []) if (f.id === id && (!best || f.pips > best.pips || (f.pips === best.pips && f.perMinute > best.perMinute))) best = f;
+    return best;
+  };
+
   // ---------------------------------------------------------------- the farm panel
   function farmPanel(id: FarmId): void {
     const def = farmDef(id);
@@ -258,11 +277,15 @@ export function install(view: GameView): void {
     const redraw = (): void => {
       const farm = sys.farms?.get(id);
       if (!farm) return;
+      // The land's best farm of this kind, found by counting what it made.
+      const found = bestFound(id);
+      const now = found
+        ? `${rate(found.perMinute)} ${def.id === 'field' ? 'wheat' : 'goods'} a minute, ${found.pips} of 3 pips${found.handsFree ? ', hands-free' : ''}`
+        : 'Nothing made here yet.';
       const lines = el('ul', { class: 'fm-lines' },
         el('li', {}, el('b', {}, 'Rule'), el('span', {}, def.rule)),
-        el('li', {}, el('b', {}, 'Wrong'), el('span', { 'data-key': 'symptom' }, farm.symptom || 'Nothing is built here yet.')),
-        why ? el('li', {}, el('b', {}, 'Fix'), el('span', { 'data-key': 'fix' }, farm.fix || def.route)) : null,
-        el('li', {}, el('b', {}, 'Best'), el('span', {}, farm.best ? `${farm.best} a day, the best this farm has made` : 'Not yet')),
+        el('li', {}, el('b', {}, 'Now'), el('span', { 'data-key': 'symptom' }, found ? `${now}${found.living ? '' : ' Not living yet: it needs goods in two different minutes.'}` : now)),
+        why ? el('li', {}, el('b', {}, 'Better'), el('span', { 'data-key': 'fix' }, def.route)) : null,
       );
       const whyButton = el('button', { class: 'fm-btn', type: 'button', 'data-key': 'why' }, why ? 'Hide the fix' : 'Why?');
       whyButton.addEventListener('click', () => { why = !why; redraw(); });
@@ -283,7 +306,8 @@ export function install(view: GameView): void {
       }
       panel.replaceChildren(
         el('header', { class: 'fm-head' }, el('small', {}, def.kind === 'wild' ? 'Wild farm' : def.kind === 'beast' ? 'Beast farm' : 'Crop farm'), el('h2', {}, def.name), closeButton()),
-        el('div', { class: 'fm-rate' }, el('strong', { 'data-key': 'rate' }, farm.tag || 'Not built yet'), el('span', {}, farm.sub)),
+        el('div', { class: 'fm-rate' }, el('strong', { 'data-key': 'rate' }, found ? `${rate(found.perMinute)} a minute` : 'Not built yet'),
+          found ? el('span', { class: 'fm-pips', 'aria-label': `${found.pips} of 3 pips` }, ...pips(found.pips)) : el('span', {}, '')),
         lines,
         row,
         el('p', { class: 'fm-rule' }, def.choice),
@@ -294,19 +318,23 @@ export function install(view: GameView): void {
 
   // ---------------------------------------------------------------- a collector chest
   function chestPanel(id: string): void {
+    const placed = sys.placeables?.all().find((p) => p.id === id);
+    const name = (placed && sys.placeables?.defs().find((d) => d.kind === placed.kind)?.name) ?? 'Chest';
     const stage = el('div', { class: 'fm-stage', 'data-panel': 'collector' });
-    const panel = el('section', { class: 'fm-panel fm-small', role: 'dialog', 'aria-label': 'Collector chest' });
+    const panel = el('section', { class: 'fm-panel fm-small', role: 'dialog', 'aria-label': name });
     stage.append(panel);
     stage.addEventListener('click', (e) => { if (e.target === stage) close(); });
     const redraw = (): void => {
       const stacks = sys.machines?.chest(id) ?? [];
       const held = stacks.reduce((n, s) => n + s.count, 0);
+      // What this chest holds at most: 40 for a small chest, 400 for a big one (the storage module's sizes).
+      const holds = sys.machines?.store?.holds(id) || sys.machines?.chestSize || 40;
       const take = el('button', { class: 'fm-btn is-gold', type: 'button', 'data-key': 'take-all' }, 'Take all');
       if (!held) take.setAttribute('disabled', '');
       take.addEventListener('click', () => { sys.machines?.empty(id); redraw(); });
       panel.replaceChildren(
-        el('header', { class: 'fm-head' }, el('small', {}, `${held} of ${sys.machines?.chestSize ?? 60}`), el('h2', {}, 'Collector chest'), closeButton()),
-        held ? el('div', { class: 'fm-goods' }, ...stacks.map((s) => well(s.id, s.count))) : el('p', { class: 'fm-empty' }, 'Empty. It takes in loose goods within three blocks, and what a chute brings it.'),
+        el('header', { class: 'fm-head' }, el('small', {}, `${held} of ${holds}`), el('h2', {}, name), closeButton()),
+        held ? el('div', { class: 'fm-goods' }, ...stacks.map((s) => well(s.id, s.count))) : el('p', { class: 'fm-empty' }, 'Empty. Goods come in by its mouth, the side it faces, by a chute, or from your hand.'),
         el('div', { class: 'fm-row' }, take),
       );
     };
@@ -490,80 +518,94 @@ export function install(view: GameView): void {
   }, { capture: true });
 
   // ---------------------------------------------------------------- the rate tags over the world
-  interface Tag { leader: HTMLElement; root: HTMLElement; title: HTMLElement; sub: HTMLElement; sym: HTMLElement; symText: HTMLElement; dia: HTMLElement; words: string; place: (x: number, y: number, reach?: number) => boolean }
-  const tags = new Map<FarmId, Tag>();
+  // One tag a farm the land found: the good's picture, the farm's name, one number, pips, and hands-free.
+  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; place: (x: number, y: number, reach?: number) => boolean }
+  const tags = new Map<number, Tag>();
   const point = { x: 0, y: 0 };
   const feet = { x: 0, y: 0 }, head = { x: 0, y: 0 };
-  const ordered: FarmView[] = [];
-  function tagFor(farm: FarmView): Tag {
-    let tag = tags.get(farm.id);
+  const ordered: FoundFarm[] = [];
+  let pass = 0;
+  const keyOf = (f: FoundFarm): number => f.origin.x * 65536 + f.origin.z;
+  function tagFor(farm: FoundFarm): Tag {
+    const key = keyOf(farm);
+    let tag = tags.get(key);
     if (!tag) {
+      const good = el('span', { class: 'fm-good', 'aria-hidden': 'true' });
       const title = el('b');
       const sub = el('i');
-      const d = dia();
-      const symText = el('span');
-      const sym = el('div', { class: 'fm-pill fm-sym' }, d, symText);
-      const root = el('div', { class: 'fm-tag', 'data-farm': farm.id }, el('div', { class: 'fm-pill' }, dia(), title, sub), sym);
+      const dots = pips(0);
+      const free = el('span', { class: 'fm-free' }, 'hands-free');
+      const root = el('div', { class: 'fm-tag', 'data-farm': farm.id ?? '' },
+        el('div', { class: 'fm-pill' }, good, title, sub, el('span', { class: 'fm-pips' }, ...dots), free));
       const leader = el('span', { class: 'fm-leader', 'aria-hidden': 'true' });
       root.append(leader);
       view.root.append(root);
-      tag = { leader, root, title, sub, sym, symText, dia: d, words: '', place: worldLabelLayout(view.root).register(root) };
-      tags.set(farm.id, tag);
+      tag = { leader, root, good, title, sub, pips: dots, free, good0: '', tenths: -1, pip: -1, handsFree: false, seen: 0, alive: 0, place: worldLabelLayout(view.root).register(root) };
+      tags.set(key, tag);
     }
     return tag;
   }
-
+  const distance = (f: FoundFarm, x: number, z: number): number => Math.hypot(f.origin.x + 0.5 - x, f.origin.z + 0.5 - z);
   view.onFrame(() => {
-    const farms = sys.farms?.all() ?? [];
+    const found = sys.farms?.found?.() ?? [];
+    const board = landOf(game)?.board() ?? null;
     const me = view.playerPosition;
     const hidden = !view.started || open !== null || book.covered || book.menuOpen;
     const layout = worldLabelLayout(view.root);
     layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
-    // Place the nearest farm first. Secondary pills keep identity and production;
-    // symptoms and fixes remain in the ordinary E panel.
+    // Place the farm the hero would open first, then the nearest.
     ordered.length = 0;
-    for (const farm of farms) ordered.push(farm);
+    for (const farm of found) if (farm.id !== null) ordered.push(farm);
     const active = sys.interact?.nearest()?.id;
-    ordered.sort((a,b) => a.id === active?.slice(5) ? -1 : b.id === active?.slice(5) ? 1 : (a.at ? Math.hypot(a.at.x-me.x,a.at.z-me.z) : Infinity) - (b.at ? Math.hypot(b.at.x-me.x,b.at.z-me.z) : Infinity));
-    for (const tag of tags.values()) tag.root.style.display = 'none';
+    ordered.sort((a, b) => a.id === active?.slice(5) ? -1 : b.id === active?.slice(5) ? 1 : distance(a, me.x, me.z) - distance(b, me.x, me.z));
+    pass++;
+    for (const farm of found) {
+      const tag = tags.get(keyOf(farm));
+      if (tag) tag.alive = pass;
+    }
     let shown = 0;
     for (const farm of ordered) {
-      const at = farm.at;
-      const near = !hidden && at !== null && farm.tag !== '' && Math.hypot(at.x - me.x, at.z - me.z) <= TAG_NEAR;
-      const on = near && at ? view.project(at.x, at.y + view.lift(at.x, at.y, at.z), at.z, point) : null;
-      const existing = tags.get(farm.id);
-      if (!on) {
-        if (existing) existing.root.style.display = 'none';
-        continue;
-      }
+      const x = farm.origin.x + 0.5, z = farm.origin.z + 0.5;
+      const i = board ? board.index(farm.origin.x, farm.origin.z) : -1;
+      const y = board && i >= 0 ? board.run.s.tiles[i].h + 1 : me.y;
+      const near = !hidden && Math.hypot(x - me.x, z - me.z) <= TAG_NEAR;
+      const on = near ? view.project(x, y + 1.1 + view.lift(x, y, z), z, point) : null;
+      if (!on) continue;
       const tag = tagFor(farm);
+      tag.seen = pass;
       tag.root.style.display = '';
-      const words = `${farm.tag}|${farm.symptom}|${farm.living}`;
-      if (tag.words !== words) {
-        tag.words = words;
-        tag.title.textContent = farmDef(farm.id).name;
-        tag.sub.textContent = `· ${farm.tag}`;
-        tag.symText.textContent = farm.symptom;
-        tag.sym.style.display = farm.symptom ? '' : 'none';
-        tag.dia.className = `fm-dia${farm.living && farm.rate >= farm.best ? ' is-done' : ''}`;
+      const tenths = Math.round(farm.perMinute * 10);
+      if (tag.good0 !== farm.good || tag.tenths !== tenths || tag.pip !== farm.pips || tag.handsFree !== farm.handsFree) {
+        tag.good0 = farm.good;
+        tag.tenths = tenths;
+        tag.pip = farm.pips;
+        tag.handsFree = farm.handsFree;
+        tag.good.replaceChildren(...[icon(itemIcon(farm.good))].filter((n): n is HTMLElement => n !== null));
+        tag.title.textContent = farmDef(farm.id as FarmId).name;
+        tag.sub.textContent = `· ${rate(farm.perMinute)} a min`;
+        tag.pips.forEach((d, k) => { d.className = `fm-dia${k < farm.pips ? '' : ' is-off'}`; });
+        tag.free.style.display = farm.handsFree ? '' : 'none';
+        tag.root.setAttribute('aria-label', `${farmDef(farm.id as FarmId).name}: ${rate(farm.perMinute)} ${itemName(farm.good)} a minute, ${farm.pips} of 3 pips${farm.handsFree ? ', hands-free' : ''}`);
       }
-      tag.sym.style.display = shown === 0 && farm.symptom ? '' : 'none';
-      let placed = tag.place(on.x, on.y, 160);
-      if (!placed && shown === 0) {
-        tag.sym.style.display = 'none';
-        placed = tag.place(on.x, on.y, 240);
-      }
+      const placed = tag.place(on.x, on.y, shown === 0 ? 240 : 160);
       if (placed) {
         shown++;
         const rect = tag.root.getBoundingClientRect();
-        const x = Math.max(0, Math.min(rect.width, on.x - rect.x));
-        const y = on.y >= rect.bottom ? rect.height : on.y <= rect.top ? 0 : on.y - rect.y;
-        const dx = on.x - rect.x - x, dy = on.y - rect.y - y;
-        tag.leader.style.left = `${x}px`; tag.leader.style.top = `${y}px`;
+        const lx = Math.max(0, Math.min(rect.width, on.x - rect.x));
+        const ly = on.y >= rect.bottom ? rect.height : on.y <= rect.top ? 0 : on.y - rect.y;
+        const dx = on.x - rect.x - lx, dy = on.y - rect.y - ly;
+        tag.leader.style.left = `${lx}px`; tag.leader.style.top = `${ly}px`;
         tag.leader.style.width = `${Math.hypot(dx, dy)}px`;
         tag.leader.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-      }
-      else tag.root.style.display = 'none';
+      } else tag.root.style.display = 'none';
+    }
+    for (const [key, tag] of tags) {
+      if (tag.seen === pass) continue;
+      // A farm no longer found loses its tag; one out of reach only hides it.
+      if (tag.alive !== pass) {
+        tag.root.remove();
+        tags.delete(key);
+      } else tag.root.style.display = 'none';
     }
   });
 }

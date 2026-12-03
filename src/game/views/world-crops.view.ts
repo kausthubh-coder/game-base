@@ -1,5 +1,6 @@
 // Draws the crops: every crop of `game.systems.crops.all()` stands on its soil block as two crossed quads
-// with the tile of its stage from the manifest's `crops` sheet, and wet soil gets a dark patch.
+// with the tile of its stage from the manifest's `crops` sheet, and wet soil off the land gets a dark patch (on the
+// land, world-farmland.view.ts draws damp soil from the board).
 // Two draw calls: one for all plants, one for all wet patches.
 //
 // No event tells a view that a crop is gone or that a save was loaded, so each frame the list is compared
@@ -74,6 +75,7 @@ export function install(view: GameView): void {
 
   view.onFrame(() => {
     const crops = (game.systems as Partial<Systems>).crops;
+    const farms = (game.systems as Partial<Systems>).farms;
     const list = crops?.all();
     const count = list ? list.length : 0;
     const now = view.settings.graphics.reduceMotion ? 0 : view.ctx.time;
@@ -119,8 +121,9 @@ export function install(view: GameView): void {
       wetCount = 0;
       for (let i = 0; soil && i < soil.length; i++) {
         const spot = soil[i];
-        // Soil that was dug up or built over since dries by itself within a step.
-        if (spot.wet <= 0 || sim.getBlock(spot.x, spot.y, spot.z) !== tilled) continue;
+        // Soil that was dug up or built over since dries by itself within a step. On the land the farmland view draws
+        // damp soil from the board, so it is not drawn twice.
+        if (spot.wet <= 0 || sim.getBlock(spot.x, spot.y, spot.z) !== tilled || farms?.inside?.(spot.x, spot.z)) continue;
         spots[wetCount * WET_STRIDE] = spot.x + 0.5; spots[wetCount * WET_STRIDE + 1] = spot.y + 1 + WET_LIFT; spots[wetCount * WET_STRIDE + 2] = spot.z + 0.5;
         wetCount++;
       }

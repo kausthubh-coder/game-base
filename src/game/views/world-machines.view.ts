@@ -5,13 +5,23 @@ import { updateMachineBounds } from './machine-bounds.ts';
 // shaft along itself, a pusher's plate, an arm's sweep. A spade's hole is drawn as the pit model, a ditch as the
 // ditch model. Loose goods lie on the ground as their icons, which the hero walks over to pick up.
 //
+// The farm's parts (docs/round-nov29/farming-campaign.md 5.4 S6, src/features/props/builders/farm/README.md) are
+// Astra's models in one batch: the small and big chest with their lids by how full they are, chutes with their inlet
+// and the filter sign on a line's first tile, the hatch's slats, the floodgate's board, the water clock's trough as
+// it fills and tips, the roof panel faded while something stands under it, the plank bridge, job post, storehouse
+// and den. The batch is built again only when the layout, a filter or the detail level changes.
+//
 // Stationary pieces share one geometry rebuilt when their placements or models change. Moving or
 // wind-deformed pieces keep one instanced mesh per model and variant, on the same props material.
 import * as THREE from 'three';
+import { QUALITY } from '../../content/quality.ts';
+import { createFarmPartBatch, type FarmPartPlacement } from '../../features/props/builders/farm/batch.ts';
+import type { FarmPart } from '../../features/props/builders/farm/index.ts';
+import { landOf } from '../farms/index.sim.ts';
 import { darkness } from '../../features/props/index.ts';
 import { PART_PLACEMENT, farmFenceEnd, farmPartParts, type PartKind } from '../../features/props/builders/parts.ts';
 import { createPropMaterial, paintedLightLive } from '../../features/props/material.view.ts';
-import type { MachinePart, MachineState, Systems } from '../api.sim.ts';
+import type { MachinePart, MachineState, Placed, Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
 import { createUiArt } from '../uiview/art.ts';
 import { addStyle } from '../uiview/theme.ts';
@@ -19,10 +29,21 @@ import { createMachineStationaryBatch } from './machine-stationary.ts';
 
 /** The model of each part, by its kind. */
 const MODEL: Readonly<Record<string, PartKind | 'post'>> = {
-  waterwheel: 'partWheel', gear_shaft: 'partShaft', lever: 'partLever', sprinkler: 'partSprinkler', chute: 'partChute',
-  collector_chest: 'partCollector', pusher: 'partPusher', sensor: 'partSensor', switch_lamp: 'partSwitchableLamp',
-  harvester_arm: 'partArm', saw_arm: 'partSawArm', bee_box: 'partBeeBox', post: 'post', clapper: 'partClapper', hatch: 'partHatch',
+  waterwheel: 'partWheel', gear_shaft: 'partShaft', lever: 'partLever', sprinkler: 'partSprinkler',
+  pusher: 'partPusher', sensor: 'partSensor', switch_lamp: 'partSwitchableLamp',
+  harvester_arm: 'partArm', saw_arm: 'partSawArm', bee_box: 'partBeeBox', post: 'post', clapper: 'partClapper',
 };
+/** The placed kinds drawn as Astra's farm parts, and the model of each. */
+const FARM: Readonly<Record<string, FarmPart>> = {
+  collector_chest: 'farmSmallChest', big_chest: 'farmBigChest', chute: 'farmChute', hatch: 'farmHatch', roof_panel: 'farmRoofPanel',
+  plank_bridge: 'farmPlankBridge', floodgate: 'farmFloodgate', water_clock: 'farmWaterClock', job_post: 'farmJobPost',
+  storehouse: 'farmStorehouse', den: 'farmDen',
+};
+const FARM_KINDS = Object.keys(FARM);
+/** A chute filter's sign: everything, only these, everything else. */
+const SIGN = { all: 0, only: 1, else: 2 } as const;
+/** Seconds a gate's board, a hatch's slats or a lid take to move most of the way. */
+const SWING = 0.18;
 /** A state's variant: 0 working, 1 starved, 2 backed up. A part switched off is drawn still, as starved. */
 const VARIANT: Readonly<Record<MachineState, number>> = { working: 0, starved: 1, 'backed up': 2, off: 1 };
 /** Loose goods drawn at most, the nearest first, and how far from the hero. */
@@ -184,8 +205,139 @@ export function install(view: GameView): void {
   }
   const near: { x: number; y: number; z: number; icon: string; count: number; d: number }[] = [];
 
+  // ---------------------------------------------------------------- the farm's parts, in Astra's batch
+  interface FarmPlaced { id: string; kind: string; x: number; z: number; /** The board's state it shows. */ target: number }
+  let farmBatch: ReturnType<typeof createFarmPartBatch> | null = null;
+  let farmList: FarmPlaced[] = [];
+  let farmSig = NaN, farmDetail = NaN;
+  /** Each placement's state as drawn: eased toward its target, so lids, boards and slats swing. */
+  let farmState = new Float32Array(0);
+  const stateAt = (i: number): number => farmState[i];
+  /** A number that changes when a farm part comes, goes, moves, turns, or a chute's filter changes. */
+  function farmSignature(list: readonly Placed[]): number {
+    let h = 0;
+    const store = sys.machines?.store;
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      const k = FARM_KINDS.indexOf(p.kind);
+      if (k < 0) continue;
+      h = (Math.imul(h, 31) + k * 7 + p.x * 131 + p.y * 17 + p.z * 977 + p.quarterTurns * 3) | 0;
+      if (p.kind === 'chute') h = (Math.imul(h, 31) + SIGN[store?.lineOf(p.id)?.filter.mode ?? 'all']) | 0;
+    }
+    return h;
+  }
+  /** Builds the batch again from the placed things. Runs only when the signature or the detail level changes. */
+  function buildFarm(list: readonly Placed[], detail: number) {
+    farmBatch?.dispose();
+    farmBatch = null;
+    const store = sys.machines?.store;
+    const board = landOf(game)?.board() ?? null;
+    const byId = new Map<string, Placed>();
+    for (const p of list) if (FARM[p.kind]) byId.set(p.id, p);
+    const placements: FarmPartPlacement[] = [];
+    farmList = [];
+    for (const p of byId.values()) {
+      const kind = FARM[p.kind] as FarmPart;
+      const turn = Math.PI - (p.quarterTurns * Math.PI) / 2;
+      let y = p.y;
+      // A floodgate and a water clock stand on the ditch's bed, where the board says its water stands.
+      if ((p.kind === 'floodgate' || p.kind === 'water_clock') && board) {
+        const i = board.index(p.x, p.z);
+        if (i >= 0 && board.run.s.tiles[i].surface === 'ditch') y = board.run.s.tiles[i].h;
+      }
+      let variant = 0;
+      if (p.kind === 'chute' && store) {
+        // The inlet is the tile before it on its line: behind it, or at its left or right.
+        const line = store.lineOf(p.id);
+        const k = line ? line.tiles.indexOf(p.id) : -1;
+        const prev = line && k > 0 ? byId.get(line.tiles[k - 1]) : undefined;
+        if (prev) {
+          const wx = prev.x - p.x, wz = prev.z - p.z;
+          const lx = wx * Math.cos(turn) - wz * Math.sin(turn);
+          variant = lx < -0.5 ? 1 : lx > 0.5 ? 2 : 0;
+        }
+        if (line && k === 0) {
+          placements.push({ kind: 'farmChuteFilter', x: p.x + 0.5, y, z: p.z + 0.5, turn, variant: SIGN[line.filter.mode] });
+          farmList.push({ id: p.id, kind: 'sign', x: p.x, z: p.z, target: 0 });
+        }
+      }
+      placements.push({ kind, x: p.x + 0.5, y, z: p.z + 0.5, turn, variant });
+      farmList.push({ id: p.id, kind: p.kind, x: p.x, z: p.z, target: 0 });
+    }
+    farmState = new Float32Array(placements.length);
+    for (let i = 0; i < farmList.length; i++) farmState[i] = farmTarget(farmList[i], board);
+    farmBatch = createFarmPartBatch(placements, detail, material);
+    farmBatch.group.traverse((o) => { o.castShadow = true; o.receiveShadow = true; });
+    group.add(farmBatch.group);
+    farmBatch.update(stateAt);
+  }
+  /** The state a farm part should show now, read off the board and the store. */
+  function farmTarget(f: FarmPlaced, board: ReturnType<NonNullable<ReturnType<typeof landOf>>['board']>): number {
+    const machines = sys.machines;
+    switch (f.kind) {
+      case 'collector_chest':
+      case 'big_chest': {
+        const store = machines?.store;
+        if (!store) return 0;
+        const holds = store.holds(f.id);
+        if (holds <= 0) return 0;
+        const stacks = store.contents(f.id);
+        let held = 0;
+        for (let k = 0; k < stacks.length; k++) held += stacks[k].count;
+        return Math.min(1, held / holds);
+      }
+      case 'hatch':
+        return machines?.hatchOpen(f.id) ? 1 : 0;
+      case 'floodgate':
+      case 'water_clock':
+      case 'roof_panel': {
+        const i = board ? board.index(f.x, f.z) : -1;
+        if (!board || i < 0) return 0;
+        const t = board.run.s.tiles[i];
+        if (f.kind === 'floodgate') return t.timer > 0 || t.set === 1 ? 1 : 0;
+        if (f.kind === 'water_clock') {
+          // The trough fills over its beat, then tips and drains in the half second after it knocks.
+          const beat = Math.max(1, t.set) * 20;
+          return t.timer < 10 ? 1 + t.timer / 10 : Math.min(1, t.timer / beat);
+        }
+        // Faded while a creature or the hero stands under it, so the roof never hides what is under it.
+        const me = game.player.pos;
+        if (Math.floor(me.x) === f.x && Math.floor(me.z) === f.z) return 1;
+        const actors = board.run.s.actors;
+        for (let k = 0; k < actors.length; k++) if (actors[k].at === i) return 1;
+        return 0;
+      }
+      default:
+        return 0;
+    }
+  }
+  function drawFarm(dt: number) {
+    const placeables = sys.placeables;
+    const list = placeables?.all() ?? [];
+    const detail = QUALITY[view.ctx.quality].propDetail;
+    const sig = farmSignature(list);
+    if (sig !== farmSig || detail !== farmDetail) {
+      farmSig = sig;
+      farmDetail = detail;
+      buildFarm(list, detail);
+    }
+    if (!farmBatch) return;
+    const board = landOf(game)?.board() ?? null;
+    const k = 1 - Math.exp(-Math.max(0, dt) / SWING);
+    for (let i = 0; i < farmList.length; i++) {
+      const f = farmList[i];
+      const target = farmTarget(f, board);
+      const was = farmState[i];
+      // The clock's tip runs on its own count; a roof's fade and the rest swing toward their state.
+      const next = f.kind === 'water_clock' || f.kind === 'roof_panel' ? target : Math.abs(target - was) < 0.002 ? target : was + (target - was) * k;
+      farmState[i] = next;
+    }
+    farmBatch.update(stateAt);
+  }
+
   view.onFrame((dt) => {
     const machines = sys.machines;
+    if (view.started) drawFarm(dt);
     const t = game.clock.seconds;
     uniforms.uPropTime.value = t;
     uniforms.uPropNight.value = darkness(game.clock.timeOfDay);
