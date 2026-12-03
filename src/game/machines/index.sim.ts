@@ -5,7 +5,12 @@
 //   parts ask for it. Short of power, every part on it runs slower, never stopped: a wheel that makes 4 and is
 //   asked for 6 runs everything at two thirds.
 // - A lever or a sensor switches every part on its shaft. No fuel and no wear.
-// - The spade digs a hole. A hole with water beside it, level or higher, fills, and is a ditch.
+// - The spade digs a hole. A hole with water beside it, level or higher, fills, and is a ditch. Digging the bed of a
+//   wet ditch deepens it once, and the spade turns up a stone.
+// - On the land (the farms system's board, docs/round-nov29/farming-campaign.md 1.3) the board owns ditch water:
+//   this system still records each hole, but fills none there. A wheel turns where the board says water runs, a
+//   working sprinkler keeps its tiles damp through the board, and a pusher, a clapper and an arm shove, sound and
+//   cut through it. Off the land everything runs as it always has.
 // - Goods lie loose where a creature or an arm left them. The player picks them up by walking over them, a chest
 //   takes in what lies on its mouth (the tile it faces), a chute takes what lies on it to the chest at its end, and a
 //   pusher shoves them. Chests, chute lines and the storehouse are store.sim.ts, on the storage module's rules.
@@ -16,7 +21,7 @@
 import { AIR, blockId } from '../../content/blocks.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import type {
-  Game, Hole, ItemId, LooseGood, MachinePart, MachineState, MachinesApi, Placed, SensorMode, Shaft, SimSystem, UseContext,
+  FarmsApi, Game, Hole, ItemId, LooseGood, MachinePart, MachineState, MachinesApi, Placed, SensorMode, Shaft, SimSystem, UseContext,
 } from '../api.sim.ts';
 import { FLAG } from '../content/flags.ts';
 import { DAWN, DUSK } from '../quests/rules.sim.ts';
@@ -39,14 +44,27 @@ const SAW_STEP = 12;
 const SPRAY_EVERY = 5;
 /** Loose goods on one cell past this, and an arm that drops there is backed up. */
 const PILE = 12;
+/** Seconds between two claps of a clapper at full speed, and how far creatures hear it, in tiles. */
+const CLAP_STEP = 6;
+const CLAP_RADIUS = 4;
+/** A water clock's beats, in seconds, in the order E steps through them, and the one it starts on. */
+export const CLOCK_BEATS = [6, 12, 24] as const;
+const CLOCK_START = 12;
 
 const WATER = blockId('water');
 const BARRIER = blockId('barrier');
 const LIGHT = blockId('lantern_light');
 const TILLED = blockId('tilled_soil');
 /** Parts that stand on water's top. */
-const ON_WATER = new Set(['waterwheel', 'gear_shaft', 'chute']);
+const ON_WATER = new Set(['waterwheel', 'gear_shaft', 'chute', 'plank_bridge', 'floodgate', 'water_clock']);
 const DIGGABLE = new Set([blockId('grass'), blockId('dirt'), blockId('tilled_soil'), blockId('sand'), blockId('path'), blockId('clay')]);
+
+declare module '../api.sim.ts' {
+  interface GameEvents {
+    /** A clapper on a running shaft clapped. On the land the board's creatures heard it. */
+    'machine.clap': { part: string; x: number; y: number; z: number };
+  }
+}
 
 export interface MachinesSave {
   version: 1 | 2;
@@ -59,6 +77,9 @@ export interface MachinesSave {
   store?: StoreSave;
   loose: [ItemId, number, number, number, number][];
   jams: [string, number][];
+  /** Version 2: the holes dug a second time, by `x,y,z` of the lowest cell, and each water clock's beat. */
+  deep?: string[];
+  clocks?: [string, number][];
 }
 
 interface Part extends MachinePart {
@@ -90,6 +111,18 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
   const hatches = new Map<string, boolean>();
   const store = createStore(game);
   const jams = new Map<string, number>();
+  /** Holes the spade deepened, by `x,y,z` of the lowest cell. A hole is deepened once. */
+  const deep = new Set<string>();
+  /** Each water clock's beat in seconds, by its placed id. */
+  const clocks = new Map<string, number>();
+  /** The sprinklers on the land that keep tiles damp now, by id, so the board hears each change once. */
+  const damping = new Set<string>();
+  /** True while the player turns a chute by hand, so it is not faced again by the rule for a new one. */
+  let turning = false;
+
+  /** The farms system's land, when it has one (farming-campaign.md 5.1). Without it nothing is on the land. */
+  const land = (): FarmsApi | null => (sys.farms?.inside ? sys.farms : null);
+  const onLand = (x: number, z: number): boolean => land()?.inside?.(x, z) ?? false;
   const marks = new Map<string, MachineState>();
   /** Soil a working sprinkler reaches, by `x,y,z` of the soil, with the best speed. */
   const sprinkled = new Map<string, number>();
@@ -122,6 +155,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       if (keep.has(part.id)) continue;
       // A lamp that was on keeps a light in its cell, which the placeables system does not know to clear.
       if (part.kind === 'switch_lamp' && world.getBlock(part.x, part.y, part.z) === LIGHT) world.setBlock(part.x, part.y, part.z, AIR);
+      if (damping.delete(part.id)) land()?.dampen?.(part.id, []);
+      clocks.delete(part.id);
       levers.delete(part.id);
       sensors.delete(part.id);
       hatches.delete(part.id);
@@ -132,6 +167,7 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     }
     byCell.clear();
     for (const part of parts) byCell.set(cellKey(part.x, part.y, part.z), part);
+    for (const id of clocks.keys()) if (!placed.some((p) => p.id === id)) clocks.delete(id);
     store.rebuild(placed);
     spill();
 
@@ -173,9 +209,16 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
   const isWater = (x: number, y: number, z: number): boolean => world.getBlock(x, y, z) === WATER;
 
   function wheelPower(x: number, y: number, z: number): number {
-    // A wheel stands in the water's top, or on the bank beside it.
-    let below = isWater(x, y - 1, z) ? 1 : 0;
-    if (!below) for (const [dx, dz] of FRONT) if (isWater(x + dx, y - 1, z + dz) || isWater(x + dx, y, z + dz)) below = 1;
+    // A wheel stands in the water's top, or on the bank beside it. On the land the water must run, as the board says.
+    let below = 0;
+    const farms = onLand(x, z) ? land() : null;
+    if (farms) {
+      if (farms.flowing?.(x, z)) below = 1;
+      for (const [dx, dz] of FRONT) if (farms.flowing?.(x + dx, z + dz)) below = 1;
+    } else {
+      below = isWater(x, y - 1, z) ? 1 : 0;
+      if (!below) for (const [dx, dz] of FRONT) if (isWater(x + dx, y - 1, z + dz) || isWater(x + dx, y, z + dz)) below = 1;
+    }
     if (!below) return 0;
     // It drops: water beside the wheel's water falls a block away, or comes down from a block higher.
     for (const [dx, dz] of FRONT) {
@@ -246,6 +289,9 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     return part.shaft < 0 || !members[part.shaft].some((m) => PART_RULES[m.kind].switch);
   }
 
+  /** A jam is the old farms' Gearling. On the land the board's Gearlings stop a wheel themselves, by its water. */
+  const jammedNow = (part: Part): boolean => jams.has(part.id) && !onLand(part.x, part.z);
+
   /** Works out every shaft's power and every part's state. */
   function evaluate(): void {
     for (let i = 0; i < shafts.length; i++) {
@@ -254,7 +300,7 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       for (const part of members[i]) {
         const rule = PART_RULES[part.kind];
         if (part.kind === 'waterwheel') {
-          part.power = jams.has(part.id) ? 0 : wheelPower(part.x, part.y, part.z);
+          part.power = jammedNow(part) ? 0 : wheelPower(part.x, part.y, part.z);
           power += part.power;
         }
         if (rule.switch === 'lever' && !(levers.get(part.id) ?? true)) on = false;
@@ -275,7 +321,7 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       if (part.kind !== 'waterwheel') part.power = part.wants * part.speed;
       let state: MachineState;
       if (part.kind === 'waterwheel') {
-        state = jams.has(part.id) ? 'backed up' : part.power > 0 ? 'working' : 'starved';
+        state = jammedNow(part) ? 'backed up' : part.power > 0 ? 'working' : 'starved';
       } else if (rule.switch === 'lever') {
         state = (levers.get(part.id) ?? true) ? 'working' : 'off';
       } else if (rule.switch === 'sensor') {
@@ -314,6 +360,24 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         }
       }
       if (part.kind === 'switch_lamp') light(part, state === 'working');
+      if (part.kind === 'sprinkler') dampen(part);
+    }
+  }
+
+  /** A working sprinkler on the land keeps the eight tiles round it damp through the board; a stopped one lets go. */
+  function dampen(part: Part): void {
+    const farms = land();
+    if (!farms?.dampen) return;
+    const on = part.speed > 0 && onLand(part.x, part.z);
+    if (on === damping.has(part.id)) return;
+    if (on) {
+      damping.add(part.id);
+      const tiles: { x: number; z: number }[] = [];
+      for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) if (dx || dz) tiles.push({ x: part.x + dx, z: part.z + dz });
+      farms.dampen(part.id, tiles);
+    } else {
+      damping.delete(part.id);
+      farms.dampen(part.id, []);
     }
   }
 
@@ -408,6 +472,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         part.work = 0;
         const [fx, fz] = frontOf(part);
         const [dx, dz] = FRONT[part.quarterTurns & 3];
+        // On the land it shoves a Gearling standing in front of it: the board's ways are 0 east, 1 south, 2 west, 3 north.
+        if (onLand(fx, fz)) land()?.shove?.(fx, fz, (part.quarterTurns + 3) & 3);
         for (const good of loose) {
           if (Math.floor(good.x) !== fx || Math.floor(good.z) !== fz || Math.abs(good.y - part.y) > 1.5) continue;
           good.x += dx; good.z += dz;
@@ -418,9 +484,21 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         if (part.work < ARM_STEP) continue;
         part.work = 0;
         const [fx, fz] = frontOf(part);
+        // On the land the board cuts the crop, and what it gives is a good on the board.
+        if (onLand(fx, fz)) {
+          land()?.cut?.(fx, fz);
+          continue;
+        }
         if (looseOn(fx, fz, part.y) >= PILE) continue;
         const gave = sys.crops?.cut?.(fx, part.y - 1, fz);
         if (gave) for (const stack of gave) drop(stack.id, stack.count, { x: fx + 0.5, y: part.y, z: fz + 0.5 });
+      } else if (part.kind === 'clapper') {
+        part.work += dt * part.speed;
+        if (part.work < CLAP_STEP) continue;
+        part.work = 0;
+        // The creatures of the land hear it. Off the land nothing listens.
+        if (onLand(part.x, part.z)) land()?.sound?.(part.x, part.z, CLAP_RADIUS);
+        events.emit('machine.clap', { part: part.id, x: part.x, y: part.y, z: part.z });
       } else if (part.kind === 'saw_arm') {
         part.work += dt * part.speed;
         if (part.work < SAW_STEP) continue;
@@ -444,7 +522,12 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
 
   function flow(): void {
     for (const hole of holes) {
-      if (hole.wet) continue;
+      // On the land the board decides which holes hold water, and writes it.
+      if (hole.wet || onLand(hole.x, hole.z)) continue;
+      if (isWater(hole.x, hole.y + 1, hole.z)) {
+        fill(hole);
+        continue;
+      }
       for (const [dx, dz] of FRONT) {
         if (isWater(hole.x + dx, hole.y, hole.z + dz) || isWater(hole.x + dx, hole.y + 1, hole.z + dz)) {
           fill(hole);
@@ -453,7 +536,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       }
     }
     // The quest of the first day: a ditch from the pond that reaches the field. It counts while that step is open.
-    if (flags.get(FLAG.questStep('ground')) !== 'ditch') return;
+    // With a land the board counts it instead (`farm.soil.earned`), and this special case is gone.
+    if (land() || flags.get(FLAG.questStep('ground')) !== 'ditch') return;
     for (const hole of holes) {
       if (!hole.wet) continue;
       for (const [dx, dz] of FRONT) {
@@ -462,10 +546,46 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     }
   }
 
+  /** The hole whose bed a click on a ditch reaches: the water itself, or the block under it. */
+  function wetHoleAt(x: number, y: number, z: number): Hole | undefined {
+    const wet = (h: Hole | undefined): Hole | undefined => h && (isWater(h.x, h.y, h.z) || (land()?.water?.(h.x, h.z) ?? false)) ? h : undefined;
+    return world.getBlock(x, y, z) === WATER ? wet(holeAt.get(cellKey(x, y, z))) : wet(holeAt.get(cellKey(x, y + 1, z)));
+  }
+
+  /** The spade digs the bed of a wet ditch, once: the ditch is a block deeper there, and the bed gives up a stone. */
+  function deepen(hole: Hole): void {
+    const bed = { x: hole.x, y: hole.y - 1, z: hole.z };
+    if (deep.has(cellKey(hole.x, hole.y, hole.z))) {
+      events.emit('toast', { text: 'This ditch is as deep as a spade goes.' });
+      return;
+    }
+    const id = world.getBlock(bed.x, bed.y, bed.z);
+    if (!DIGGABLE.has(id)) {
+      events.emit('toast', { text: 'The spade hits rock.' });
+      return;
+    }
+    world.setBlock(bed.x, bed.y, bed.z, AIR);
+    holeAt.delete(cellKey(hole.x, hole.y, hole.z));
+    hole.y = bed.y;
+    hole.wet = false;
+    holeAt.set(cellKey(hole.x, hole.y, hole.z), hole);
+    deep.add(cellKey(hole.x, hole.y, hole.z));
+    events.emit('block.broken', { x: bed.x, y: bed.y, z: bed.z, id, by: 'player' });
+    if (sys.inventory.add('stone', 1, { x: bed.x + 0.5, y: bed.y + 1, z: bed.z + 0.5 }) === 0) {
+      events.emit('toast', { text: 'The spade turns up a stone from the ditch bed.' });
+    }
+    flow();
+  }
+
   function dig(context: UseContext): boolean {
     const { hit, held } = context;
     if (!hit || held?.id !== 'spade' || game.player.busy) return false;
     const { x, y, z } = hit;
+    const ditch = wetHoleAt(x, y, z);
+    if (ditch) {
+      deepen(ditch);
+      return true;
+    }
     if (!DIGGABLE.has(world.getBlock(x, y, z)) || world.getBlock(x, y + 1, z) !== AIR) return false;
     if (sys.region?.isProtected(x, y, z)) {
       events.emit('toast', { text: 'This belongs to the town.' });
@@ -523,7 +643,34 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     holeAt.delete(cellKey(x, y, z));
     holes.splice(holes.indexOf(hole), 1);
   });
-  events.on('placeable.placed', () => { dirty = true; });
+  events.on('placeable.placed', ({ kind, x, y, z }) => {
+    dirty = true;
+    if (kind === 'chute' && !turning) faceChute(x, y, z);
+    // A water clock set on the land starts on the board at its beat.
+    if (kind === 'water_clock' && onLand(x, z)) land()?.setBeat?.(x, z, CLOCK_START);
+  });
+
+  /**
+   * A chute laid at the end of a line carries the line on. One laid beside a chest, and fed by no chute, faces away
+   * from it. Otherwise it keeps the way the player faced.
+   */
+  function faceChute(x: number, y: number, z: number): void {
+    const placed = sys.placeables?.at(x, y, z);
+    if (!placed || placed.kind !== 'chute' || !sys.placeables.turn) return;
+    let turns = -1;
+    for (let q = 0; q < 4 && turns < 0; q++) {
+      const [dx, dz] = FRONT[q];
+      for (let dy = -1; dy <= 1; dy++) {
+        const feeder = sys.placeables.at(x - dx, y + dy, z - dz);
+        if (feeder?.kind === 'chute' && (feeder.quarterTurns & 3) === q) { turns = q; break; }
+      }
+    }
+    for (let q = 0; q < 4 && turns < 0; q++) {
+      const [dx, dz] = FRONT[q];
+      if (CHEST_KINDS[sys.placeables.at(x - dx, y, z - dz)?.kind ?? '']) turns = q;
+    }
+    if (turns >= 0 && turns !== (placed.quarterTurns & 3)) sys.placeables.turn(placed.id, turns);
+  }
   // The gearling that jammed a wheel goes home by morning.
   events.on('day.started', () => jams.clear());
   events.on('slept', () => jams.clear());
@@ -540,6 +687,9 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       sensors.set(placed.id, next);
       events.emit('toast', { text: `The sensor runs its shaft while it sees ${SENSOR_WORDS[next]}.` });
       evaluate();
+    } else if (placed.kind === 'hatch' && onLand(placed.x, placed.z)) {
+      // On the land a pulled hatch shuts for a moment, and so does every hatch touching it.
+      land()?.pull?.(placed.x, placed.z);
     } else if (placed.kind === 'hatch') {
       const part = byId.get(placed.id);
       if (part && part.shaft >= 0 && members[part.shaft].some((m) => PART_RULES[m.kind].switch)) {
@@ -547,6 +697,24 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       } else {
         hatches.set(placed.id, !(hatches.get(placed.id) ?? false));
       }
+    } else if (placed.kind === 'floodgate') {
+      if (!onLand(placed.x, placed.z) || !land()?.pull?.(placed.x, placed.z)) events.emit('toast', { text: 'A floodgate holds back the water of a ditch on your land.' });
+    } else if (placed.kind === 'water_clock') {
+      const now = clocks.get(placed.id) ?? CLOCK_START;
+      const beat = CLOCK_BEATS[((CLOCK_BEATS as readonly number[]).indexOf(now) + 1) % CLOCK_BEATS.length];
+      clocks.set(placed.id, beat);
+      if (onLand(placed.x, placed.z)) land()?.setBeat?.(placed.x, placed.z, beat);
+      events.emit('toast', { text: `The clock tips every ${beat} seconds.` });
+    } else if (placed.kind === 'chute' && sys.inventory.held()?.id === 'chute') {
+      // The chute in hand turns a chute a quarter, for bends.
+      turning = true;
+      sys.placeables.turn?.(placed.id, placed.quarterTurns + 1);
+      turning = false;
+      dirty = true;
+    } else if (placed.kind === 'chute') {
+      events.emit('ui.open', { panel: 'chute', detail: store.api.lineOf(placed.id)?.id ?? placed.id });
+    } else if (placed.kind === 'storehouse') {
+      events.emit('ui.open', { panel: 'storehouse', detail: placed.id });
     } else if (CHEST_KINDS[placed.kind]) {
       events.emit('ui.open', { panel: 'collector', detail: placed.id });
     }
@@ -585,11 +753,12 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     chestSize: 40,
     store: store.api,
     jam(wheelId) {
-      if (byId.get(wheelId)?.kind !== 'waterwheel') return;
+      const wheel = byId.get(wheelId);
+      if (wheel?.kind !== 'waterwheel' || onLand(wheel.x, wheel.z)) return;
       jams.set(wheelId, JAM_SECONDS);
       evaluate();
     },
-    jammed: (wheelId) => jams.has(wheelId),
+    jammed: (wheelId) => { const wheel = byId.get(wheelId); return wheel ? jammedNow(wheel) : jams.has(wheelId); },
     lever: (id) => levers.get(id) ?? true,
     sensor: (id) => sensors.get(id) ?? null,
     hatchOpen(id) {
@@ -649,6 +818,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         store: store.save(),
         loose: loose.map((g) => [g.item, g.count, g.x, g.y, g.z]),
         jams: [...jams],
+        deep: [...deep],
+        clocks: [...clocks],
       };
     },
     load(data) {
@@ -671,6 +842,11 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       for (const [item, count, x, y, z] of save?.loose ?? []) loose.push({ id: nextLoose++, item, count, x, y, z });
       jams.clear();
       for (const [id, left] of save?.jams ?? []) jams.set(id, left);
+      deep.clear();
+      for (const cell of save?.deep ?? []) deep.add(cell);
+      clocks.clear();
+      for (const [id, beat] of save?.clocks ?? []) clocks.set(id, beat);
+      damping.clear();
       parts.length = 0;
       byId.clear();
       dirty = true;

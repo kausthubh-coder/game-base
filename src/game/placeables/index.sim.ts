@@ -20,6 +20,16 @@ const BARRIER: number | null = BLOCKS.find((block) => block.key === 'barrier')?.
 /** The top of the world, in blocks. */
 const WORLD_HEIGHT = 64;
 
+declare module '../api.sim.ts' {
+  interface PlaceablesApi {
+    /**
+     * Turns a placed thing to these quarter turns where it stands, and sends `placeable.placed` again so whatever
+     * reads its facing reads it anew. Only a thing one block across turns. False when it cannot.
+     */
+    turn?(id: string, quarterTurns: number): boolean;
+  }
+}
+
 export interface PlaceablesSave {
   next: number;
   placed: Placed[];
@@ -173,6 +183,14 @@ export function install(kernel: Kernel): void {
         if (dx * dx + dy * dy + dz * dz <= radius * radius) return true;
       }
       return false;
+    },
+    turn(id, quarterTurns) {
+      const e = entries.get(id);
+      if (!e || e.sx !== 1 || e.sz !== 1) return false;
+      e.placed.quarterTurns = ((Math.floor(quarterTurns) % 4) + 4) % 4;
+      const p = e.placed;
+      events.emit('placeable.placed', { kind: p.kind, x: p.x, y: p.y, z: p.z });
+      return true;
     },
     onUse(listener) {
       listeners.add(listener);

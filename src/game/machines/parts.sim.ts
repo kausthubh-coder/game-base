@@ -29,7 +29,8 @@ export const PART_RULES: Readonly<Record<string, PartRule>> = {
   collector_chest: { carries: false, cost: 0 },
   bee_box: { carries: false, cost: 0 },
   post: { carries: false, cost: 0 },
-  clapper: { carries: false, cost: 0 },
+  // A clapper on a shaft claps on its own, every 6 s at full speed, for 1 power.
+  clapper: { carries: true, cost: 1 },
 };
 
 /** A wheel's power: 4 on flat water, 6 where the water drops. */
