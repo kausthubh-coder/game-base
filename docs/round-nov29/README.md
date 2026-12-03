@@ -46,6 +46,20 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | P1 | Dialogue rewritten to F2's personas | Opus | `round/dialogue` | `src/game/content/dialogue.ts` and the scene line files | paused 2026-11-30 on his word; merge only with new voice clips |
 | S* | Test each finished build like a player | Sol | `round/test-<x>` | `docs/bugs/`, `.artifacts/` | 2-3 |
 
+| F4 | Farming into the campaign: design for the real world, quests, pips, bench, build slices | Fable (his OK 12-03) | `round/farm-campaign` | `docs/round-nov29/farming-campaign.md` | wave 3, started 12-03 |
+| S2 | Storage: small and big chests, chutes with filters, a storehouse with one searchable inventory | Opus | `round/storage` | `src/game/storage/`, lab `.sim.ts` and `main.ui.ts`, `lab.css`, `docs/round-nov29/storage.md`, `docs/farming-lab.md` | wave 3, started 12-03 |
+| F5 | The Farming Lab's 3D world (section 8, "What Astra builds") | Astra | `round/lab-world` | lab `*.view.ts`, `src/features/props/builders/lab-*.ts` | wave 3, started 12-03 |
+| I2 | Three more 3D rooms behind doors | Astra | `round/rooms` | `src/game/interiors/rooms.sim.ts` entries, new room builders, `interiors.md` | wave 3, started 12-03 |
+| S3 | Play the lab like a player, checks 25 and 26 | Sol | `round/test-lab` | `docs/bugs/farming-lab-*`, `.artifacts/test-lab/` | wave 3, started 12-03 |
+| S4 | Play the round's game build end to end | Sol | `round/test-game` | `docs/bugs/round-*`, `.artifacts/test-game/` | wave 3, started 12-03 |
+
+**Wave 3 (2026-12-03).** His words: "just implement the farm labs or new farm stuff and implement the rest of the
+game and make it better use a bunch of agents dont care about usage limits care about computer resources ... use
+fable if needed". He is away, so open taste calls take a default and stay changeable: farming-design section 9 takes
+its recommended options (A; seconds for creature farms and the day clock for crops; pictures plus one number), and
+the storage sketch he saw is built as drawn. The laptop was unreachable (T3 link and SSH), so all of it runs on the
+Mac mini.
+
 Wave 2 starts as wave 1 frees room. Nothing in this round touches the campaign's farm quest: that waits until
 Kausthubh has played the new lab.
 
