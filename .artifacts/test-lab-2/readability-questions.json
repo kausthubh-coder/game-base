@@ -1,0 +1,68 @@
+{
+  "tick": 194,
+  "errors": [],
+  "tiles": [
+    {
+      "label": 1,
+      "question": "height"
+    },
+    {
+      "label": 2,
+      "question": "moisture"
+    },
+    {
+      "label": 3,
+      "question": "water"
+    },
+    {
+      "label": 4,
+      "question": "water"
+    },
+    {
+      "label": 5,
+      "question": "water"
+    },
+    {
+      "label": 6,
+      "question": "stone"
+    },
+    {
+      "label": 7,
+      "question": "light"
+    },
+    {
+      "label": 8,
+      "question": "light"
+    },
+    {
+      "label": 9,
+      "question": "moisture"
+    },
+    {
+      "label": 10,
+      "question": "light"
+    }
+  ],
+  "actors": [
+    {
+      "label": "A",
+      "question": "mood"
+    },
+    {
+      "label": "B",
+      "question": "mood"
+    },
+    {
+      "label": "C",
+      "question": "mood"
+    },
+    {
+      "label": "D",
+      "question": "mood"
+    },
+    {
+      "label": "E",
+      "question": "mood"
+    }
+  ]
+}

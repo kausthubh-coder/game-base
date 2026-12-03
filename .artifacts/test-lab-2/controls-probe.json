@@ -1,0 +1,77 @@
+{
+  "reloaded": "Watch the moss fiber come. Load V2 or V3 to see the better builds.",
+  "afterReloadMarkerPixels": 0,
+  "afterRepeatedDig": "Dig.",
+  "wheatDigFeedback": "Sow wheat.",
+  "wheatAfterDig": "Wheat · 0 made · 0 in the bag or a chest · 1 strokes",
+  "wheatReloaded": "Build the first farm: use Sow wheat on the gold tile, for its line of 4 (1 to go).",
+  "wrongTool": "Build the first farm: use Sow wheat on the gold tile, for its line of 4 (1 to go).",
+  "beforeCancel": "Wheat · 0 made · 0 in the bag or a chest · 1 strokes",
+  "afterCancel": "Wheat · 0 made · 0 in the bag or a chest · 1 strokes",
+  "afterV3Reload": "Moss fiber · 0 made · 0 in the bag or a chest · 1 strokes",
+  "phoneGuide": "Watch the moss fiber come. Load V2 or V3 to see the better builds.",
+  "phoneMossAfterMaking": "Watch the moss fiber come. Load V2 or V3 to see the better builds.",
+  "phoneMossCount": "Moss fiber · 1 made · 0 in the bag or a chest · 1 strokes",
+  "phone": {
+    "viewport": 390,
+    "scrollWidth": 390,
+    "scrollHeight": 844,
+    "controls": [
+      {
+        "id": "layout",
+        "left": 12,
+        "right": 160,
+        "top": 46,
+        "bottom": 86
+      },
+      {
+        "id": "restart",
+        "left": 166,
+        "right": 222.5,
+        "top": 46,
+        "bottom": 86
+      },
+      {
+        "id": "dial",
+        "left": 12,
+        "right": 84,
+        "top": 92,
+        "bottom": 132
+      },
+      {
+        "id": "speed",
+        "left": 184,
+        "right": 220.8125,
+        "top": 92,
+        "bottom": 132
+      },
+      {
+        "id": "tools",
+        "left": 10,
+        "right": 380,
+        "top": 453,
+        "bottom": 785
+      }
+    ]
+  },
+  "narrow": {
+    "width": 320,
+    "sceneTop": 185,
+    "speedBottom": 178
+  },
+  "overlappingTags": [],
+  "brambleRates": {
+    "tick": 4013,
+    "tags": [
+      "Tusk tip · 1.3/min · ●●● · hands-free"
+    ],
+    "counts": {
+      "calls": 24,
+      "triangles": 46705,
+      "width": 1280,
+      "height": 525
+    }
+  },
+  "brambleCount": "Tusk tip · 5 made · 5 in the bag or a chest · 0 strokes",
+  "errors": []
+}

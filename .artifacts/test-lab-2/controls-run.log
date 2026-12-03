@@ -1,0 +1,19 @@
+Chrome renderer: ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+64 |           sumX += x;
+65 |           sumY += y;
+66 |         }
+67 |       }
+68 |     }
+69 |     assert(count > 8, 'the gold marker is visible');
+         ^
+AssertionError: the gold marker is visible
+ generatedMessage: false,
+     actual: false,
+   expected: true,
+   operator: "==",
+       diff: "simple",
+       code: "ERR_ASSERTION"
+
+      at clickGold (/Users/dabot/.t3/worktrees/game-base/t3-444105e6-14bb32f5140b90a9/tools/play-lab-lessons.mjs:69:5)
+
+Bun v1.4.4 (macOS arm64)

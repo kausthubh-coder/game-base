@@ -1,0 +1,12 @@
+$ bun tools/slot.mjs -- bun tools/verify.mjs
+pass check     38.5 s  types, the .sim.ts rule, every test, the Convex tests
+pass formal     0.0 s  covered code matches the reviewed formal model
+pass lint       1.7 s  Biome lint
+pass tools      5.1 s  the tools' own tests
+pass bots       2.9 s  three bots, 20,000 steps each, rules only
+pass assets     4.9 s  every asset against the asset contract
+pass build      2.4 s  a production build
+pass shots     23.8 s  six scenes against their approved pictures, and the draw budgets
+pass play     152.5 s  every recording in tools/play/scenarios with real keys, the play tool's eyes, build mode, camera drag
+
+verify: 9 parts, nothing failed
