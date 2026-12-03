@@ -18,3 +18,11 @@ The cue is a span inside a container that stops clicks from reaching the dialogu
 [Continue after a tap](../../.artifacts/test-game/phone-tap-continue-no-effect.jpg) · [Controls after tapping the dialogue body](../../.artifacts/test-game/phone-first-controls.jpg) · [Gesture result](../../.artifacts/test-game/repeat.json)
 
 Run `bun .artifacts/test-game/probe.mjs phone` against the built game on port 5447. The expected regression condition is `cueAdvanced: true`. The recorded result is `false`.
+
+## Fixed
+
+Fixed in c1362009. The cue was a `span` inside the cues row, and the row stops every click so the box under it does not take it twice. A tap on Continue reached nothing. Continue is now a button that moves the line on, as E does. The first tap on a line still typing shows the rest of it, and the next tap moves on.
+
+Check: `bun tools/play.mjs replay tools/play/scenarios/talk-continue-click.json` (part of `replay all` in `bun run verify`). It failed before the fix ("nothing to press named Continue") and passes after. On a touch screen, `.artifacts/fixes-1/probe-two-taps.mjs phone` reports `cueAdvanced: true`.
+
+The tester's probe also hit a second cause: after the held skip (round-phone-hold-to-skip.md), lifting the finger opened the Log, and an open Log stops Continue. That is fixed in cfd0d0cd.

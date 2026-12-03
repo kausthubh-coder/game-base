@@ -17,3 +17,11 @@ The bridge drawing adds rails over the original plank deck. The rail geometry do
 [On the deck](../../.artifacts/test-game/high-rail-before.jpg) · [High after the fall](../../.artifacts/test-game/high-rail-after.jpg) · [Low after the fall](../../.artifacts/test-game/low-rail-after.jpg) · [Fresh-run splash](../../.artifacts/test-game/bridge-human-in-water.jpg) · [Position samples](../../.artifacts/test-game/repeat.json)
 
 Run `bun .artifacts/test-game/probe.mjs rooms rail` against the built game on port 5447. The fixture positions the hero on the intact deck then uses browser keys for the lateral move. The expected check is that the hero stops at the rail and stays on the deck. The setter only chooses the starting position.
+
+## Fixed
+
+Fixed in 87c6cd7e. The bridge model draws rails, but the only collision was the plank deck, so a sideways step left it. Terrain now puts an invisible `rail` block, two high, on the low columns beside the region road's plank deck. Only the town crossing is such a deck, on every seed checked (1, 7, 41). It is a new block, not `barrier`, because walker routes keep a spare cell from every barrier (meant for tree roots), and with barrier rails Tamsin and the crowd could no longer cross the three-wide deck.
+
+Check: `bun tools/sim.ts scenarios bridge-rails` (part of `bun run check`). It fails before the fix on both rails and passes after. It also walks the deck end to end and has a walker's route cross it. In the browser, the tester's lateral walk now stops on the deck at y=20 on High and Low: [High after](../../.artifacts/fixes-1/high-rail-right-after.jpg), [Low after](../../.artifacts/fixes-1/low-rail-right-after.jpg), [High before](../../.artifacts/fixes-1/bridge-before-high.jpg).
+
+A broken deck plank still leaves the invisible rails beside it.

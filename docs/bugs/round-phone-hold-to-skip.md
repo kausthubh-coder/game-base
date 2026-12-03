@@ -17,3 +17,9 @@ The button click ends the film. The pointer-down handler skips every event insid
 [While the button was held](../../.artifacts/test-game/phone-still-waiting-while-held.jpg) · [After release](../../.artifacts/test-game/phone-after-skip.jpg) · [Gesture result](../../.artifacts/test-game/repeat.json)
 
 Run `bun .artifacts/test-game/probe.mjs phone` against the built game on port 5447. The expected regression condition is `heldSkipClosed: true`. The recorded result is `false`, with `releaseClosed: true`.
+
+## Fixed
+
+Fixed in 93200985 and cfd0d0cd. The film's pointerdown handler ignored presses inside a button, and the pill is its only button, so holding the pill never started the hold. A press on the pill now starts the hold, the ring fills, and the film ends when it is full. A short tap still skips at once. With the hold working, the finger is still down when the bunk room appears, and on a touch screen lifting it clicked the conversation's Log button, which sits where the pill was. The click after a hold that skipped is now dropped.
+
+Check: `bun tools/play.mjs replay tools/play/scenarios/opening-hold-skip-pill.json` (part of `replay all`). It failed before the fix ("Hold to skip was still on the screen after 3000 ms") and passes after. On a touch screen, `.artifacts/fixes-1/probe-two-taps.mjs phone` reports `heldSkipClosed: true`, and the first conversation then ends in 13 taps. [After the held skip](../../.artifacts/fixes-1/phone-after-skip.jpg).
