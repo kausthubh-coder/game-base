@@ -324,8 +324,16 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     const i = board.index(x, z);
     if (i >= 0) stale.add(i);
   };
-  events.on('block.placed', ({ x, z }) => touch(x, z));
-  events.on('block.broken', ({ x, z }) => touch(x, z));
+  /** A block changed: its column, and the four beside it, whose water and flow it changes too. */
+  const touchAround = (x: number, z: number) => {
+    touch(x, z);
+    touch(x + 1, z);
+    touch(x - 1, z);
+    touch(x, z + 1);
+    touch(x, z - 1);
+  };
+  events.on('block.placed', ({ x, z }) => touchAround(x, z));
+  events.on('block.broken', ({ x, z }) => touchAround(x, z));
   events.on('placeable.placed', ({ x, z }) => {
     if (board) placedSig = '';
     touch(x, z);
