@@ -21,6 +21,8 @@ import type { Stroke } from '../../src/game/farming-lab/strokes.sim.ts';
 import { counted } from '../../src/game/farming-lab/tiers.sim.ts';
 import { STEP } from '../../src/game/kernel.sim.ts';
 import { FONTS, TOKENS } from '../../src/game/uiview/theme.ts';
+import { LEVELS, levelOf } from '../../src/content/quality.ts';
+import { rateTagLayout } from './tag-layout.view.ts';
 import { createLabView } from './scene.view.ts';
 import { FILTER_LABEL, STATUS_LABEL, createStoragePanel } from './storage-panel.ui.ts';
 import { chuteLines, network } from '../../src/game/farming-lab/storage.sim.ts';
@@ -263,11 +265,29 @@ function panelStroke(st: Stroke) {
   nextRender = 0;
 }
 const panel = createStoragePanel(document.body, () => lab, panelStroke);
-const view = createLabView($('scene'), pick, (x, z) => {
+const qualityMenu = $<HTMLSelectElement>('quality');
+const qualityKey = 'game-base.farming-lab.quality';
+let quality = levelOf(asked.get('quality')) ?? levelOf(read(qualityKey)) ?? 'high';
+for (const level of LEVELS) qualityMenu.append(new Option(level[0].toUpperCase() + level.slice(1), level));
+qualityMenu.value = quality;
+function hover(x: number, z: number) {
   if (!focused) {
     inspected = { x, z };
     nextRender = 0;
   }
+}
+let view = createLabView($('scene'), pick, hover, quality);
+qualityMenu.addEventListener('change', () => {
+  const next = levelOf(qualityMenu.value);
+  if (!next || next === quality) return;
+  quality = next;
+  view.dispose();
+  view = createLabView($('scene'), pick, hover, quality);
+  const url = new URL(location.href);
+  url.searchParams.set('quality', quality);
+  history.replaceState(null, '', url);
+  try { localStorage.setItem(qualityKey, quality); } catch { /* The current tab still uses it. */ }
+  nextRender = 0;
 });
 
 /** The V1 of an unbuilt lesson, one authored stroke a step: the tool each step needs, and its gold tile. */
@@ -312,6 +332,7 @@ const goodName = (item: Item) => ITEMS[item];
 /** The tags over the board: a mood over each creature, a count on each chest, a rate over each farm. */
 const tagHost = $('tags');
 const tagPool: HTMLElement[] = [];
+const placeRates = rateTagLayout($('objective').parentElement as HTMLElement);
 function tags() {
   const rect = $('scene').getBoundingClientRect();
   let n = 0;
@@ -335,6 +356,7 @@ function tags() {
     // At the creature's feet, so the gold marker above a tile is never covered.
     tag(a.x, a.z, 0, `${named(a.kind)} · ${MOOD[a.mood]}`, `mood ${a.mood}`);
   }
+  const firstChest = n;
   for (let i = 0; i < lab.s.tiles.length; i++) {
     const t = lab.s.tiles[i];
     if (!isChest(t.part) && t.part !== 'table') continue;
@@ -353,12 +375,14 @@ function tags() {
     const p = point(i), n = network(lab.run, i).length;
     tag(p.x, p.z, 1.6, `Storehouse · ${n} chest${n === 1 ? '' : 's'}`, 'house');
   }
+  const firstRate = n;
   for (const f of findFarms(lab.s)) {
     const p = point(f.origin);
     const pips = '●'.repeat(f.pips) + '○'.repeat(3 - f.pips);
     const rate = f.tag.perMinute === undefined ? '' : ` · ${f.tag.perMinute}/min`;
     tag(p.x, p.z, 2.4, `${goodName(f.good)}${rate} · ${pips}${f.handsFree ? ' · hands-free' : ''}`, 'farm');
   }
+  placeRates(tagPool, firstChest, firstRate, n, rect);
   for (let k = n; k < tagPool.length; k++) tagPool[k].hidden = true;
 }
 
@@ -476,6 +500,7 @@ document.addEventListener('visibilitychange', () => {
 // The play scripts read the lab through this, and load a build without the dialog.
 Object.assign(window, {
   __lab: {
+    screenAt: (x: number, z: number, lift: number) => view.screenAt(x, z, lift),
     get lab() {
       return lab;
     },

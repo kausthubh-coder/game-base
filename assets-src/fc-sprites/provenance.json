@@ -1,0 +1,190 @@
+{
+  "tool": "Built-in image generation",
+  "base": "30e52bfd",
+  "references": "Each creature card used the front, back and side idle frames named in sheets.json and the corresponding creature concept. The cue sheet used act1-farm.png and the farm goods concept. The meter sheet used the Gearling, Thistlehog and Rootsnare cards.",
+  "processing": "Retained source sheets are nearest-neighbor reductions of the generated originals to 768 pixels wide, encoded as lossless WebP. build.mjs cuts, cleans, palette-snaps, fits and registers the frames.",
+  "attempts": [
+    {
+      "name": "thistlehog",
+      "kept": false,
+      "original": "exec-9672e21f-8d78-4d0a-9b07-41e0d900cde8.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Thistlehog, small cream-faced hedgehog with a sage green mound of thistle leaves and little brown paws. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Raise the snout and stretch the neck, paws straight, nose high and eye wide; SETTLE: Lower the head and bend front knees, hindquarters still high; GIVE: Stand with a sharp lateral shoulder shake that fans the quill coat. Bottom row left to right: REST: Tuck all feet and muzzle into a compact round ball, shut eyes; STARTLED: Spring up on the hind feet, rigid straight forelegs and raised thistle leaves; BLOCKED: Plant feet square, tilt snout forward and down towards a barrier, brows tense. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "rootsnare",
+      "kept": false,
+      "original": "exec-208b49b2-dba3-4427-a4a5-9c293a651589.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Calmed Rootsnare, a vertical woody pod with an amber slit heart, olive leafy crown and woody curling root arms. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Stretch the pod and look high, crown lifted; SETTLE: Bend half way down with a teetering lean, roots partly tucked under the pod; GIVE: Shake a loose loop of vine away from the pod and curl tendrils outward. Bottom row left to right: REST: Splay existing left and right roots symmetrically along the ground and close the slit, pod square and still; STARTLED: Jerk upright, branches wide in an angular V and slit wide; BLOCKED: Lean the whole pod forward, two forward roots braced on ground, eyes open. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "mossling",
+      "kept": false,
+      "original": "exec-00309ce0-f9dd-497a-bb59-3cc09b78ff81.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Mossling, olive round moss body with two dark eyes, tiny stump feet and fresh leaves growing on top. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Stand tall and point leaves upward, eyes open; SETTLE: Lower at one side with feet still showing and leaves leaning to one side; GIVE: Shake the crown sideways, body tilted, feet braced. Bottom row left to right: REST: A very round fluffy moss mound, short feet tucked in, eyes closed, resting leaf tips; STARTLED: Jolt up, feet raised and splayed, leaves spiked straight up; BLOCKED: Lean forward with tiny feet planted and leaves pushed ahead, eyes open. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "gearling",
+      "kept": false,
+      "original": "exec-93e44f64-b97d-46b5-af27-c76677a3ecaa.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Gearling as shipped, squat moving brass spherical automaton, large winding key, round port and stubby metal legs. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Raise the casing and look up expectantly, key upright on top; SETTLE: Lean diagonally and squat with legs partly flexed; GIVE: Tilt back as the chest port opens to release a small spring. Bottom row left to right: REST: Casing settled level low on fully folded legs, optical port dim; STARTLED: Rear up on two feet, key high, eye wide; BLOCKED: Brace the forelegs stiff, lean the closed casing forward, eye narrowed. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "burrower",
+      "kept": true,
+      "source": "sources/burrower.webp",
+      "original": "exec-23bcd68a-148c-4b01-bac7-0f30c63a7e6f.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Burrower, russet mole with cream snout and broad pale digging claws. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Crane muzzle up with both broad claws tucked under chin; SETTLE: Bend elbows, lower front half and set one big claw forward to start digging; GIVE: Push upward, spread both claws at ground level as it spits out soil. Bottom row left to right: REST: Curl into a low oval, claws folded under nose and eyes closed; STARTLED: Spring upright in surprise with both claws comically lifted and mouth open; BLOCKED: Keep claws wide on ground, neck low and extended, looking straight ahead. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "fox",
+      "kept": true,
+      "source": "sources/fox.webp",
+      "original": "exec-7dd7a18e-dab4-4c85-a944-1a99e2bd555c.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Healthy fox as shipped, rust orange fur, cream chest, tall dark ears, black feet and gently curled large tail. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Point nose up, tall ears forward, straight forelegs; SETTLE: Fold front legs and slide both front paws out in a deep bow, hindquarters still high; GIVE: Body angled away, snout angled down with a firm release gesture, tail raised diagonally. Bottom row left to right: REST: Lie curled into a compact C, eyes shut, nose against tail; STARTLED: Leap with ears erect, four paws spread, tail raised straight high; BLOCKED: Plant all four feet and lean out with nose level, ears back and tail horizontal. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "bee",
+      "kept": false,
+      "original": "exec-fd9de414-696e-408f-b3e5-ab28382d4813.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Honeybee, gold body and orange-tinted brown banding, black feet, cream translucent-looking wings, as shipped. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Hover nose-up, forefeet lifted and wings as an upward V; SETTLE: Lower nose and stretch down feet to land, asymmetrical wings half folded; GIVE: Push body upright, tilt abdomen down and spread wings outward as it drops pollen. Bottom row left to right: REST: Tuck all feet and fold both wings over its back; amber oval silhouette and eyes closed; STARTLED: Jerk back with wings fully spread and feet splayed as an angular X; BLOCKED: Face forward level, feet out to brace as if against a barrier, wings drawn back. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "lanternfly",
+      "kept": false,
+      "original": "exec-5293e091-a439-4829-b570-1ecb2fdc416b.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Lanternfly, brown head, broad cream wings, warm amber abdomen bulb as shipped, no glow haze. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Face tilted up toward a light, both forefeet up, upper wings in an upward V; SETTLE: Reach down to land, feet down, wings half folded; GIVE: Hold body upright and tilt amber bulb downward, wings spread to the sides. Bottom row left to right: REST: Close eyes and fold wings together like a sloping roof over its back, feet tucked; STARTLED: Jolt backward with all four wings spread wide and feet splayed; BLOCKED: Face level forward and brace both forefeet ahead, with wings drawn back. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "frog",
+      "kept": true,
+      "source": "sources/frog.webp",
+      "original": "exec-eaf950e8-5324-41cb-b3ac-785c8d8ee86c.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Frog as shipped, moss-olive haunches, cream throat, big gold eyes. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Straighten forelegs and lift the chin high, eyes wide; SETTLE: Spread the forelegs and lower the chest diagonally, hind legs cocked; GIVE: Puff throat out with cheek sacs round and belly high, feet spread. Bottom row left to right: REST: Squat fully down in a squat oval with limbs tucked and eyelids closed; STARTLED: Leap up with legs splayed and eyes wide; BLOCKED: Plant feet wide and stretch the head forward horizontally with narrowed eyes. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "boar",
+      "kept": true,
+      "source": "sources/boar.webp",
+      "original": "exec-7c2c1605-9d2a-4ad2-8106-af560e643a05.png",
+      "prompt": "Use case: stylized-concept. Production pixel sprite pose sheet for a cozy 2.5D RPG. Subject: Calmed Bramble as shipped, heavy boar, green flowering bramble mane, dark russet hide and two sweeping ivory tusks. In the supplied reference card the TOP strip contains this exact creature's finished game sprites: use those exact pixels as style, same colors, proportions and recognizable anatomy. The concept below is secondary identity and pose guidance only. Draw exactly SIX sprites in a precise three-column two-row regular grid with a sprite centered in each square cell. All six show the same creature from near front, angled just slightly right so limbs and head position read at a glance. Each pose is distinct. Top row left to right: SEEK: Raise snout and head, tusks pointed up, tall forelegs; SETTLE: Fold one front leg and lower huge shoulders while rear body stays high; GIVE: Brisk lateral head shake, ears out and both tusks visible. Bottom row left to right: REST: Kneel with body low, snout on legs, eyes closed, mane a rounded mound; STARTLED: Rear up with bent forefeet high, eyes big and brambles pointing up; BLOCKED: Brace all four legs stiff, head extended forward low, shoulders square with tusks visible. Same head and body parts size throughout; strong changes in gesture and silhouette. Upper-left light, dark tinted brown outlines closed at all edges, thin 1-2 pixel outline, flat chunky clusters of pixel colors, clear at the size of the sprites in the reference. Genuine transparent alpha background. No exterior effects, goods, words, marks, grids, captions, shadows, or ground. Equal spacing, leave at least 15% transparent padding between sprites on each side. No art other than the six sprites."
+    },
+    {
+      "name": "meters",
+      "kept": true,
+      "source": "sources/meters.webp",
+      "original": "exec-820056cd-ba40-4de2-b362-dbf9ea1da65c.png",
+      "prompt": "Use case: stylized-concept. In-game body overlay pieces for the three shipped farming creatures in the reference cards. Copy the muted locked pixel palette and pixel cluster size of the sprite strips at the top of the cards. Output precisely a THREE by THREE grid of nine standalone pixel objects on genuine transparent alpha, equal margins with each object entirely inside its cell. Dark brown outline, upper-left light. Row 1 left to right: brass double-loop WINDING KEY crest, facing forward with short straight stem DOWN; same key crest ROTATED diagonally clockwise; same key crest ROTATED ninety degrees clockwise so its stem faces LEFT. Match the brass Gearling's key as closely as possible. Row 2: a single ivory and olive stiff THISTLE QUILL slanted left; single straight upright ivory and olive THISTLE QUILL; same quill slanted right. Match the pale olive back spines on the creature. Row 3: a single olive VINE with curled tip lying flat on the ground and bent toward the left; a single extended low olive VINE curling away into the distance; a single olive VINE with curled tip lying flat and bent toward the right. Dark outline, match the calmed woody plant's curling roots. Each piece an isolated accessory for layering on the body and no creatures, backing, text, shine, words, cast shadows, or scenery."
+    },
+    {
+      "name": "cues",
+      "kept": true,
+      "source": "sources/cues.webp",
+      "original": "exec-f1d836d5-de72-4ff5-bb8a-e74dcf6742bf.png",
+      "prompt": "Use case: stylized-concept. New production PIXEL ART inventory sprite sheet for the cozy farming RPG shown in reference 1; reference 2 shows painted item shapes only. Precisely 4 columns by 3 rows, 12 equally spaced square cells, centered at cell centers, wide margins between icons, no grid, no writing, genuine transparent alpha background. Dark brown one-pixel outline all around each pictogram, warm top-left light, chunky shapes that reduce to 24x24 pixels, three or four colors per icon, match the first reference. Row 1 left to right: one blue WATER DROPLET; a cool slate blue CAST SHADOW beneath an angled tiny roof or canopy (one joined silhouette); gold circular SUN with short angular rays; a standing square amber LANTERN with visible handle and dark casing. Row 2: plum EAR with a diagonal slash for QUIET, one connected emblem; a vermilion BERRY with two green leaves for FOOD; open timber FENCE GATE seen from the front for ROOM; pale open mitten HAND palm up for take. Row 3: small tied carrot seed sack with orange carrot embroidery; small tied sunroot seed sack with a gold tuber, russet leaves and a dark cobalt sack; small cluster of three cream startled impact spikes drawn as one connected jagged mark outlined dark brown; a small horizontal beige puff drawn as three overlapping round lobes rising upward and outlined dark brown. No letters, words, panels, digits, labels, cast shadows, checkerboard, gradients or gloss. Icon drawings stay within their cells."
+    },
+    {
+      "name": "shade-v2",
+      "kept": true,
+      "source": "sources/shade-v2.webp",
+      "original": "exec-10fc0217-ed5f-4b81-8adf-150ce7bfce79.png",
+      "editOf": "exec-f1d836d5-de72-4ff5-bb8a-e74dcf6742bf.png",
+      "prompt": "Make a single sprite icon for SHADE to match the first row of this pixel icon set. A simple cool blue-grey shadow under a canopy seen in profile: upper half is a shallow blue-green cloth roof with a diagonal crease, and one pale wood short post connects to the lower half which is a broad visible dark slate-blue cast shadow shaped as an oval with stepped angular edges. The shadow is the largest and darkest shape in the icon. A clean chunky retro RPG sprite intended for 24 x 24 px at export. Warm dark brown closed outline. Singular centered isolated shape completely transparent outside the icon. No sun, lamp, ground texture, gradients or lettering."
+    },
+    {
+      "name": "gearling-v2",
+      "kept": true,
+      "source": "sources/gearling-v2.webp",
+      "original": "exec-b44af9bf-788c-4c80-9c41-135cec090789.png",
+      "editOf": "exec-93e44f64-b97d-46b5-af27-c76677a3ecaa.png",
+      "prompt": "Edit exactly this six-sprite Gearling sheet. From each of the six figures remove only the tall external brass double-loop winding key that projects from the very top of its head. Keep the small circular collar or socket on top of the spherical casing, at the base of where the key was. This leaves a removable key that will be overlaid and animated separately in the game. Preserve all of the poses, pixel clustering, dark tinted outlines, colors, lens, legs, spring, lighting, image layout, positions, and genuine transparent background. Exactly three columns and two rows. No extra objects, no grid or letters."
+    },
+    {
+      "name": "thistlehog-v2",
+      "kept": true,
+      "source": "sources/thistlehog-v2.webp",
+      "original": "exec-8d9aff42-5e0f-4cea-872c-9a913434aa2e.png",
+      "editOf": "exec-9672e21f-8d78-4d0a-9b07-41e0d900cde8.png",
+      "prompt": "Keep all pose cells except TOP MIDDLE and TOP RIGHT exactly as is. Top middle SETTLE needs a completely different silhouette from bottom right BLOCKED. Make top middle roll over slightly onto its left haunch and raise the frontmost cream paw, the body very low, pose yaw not pitch. Its nose is low to the ground but visible, quills lean strongly to the left as it wriggles down. TOP RIGHT GIVE is a vigorous standing shake: straight legs, up on toes, quill mound strongly fanned out to both sides and clearly wider than the others, snout points nearly straight at viewer with both ears visible. Keep all the same body parts and the exact sage leaves, pink flowers, cream muzzle, dark brown edge and pixel texture. BOTTOM LEFT resting ball stays exactly unchanged. Genuine alpha transparency, 3 columns 2 rows, no external effects or effects marks."
+    },
+    {
+      "name": "rootsnare-v2",
+      "kept": true,
+      "source": "sources/rootsnare-v2.webp",
+      "original": "exec-ad900fba-29d5-4d46-ac3b-d0260b4127be.png",
+      "editOf": "exec-208b49b2-dba3-4427-a4a5-9c293a651589.png",
+      "prompt": "Edit exactly two poses. Bottom left REST: drop the pod body fully down into a broad almost horizontal mound half as tall as its SEEK pose, with eyes completely closed, the outer ground vines splayed in a flat low stack, leaves resting over the head. Top middle SETTLE: lean the whole pod and crown as a diagonal to the LEFT, with one root bent in and one lifted slightly for an asymmetric, transitional silhouette. Bottom middle STARTLED: keep the pod upright with eye wide, but throw two long side tendrils high in a big open angular V, away from the body and up in the air. Preserve same colors, dark outline, exact woody leafy identity and all other poses. Six sprites only in accurate three columns and two rows. No words, shadows, decorations, or ground. Genuine transparent background."
+    },
+    {
+      "name": "bee-v2",
+      "kept": true,
+      "source": "sources/bee-v2.webp",
+      "original": "exec-5ccd4a86-ad80-4f05-a708-2672a2d9fc60.png",
+      "editOf": "exec-fd9de414-696e-408f-b3e5-ab28382d4813.png",
+      "prompt": "Keep these 6 poses and their exact body sizes and positions. Repair the pixel outline: make the outside edge of all the cream wings, gold bee body, antennae and paws fully wrapped in an uninterrupted thicker 2-3-pixel outline of solid darkest tinted walnut brown (#302529). Critical on the rounded outer rim of the long left and right cream wings and bright gold fuzz; do not put a lighter rim outside the dark edge. Keep interior color shapes, game-sized sprite pixel art and top-left light. Make TOP MIDDLE SETTLE show nose tilted down and both feet reaching downward with the two wings tucked. In BOTTOM RIGHT BLOCKED spread feet or little arms distinctively straight in front to brace, and level face. Genuine alpha transparency, three columns and two rows, no decorations or captions."
+    },
+    {
+      "name": "lanternfly-v2",
+      "kept": true,
+      "source": "sources/lanternfly-v2.webp",
+      "original": "exec-5f04cf4a-17fc-4820-9d87-4fd406389e7b.png",
+      "editOf": "exec-5293e091-a439-4829-b570-1ecb2fdc416b.png",
+      "prompt": "Keep the exact character and pixel style of this six sprite sheet. In upper left SEEK raise head and crane up in three-quarter angle to show the gaze up toward light, wings angled narrower and mostly vertical. In the bottom middle STARTLED tighten abdomen and fling head back with all legs wide apart, open mouth, cream wings horizontal in all four directions instead of a raised V. Top middle SETTLE is tilted head down with feet extended downward, folding wings partly in. Bottom right BLOCKED straighten both forefeet ahead in front as if against a pane, wings pressed behind, amber abdomen horizontal. Keep the bottom left resting frame unchanged. Exactly three columns two rows, separated sprites, transparent alpha, no lines or letters, dark closed edge around each sprite."
+    },
+    {
+      "name": "mossling-v2",
+      "kept": true,
+      "source": "sources/mossling-v2.webp",
+      "original": "exec-05ad33b4-c0d4-43d2-af00-2e3c5bd68d2f.png",
+      "editOf": "exec-00309ce0-f9dd-497a-bb59-3cc09b78ff81.png",
+      "prompt": "Edit exactly these 6 pixel sprouts. Maintain exact yellow and olive moss, rusty sprout edges and small twig-like feet, cute dark eyes and outline. The SEEK top left is visibly tall; bring the eyes and face close to the top of its moss body like it is looking UP, tilt both sprout leaves back and extend both visible feet, brows up. For STARTLED bottom middle open mouth big, swing both short feet out from underneath as if kicked out by a jump, lean the whole sprout sideways and lift the two leaves very high. For REST bottom left make a noticeably round centered soft moss coat, squashed low where it meets ground, legs tucked, eyelids closed and leaf tips drooping. Keep other poses exact, three columns two rows, dark closed lines and genuine transparent background. No words, shadows, or outer effects."
+    },
+    {
+      "name": "fox-v2",
+      "kept": true,
+      "source": "sources/fox-v2.webp",
+      "original": "exec-8877801f-54b5-4090-b167-9cf6c2cc7b48.png",
+      "editOf": "exec-7dd7a18e-dab4-4c85-a944-1a99e2bd555c.png",
+      "prompt": "Only replace the top-right frame (give); preserve the other five exactly. Top right pose now is a fox rising into a near upright seated motion, chest facing camera, one black forepaw straight out and the other forepaw under chest, ears perked, mouth open to drop a seed, broad leaf-tipped tail arced to the right. Its front legs and chest must be clear and recognizable from silhouette. Exactly same orange fox with long dark ears, ivory bib and russet tail tipped with leaf-green as current sheet. The changed sprite keeps the exact same head and body size and shades. Keep the exact three columns, two rows, six total sprite grid and all other sprites. Alignment unchanged. Genuine transparent background, crisp dark brown outline, no shadows, text or ground."
+    },
+    {
+      "name": "burrower-v2",
+      "kept": true,
+      "source": "sources/burrower-v2.webp",
+      "original": "exec-346a704b-f123-42bc-a784-166950ab0ff7.png",
+      "editOf": "exec-23bcd68a-148c-4b01-bac7-0f30c63a7e6f.png",
+      "prompt": "Edit only top-middle (settling) and bottom-right (blocked). For top middle, settling mole slopes steeply head first like a digging creature going head down into earth, nose tipped down nearly at a 45 degree angle, both digging claws tucked in close, rear of body high. For bottom right make the mole brace on its hind end, arms extended straight forward horizontally, both pale claws splayed sideways and not on the floor, eyes looking forward. Right-facing near front view and still the exact same fluffy russet mole, ivory muzzle and big pale digging claws. Keep the exact three columns, two rows, six total sprite grid and all other sprites. Alignment unchanged. Genuine transparent background, crisp dark brown outline, no shadows, text or ground."
+    },
+    {
+      "name": "frog-v2",
+      "kept": true,
+      "source": "sources/frog-v2.webp",
+      "original": "exec-5b4ff5ef-a7b7-4e0a-b3da-5c9c6f1554b7.png",
+      "editOf": "exec-eaf950e8-5324-41cb-b3ac-785c8d8ee86c.png",
+      "prompt": "Only replace top-middle SETTLE and bottom-right BLOCKED, leaving all other cells unchanged. Top-middle lower frog's legs into a wide symmetric frontal squat, belly near ground, chin tucked and eyes open, one elbow way out from body. Bottom-right should stand half upright with its same big back legs, snout forward and ONLY one forefoot sharply extended horizontally in front off the ground as if feeling a barrier, far foreleg firmly planted and face pointing directly ahead in three-quarter right. Preserve the same distinct golden eyes, olive green skin, cream belly and brown tinted shading. Keep the exact three columns, two rows, six total sprite grid and all other sprites. Alignment unchanged. Genuine transparent background, crisp dark brown outline, no shadows, text or ground."
+    },
+    {
+      "name": "bee-v3",
+      "kept": true,
+      "source": "sources/bee-v3.webp",
+      "original": "exec-855a6029-4ea3-480b-865b-88ba7f68c288.png",
+      "editOf": "exec-5ccd4a86-ad80-4f05-a708-2672a2d9fc60.png",
+      "prompt": "Only revise top-middle settling and bottom-right blocked. Keep all other cells exactly as is. Settling bee from near-front pulls its two gold-black legs straight down, abdomen tipped up nearly vertical, wings folded inward pointing back, nose down, as if landing on a flower. Blocked bee from near front looks straight ahead, keeps the whole body level and reaches both forelegs stiffly ahead in the same direction as its gaze, wings squeezed together and pointed straight back. Preserve the closed very dark brown outline especially around pale wings, the cream wings, gold fur, russet stripes, and all dimensions. Keep the exact three columns, two rows, six total sprite grid and all other sprites. Alignment unchanged. Genuine transparent background, crisp dark brown outline, no shadows, text or ground."
+    },
+    {
+      "name": "mossling-v3",
+      "kept": true,
+      "source": "sources/mossling-v3.webp",
+      "original": "exec-c61f9bc3-f711-4ec9-8544-69fd0fe05918.png",
+      "editOf": "exec-05ad33b4-c0d4-43d2-af00-2e3c5bd68d2f.png",
+      "prompt": "Only redraw the top-right giving frame and top-middle settling frame. Top right stands upright like the original idle, face at viewer, eyes squeezed into commas and little feet planted symmetrically as the moss coat squeezes like a bellows. Two leaves whip outward in either direction, almost horizontal, to show a small shake. Top middle is visibly tilting down on one side with one of its twig feet tucked into the bottom of a flattened body, eyes open looking down, with both sprout leaves swept in one direction. No rock or base. Keep the four other cells exactly the same and keep exact creature, color and outline. Keep the exact three columns, two rows, six total sprite grid and all other sprites. Alignment unchanged. Genuine transparent background, crisp dark brown outline, no shadows, text or ground."
+    },
+    {
+      "name": "gearling-v3",
+      "kept": true,
+      "source": "sources/gearling-v3.webp",
+      "original": "exec-05c60779-99d1-4d51-a02d-26f9c9df0cd6.png",
+      "editOf": "exec-b44af9bf-788c-4c80-9c41-135cec090789.png",
+      "prompt": "Only change the settling top middle Gearling, and bottom right Gearling. Top middle tilts the whole brass sphere and brass key socket as it lowers on one leg bent fully in, clearly leaning left diagonally with side port showing. Bottom right blocked is almost straight standing on stiff legs but tipped forward with one foot advanced to brace, closed chest port and narrowed cyan eye. Preserve the exact same materials, teal lens, keyless socket, outline, scale and art of the other four identical poses. Absolutely no key on any Gearling. Keep the exact three columns, two rows, six total sprite grid and all other sprites. Alignment unchanged. Genuine transparent background, crisp dark brown outline, no shadows, text or ground."
+    }
+  ]
+}
