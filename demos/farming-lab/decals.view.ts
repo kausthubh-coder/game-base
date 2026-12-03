@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { DEPTH, SIZE, WIDTH, hatchShut } from '../../src/game/farming-lab/board.sim.ts';
+import { DEPTH, SIZE, WIDTH, LIGHT_LAMP, hatchShut } from '../../src/game/farming-lab/board.sim.ts';
 import type { Lab } from '../../src/game/farming-lab/lab.sim.ts';
 import { LIGHT } from '../../src/game/farming-lab/numbers.sim.ts';
 import type { Sound } from '../../src/game/farming-lab/state.sim.ts';
@@ -117,7 +117,7 @@ export function fieldDecals(scene: THREE.Scene) {
             }
           }
         if (tree >= 0) mark(x, y, z, 1, x - (tree % WIDTH), z - Math.floor(tree / WIDTH));
-        if (lamp >= 0)
+        if (lamp >= 0 && lab.run.land.light[i] === LIGHT_LAMP)
           mark(x, y, z, 2, x - (lamp % WIDTH), z - Math.floor(lamp / WIDTH), LIGHT.lampRadius);
       }
     }

@@ -37,7 +37,13 @@ export function channel(scene: THREE.Scene, quality: QualityValues) {
         float across=dot(at,vec2(-flow.y,flow.x)), along=dot(at,flow);
         float wave=sin(across*32.+2.1*sin(along*3.1-time*1.6)+.6*sin(along*7.-time*3.));
         float stroke=smoothstep(.79,.98,wave)*smoothstep(.05,.87,sin(along*8.-time*4.8+across*13.));
-        color=mix(color,ivory,.42*stroke*min(1.,length(flow)));
+        // A tapered wake leaves its fork upstream and its point downstream.
+        // Each screen still shows the direction, even at the slower low-quality beat.
+        float crest=fract(along-time*.46)-.5;
+        float lane=fract(across+.5)-.5;
+        float fork=abs(abs(lane)-(.22-crest)*.32);
+        float wake=(1.-smoothstep(.012,.044,fork))*smoothstep(-.30,-.17,crest)*(1.-smoothstep(.17,.24,crest));
+        color=mix(color,ivory,max(.40*stroke,.83*wake)*min(1.,length(flow)));
         float source=step(1.5,water.z);
         vec2 vent=fract(at+.5)-.5;
         float ring=1.-smoothstep(.009,.033,abs(length(vent)-(.05+.24*fract(time*.72))));
