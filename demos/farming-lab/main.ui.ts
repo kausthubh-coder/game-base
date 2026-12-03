@@ -6,7 +6,7 @@ import { findFarms } from '../../src/game/farming-lab/farms.sim.ts';
 import {
   guideSteps,
   guideText,
-  guidedStroke,
+  guidedClick,
   restoreOnLoad,
   savedStep,
   waitHint,
@@ -240,14 +240,14 @@ function pick(x: number, z: number) {
     return;
   }
   // With the guide's tool on its line, a click plays the whole authored stroke.
-  const { stroke: st, step } = guidedStroke(steps[stepAt], tool.id, cell(x, z), tool.stroke(cell(x, z)));
-  if (st) {
-    const why = lab.stroke(st);
-    if (!why && step) {
+  const click = guidedClick(steps[stepAt], tool, cell(x, z), tool.stroke(cell(x, z)), (st) => lab.stroke(st));
+  if (click) {
+    // The feedback names the tool just used; the guide then moves the hand on to the next step's tool.
+    $('feedback').textContent = click.feedback;
+    if (click.advanced) {
       stepAt++;
       follow();
     }
-    $('feedback').textContent = why || `${tool.label}.`;
     $('feedback').hidden = false;
     messageUntil = performance.now() + 1800;
     persist();

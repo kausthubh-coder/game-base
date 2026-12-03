@@ -26,6 +26,23 @@ export function guidedStroke(step: GuideStep | undefined, tool: string, tile: nu
   return { stroke: own, step: false };
 }
 
+/**
+ * A click on the board while the guide is up: plays the stroke and says what was used. The feedback names the
+ * tool that played the stroke, read before the guide moves the player's hand on to the next step's tool.
+ */
+export function guidedClick(
+  step: GuideStep | undefined,
+  tool: { id: string; label: string },
+  tile: number,
+  own: Stroke | null,
+  play: (st: Stroke) => string,
+) {
+  const { stroke, step: guided } = guidedStroke(step, tool.id, tile, own);
+  if (!stroke) return null;
+  const why = play(stroke);
+  return { advanced: !why && guided, feedback: why || `${tool.label}.` };
+}
+
 /** The guide's instruction: the step's own tool, never the one in the player's hand. */
 export function guideText(step: GuideStep, left: number, labelOf: (tool: string) => string) {
   const n = step.stroke.tiles.length;

@@ -2,7 +2,15 @@ import { describe, expect, test } from 'bun:test';
 import { cell } from './board.sim.ts';
 import { findFarms } from './farms.sim.ts';
 import { storedOf } from './goods.sim.ts';
-import { guideSteps, guideText, guidedStroke, restoreOnLoad, savedStep, waitHint } from './guide.sim.ts';
+import {
+  guidedClick,
+  guideSteps,
+  guideText,
+  guidedStroke,
+  restoreOnLoad,
+  savedStep,
+  waitHint,
+} from './guide.sim.ts';
 import { createLab } from './lab.sim.ts';
 import { MEADOWS, type MeadowId } from './meadows.sim.ts';
 import { steps } from './numbers.sim.ts';
@@ -42,6 +50,23 @@ describe('the lab page guide', () => {
     expect(guideText(dig, 2, label)).toBe('Build the first farm: use Dig on the gold tile, for its line of 4 (2 to go).');
     expect(guideText(sow, 1, label)).toContain('use Sow wheat');
     expect(guideText(guideSteps(MEADOWS.bees.v1)[0], 1, label)).toBe('Build the first farm: use beebox on the gold tile (1 to go).');
+  });
+
+  test('the feedback names the tool that played the stroke, not the next step’s tool', () => {
+    // docs/bugs/farming-lab-guide-confirms-next-tool.md: Dig on the wheat ditch said "Sow wheat."
+    for (const [id, first] of [['wheat', 'Dig'], ['kitchen', 'Stove']] as const) {
+      const lab = createLab(id);
+      const [step] = guideSteps(MEADOWS[id].v1);
+      const gold = step.stroke.tiles[0];
+      const click = guidedClick(step, { id: step.tool, label: first }, gold, one('dig', gold), (st) => lab.stroke(st));
+      expect(click, id).toEqual({ advanced: true, feedback: `${first}.` });
+    }
+    // A stroke the rules refuse says why, and leaves the step up.
+    const lab = createLab('wheat');
+    const [step] = guideSteps(MEADOWS.wheat.v1);
+    const refused = guidedClick(step, { id: 'dig', label: 'Dig' }, step.stroke.tiles[0], null, () => 'No.');
+    expect(refused).toEqual({ advanced: false, feedback: 'No.' });
+    expect(guidedClick(step, { id: 'inspect', label: 'Look' }, 0, null, (st) => lab.stroke(st))).toBeNull();
   });
 
   test('a reload opens the saved meadow, with its build and guide step', () => {
