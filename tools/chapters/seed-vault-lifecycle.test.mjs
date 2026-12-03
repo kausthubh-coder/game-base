@@ -17,8 +17,8 @@ test('CLI rejects absent and invalid Light before session, launch or chapter rep
 const save=(slots,flags=[])=>({game:{flags,systems:{inventory:{slots},machines:{loose:[],chests:[]}}}});
 const scope=(a,b,rows)=>{const input=JSON.stringify(a),final=JSON.stringify(b);return {input,inputSHA:sha256(input),final,finalSHA:sha256(final),rows};};
 function fixtures(){
- const a=save([{id:'gear_spring',count:7},{id:'old_brass',count:2}]),b=save([]),c=save([{id:'heartwood',count:1}]);
- const scopes=[scope(a,b,[{name:'item.lost',data:{id:'gear_spring',count:7},slots:[{id:'old_brass',count:2}]},{name:'item.lost',data:{id:'old_brass',count:2},slots:[]},{name:'gear.made',data:{what:'staff',tier:3,fitting:'spring_hilt'}}]),scope(b,c,[{name:'fight.ended',data:{fight:10,result:'won'}},{name:'item.gained',data:{id:'heartwood',count:1},slots:[{id:'heartwood',count:1}]}])];return {a,b,c,scopes};
+ const a=save([{id:'gear_spring',count:15},{id:'old_brass',count:2}]),b=save([]),c=save([{id:'heartwood',count:1}]);
+ const scopes=[scope(a,b,[{name:'item.lost',data:{id:'gear_spring',count:15},slots:[{id:'old_brass',count:2}]},{name:'item.lost',data:{id:'old_brass',count:2},slots:[]},{name:'gear.made',data:{what:'staff',tier:3,fitting:'spring_hilt'}}]),scope(b,c,[{name:'fight.ended',data:{fight:10,result:'won'}},{name:'item.gained',data:{id:'heartwood',count:1},slots:[{id:'heartwood',count:1}]}])];return {a,b,c,scopes};
 }
 const selection={weapon:'staff',fitting:'spring_hilt'};
 test('reload scopes reconcile exact independent bags and require one gear and win across reloads',()=>{const {a,c,scopes}=fixtures();expect(auditSeedScopes(a,c,scopes,selection).pass).toBe(true);});

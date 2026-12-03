@@ -4,8 +4,12 @@ const add=(stock,id,n)=>{must(typeof id==='string' && Number.isSafeInteger(n),'i
 export function totalSeedStock(save) {
   const s=save.game.systems,r={};
   for(const v of s.inventory.slots)if(v){must(v.count>=0,'negative bag');add(r,v.id,v.count);}
-  for(const [id,n] of s.machines.loose){must(n>=0,'negative loose');add(r,id,n);}
-  for(const [,stacks] of s.machines.chests)for(const [id,n] of stacks){must(n>=0,'negative chest');add(r,id,n);}
+  for(const [id,n] of s.machines.loose??[]){must(n>=0,'negative loose');add(r,id,n);}
+  // Chests moved into the storage module (FC-S4): machines.store.chests, with goods riding a chute line. Old saves kept machines.chests.
+  for(const [,stacks] of s.machines.store?.chests??s.machines.chests??[])for(const [id,n] of stacks){must(n>=0,'negative chest');add(r,id,n);}
+  for(const [,goods] of s.machines.store?.carrying??[])for(const id of goods)add(r,id,1);
+  // Loose goods on the farm board (FC-S2). A comb carries its wax as `also`.
+  for(const g of s.farms?.land?.board?.state?.goods??[]){must(g.count>=0,'negative board good');add(r,g.item,g.count);if(g.also)add(r,g.also,g.count);}
   return r;
 }
 export function seedGearCost(fitting) {

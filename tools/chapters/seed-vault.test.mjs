@@ -4,18 +4,18 @@ import {sha256,validateSeedHandoff,assertKeyBeforeMemory,assertSeedContinue} fro
 import {seedCombatPlan} from '../play-seed-vault.mjs';
 // Explicit synthetic fixtures. These never establish earned evidence.
 const save=(slots=[],flags=[])=>({game:{flags,systems:{inventory:{slots},machines:{loose:[],chests:[]}}}});
-const initial=()=>save([{id:'gear_spring',count:7},{id:'old_brass',count:2}]);
+const initial=()=>save([{id:'gear_spring',count:15},{id:'old_brass',count:2}]);
 const final=()=>save([{id:'heartwood',count:1}]);
 const rows=()=>[
- {name:'item.lost',data:{id:'gear_spring',count:7},slots:[{id:'old_brass',count:2}]},
+ {name:'item.lost',data:{id:'gear_spring',count:15},slots:[{id:'old_brass',count:2}]},
  {name:'item.lost',data:{id:'old_brass',count:2},slots:[]},
  {name:'gear.made',data:{what:'staff',tier:3,fitting:'spring_hilt'}},
  {name:'fight.ended',data:{fight:10,result:'won'}},
  {name:'item.gained',data:{id:'heartwood',count:1},slots:[{id:'heartwood',count:1}]}];
 const selection={weapon:'staff',fitting:'spring_hilt'};
 test('selected fitting adds to weapon base cost',()=>{
- expect(seedGearCost('spring_hilt')).toEqual({gear_spring:7,old_brass:2});
- expect(seedGearCost('glow_cap')).toEqual({gear_spring:4,old_brass:2,glow_dust:2});
+ expect(seedGearCost('spring_hilt')).toEqual({gear_spring:15,old_brass:2});
+ expect(seedGearCost('glow_cap')).toEqual({gear_spring:10,old_brass:2,glow_dust:5});
 });
 test('exact debit and one heartwood reconcile',()=>expect(auditSeedTransactions(initial(),final(),rows(),selection).pass).toBe(true));
 test('missing fitting debit fails',()=>{const s=final();s.game.systems.inventory.slots.push({id:'gear_spring',count:3});expect(()=>auditSeedTransactions(initial(),s,rows(),selection)).toThrow('unobserved bag change');});
@@ -129,4 +129,10 @@ test('failed Seed preflight releases its owned browser session without earned ac
   await expect(playSeedChapter(run,options)).rejects.toThrow('rules failed');
   expect(actions).toBe(0);expect(released).toBe(1);
  } finally {rmSync(dir,{recursive:true,force:true});}
+});
+test('stock reads the storage module, chute lines and loose goods on the farm board',()=>{
+ const s=save([{id:'quill',count:1}]);
+ s.game.systems.machines={loose:[],store:{chests:[['chest-1',[['gear_spring',3]]]],filters:[],carrying:[['line-1',['gear_spring','wax']]]}};
+ s.game.systems.farms={version:2,land:{version:1,board:{state:{goods:[{item:'moss_fiber',count:1},{item:'honey',count:1,also:'wax'}]}}}};
+ expect(totalSeedStock(s)).toEqual({quill:1,gear_spring:4,wax:2,moss_fiber:1,honey:1});
 });
