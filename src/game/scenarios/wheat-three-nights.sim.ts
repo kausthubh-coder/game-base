@@ -1,7 +1,8 @@
-// Wheat planted at dusk beside a ditch and slept on for three nights, then harvested: the bag holds wheat.
-// Wheat is ripe in one day of wet soil, and a ditch keeps its soil wet through the night that sleep skips, so
-// the first morning finds every plant at stage 1 and the second every plant ripe. The plot has no stream of its
-// own yet, so the scenario lets water into the ditch beside the field itself.
+// Wheat on the homestead's land, on the day clock (docs/round-nov29/farming-campaign.md 1.4): it grows on damp
+// soil in sun, 200 s a stage, so wheat sown in the morning beside water is ripe by the first night and gives 2 a
+// tile. Cut by hand it leaves stubble, which grows back with no seed and gives 1. Night grows nothing: a sleep pays
+// only the light it skips. The plot has no stream of its own yet, so the scenario lets water into a ditch on
+// either side of the field itself.
 import type { Cell, Input } from '../play/inputs.sim.ts';
 import type { Fact, Scenario, Start } from '../play/scenario.sim.ts';
 import type { Play } from '../play/harness.sim.ts';
@@ -15,6 +16,7 @@ const FIELD: readonly Cell[] = [at(-1, -1), at(0, -1), at(1, -1), at(-1, 0), at(
 
 /** One evening: water the field and sleep. One use of the can wets three by three, which covers the field. */
 const night: readonly Input[] = [
+  // The ditch keeps the field damp; the can is the player's habit and does no harm.
   { do: 'wait', until: 'evening' },
   { do: 'take', item: 'watering_can' },
   { do: 'use', at: at(0, -1) },
@@ -41,36 +43,56 @@ export const WHEAT_INPUTS: readonly Input[] = [
   // In the morning the bed says it is too early.
   { do: 'interact', prompt: 'Sleep' },
   { do: 'check', what: 'a roofed bed in the morning says it is not evening yet', that: (p) => p.game.clock.day === 1 && p.said.at(-1) === TOO_EARLY_TOAST },
-  // The field goes in at dusk, so nothing grows before the first night.
-  { do: 'wait', until: 'evening' },
+  // The field goes in in the morning, so it has the day's light.
   { do: 'take', item: 'hoe' },
   ...FIELD.map((cell): Input => ({ do: 'use', at: cell })),
   { do: 'take', item: 'wheat_seeds' },
   ...FIELD.map((cell): Input => ({ do: 'use', at: cell })),
   { do: 'run', name: 'water comes down a ditch along the field\'s north side and back along its south', run: (p) => {
     const c = center(p);
-    for (const dx of [-1, 0, 1]) for (const dz of [-2, 1]) p.world.setBlock(Math.floor(c.x) + dx, c.y - 1, Math.floor(c.z) + dz, blockId('water'));
+    for (const dx of [-1, 0, 1]) for (const dz of [-2, 1]) {
+      const at = { x: Math.floor(c.x) + dx, y: c.y - 1, z: Math.floor(c.z) + dz };
+      p.world.setBlock(at.x, at.y, at.z, blockId('water'));
+      // The land reads the column again when it hears of the block, as it does for a player's.
+      p.game.events.emit('block.placed', { ...at, id: blockId('water'), by: 'player' });
+    }
   } },
+  { do: 'wait', seconds: 0.5 },
+  { do: 'check', what: 'the field is on the homestead\'s land, damp beside its ditches', that: (p) => FIELD.every((cell) => damp(p, cell)) },
   // The first night of the night quest is the Shut Door's, which keeps the player awake. This game is still on
   // the quest before it, so its nights are plain nights.
   { do: 'check', what: 'the night quest has not begun', that: (p) => !p.game.flags.is('quest.night.started') },
+  { do: 'wait', until: 'evening' },
+  { do: 'check', what: 'by evening every plant has grown two stages of three', that: (p) => p.sys.crops.all().length === 6 && p.sys.crops.all().every((crop) => crop.state.stage >= 2) },
   ...night,
-  { do: 'check', what: 'on the morning of day 2 every plant is at stage 1', that: (p) => p.game.clock.day === 2 && p.sys.crops.all().length === 6 && p.sys.crops.all().every((crop) => crop.state.stage === 1) },
-  ...night,
-  { do: 'check', what: 'on the morning of day 3 every plant is ripe', that: (p) => p.game.clock.day === 3 && p.sys.crops.all().every((crop) => crop.state.ripe) },
-  ...night,
+  { do: 'check', what: 'on the morning of day 2 every plant is ripe: the sleep paid the light left after evening', that: (p) => p.game.clock.day === 2 && p.sys.crops.all().length === 6 && p.sys.crops.all().every((crop) => crop.state.ripe) },
   ...FIELD.map((cell): Input => ({ do: 'hit', at: cell })),
+  { do: 'check', what: 'twelve wheat in the bag, and six tiles of stubble left in the ground', that: (p) => p.count('wheat') === 12 && p.sys.crops.all().length === 6 && p.sys.crops.all().every((crop) => crop.state.stage === 0) },
+  ...night,
+  // Stubble grows back at its own pace: about 800 s of damp sun, more than one day's light.
+  { do: 'check', what: 'on the morning of day 3 the stubble is not ripe yet', that: (p) => p.game.clock.day === 3 && p.sys.crops.all().every((crop) => !crop.state.ripe) },
+  { do: 'wait', until: 'evening' },
+  { do: 'check', what: 'by the evening of day 3 the stubble is ripe', that: (p) => p.sys.crops.all().length === 6 && p.sys.crops.all().every((crop) => crop.state.ripe) },
+  ...FIELD.map((cell): Input => ({ do: 'hit', at: cell })),
+  ...night,
 ];
 
 const center = (p: Play): { x: number; y: number; z: number } => p.sys.region.place('grant.center').at;
+/** A field cell's column on the land, as the farms system reads it: tilled soil, damp. */
+const damp = (p: Play, cell: Cell): boolean => {
+  const c = center(p);
+  const tile = p.sys.farms.tile?.(Math.floor(c.x) + (cell.dx ?? 0), Math.floor(c.z) + (cell.dz ?? 0));
+  return tile?.surface === 'soil' && tile.water === 'damp';
+};
 const bedAt = (p: Play, dx: number, dz: number): boolean => p.sys.placeables.at(Math.floor(center(p).x) + dx, center(p).y, Math.floor(center(p).z) + dz)?.kind === 'bed';
 
 export function wheatFacts(p: Play): Fact[] {
   return [
     ['it is day 4', p.game.clock.day === 4],
-    [`the bag holds 12 wheat (it holds ${p.count('wheat')})`, p.count('wheat') === 12],
-    ['the harvest was counted', p.game.flags.get('harvested.wheat') === 12],
-    ['nothing is left in the ground', p.sys.crops.all().length === 0],
+    // Six sown tiles give 2 each; their stubble gives 1 each.
+    [`the bag holds 18 wheat (it holds ${p.count('wheat')})`, p.count('wheat') === 18],
+    ['the harvest was counted', p.game.flags.get('harvested.wheat') === 18],
+    ['the field\'s stubble is still in the ground, growing back', p.sys.crops.all().length === 6 && p.sys.crops.all().every((crop) => crop.state.crop === 'wheat' && !crop.state.ripe)],
     ['three nights were slept', p.heard.filter((event) => event.name === 'slept').length === 3],
     ['the night quest never began, so the Shut Door kept nobody awake', !p.game.flags.is('quest.night.started')],
   ];
@@ -78,7 +100,7 @@ export function wheatFacts(p: Play): Fact[] {
 
 export const wheatThreeNights: Scenario = {
   name: 'wheat-three-nights',
-  about: 'Wheat planted at dusk beside a ditch and slept on for three nights, then harvested: the bag holds 12 wheat.',
+  about: 'Wheat sown in the morning beside a ditch on the land is ripe by the first night; cut, its stubble grows back by the third evening: 18 wheat over three nights.',
   seed: 11,
   start: WHEAT_START,
   inputs: WHEAT_INPUTS,

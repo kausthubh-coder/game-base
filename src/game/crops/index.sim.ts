@@ -1,9 +1,14 @@
 // Farming: tilled soil, water, and crops that grow in wet soil. The hoe, seeds, the can and the harvest
 // click all come in through one handler on the actions system.
+//
+// On the land (the homestead's board, docs/round-nov29/farming-campaign.md 1.3 and 5.4 S5) every call reads and
+// writes the board through land.sim.ts, and crops grow by the Farming Lab's rules on the day clock. Off the land the
+// rules below run as they always have.
 import { AIR, blockId } from '../../content/blocks.ts';
 import { crops as table, farming, type CropEntry } from '../content/crops.ts';
 import type { CropState, CropsApi, Game, ItemId, SimSystem, UseContext } from '../api.sim.ts';
 import type { Kernel } from '../kernel.sim.ts';
+import { createCropLand, type CropLandSave } from './land.sim.ts';
 
 const GRASS = blockId('grass');
 const DIRT = blockId('dirt');
@@ -44,6 +49,8 @@ interface CropsSave {
   crops: [number, number, number, string, number, number, number][];
   /** Wet soil with nothing planted: x, y, z, seconds of water. */
   soil: [number, number, number, number][];
+  /** On the land the board saves the crops; this is the can's water and which roots are sunroot. */
+  land?: CropLandSave;
 }
 
 export interface Crops {
@@ -64,6 +71,18 @@ export function createCrops(game: Game): Crops {
   const planted: Planted[] = [];
   let wired = false;
   let check = 0;
+  const land = createCropLand(game);
+  /** What `all()` and `soil()` give: the old rules' crops and soil, then the land's. Filled again on each call. */
+  const allList: { x: number; y: number; z: number; state: CropState }[] = [];
+  const soilOut: { readonly x: number; readonly y: number; readonly z: number; readonly wet: number }[] = [];
+  /** The board the old rules' crops on the land were last moved onto. */
+  let adoptedBy: unknown = null;
+
+  /** True when the column is on the land and the board is there: then the board grows what is planted in it. */
+  const onLand = (x: number, z: number): boolean => {
+    const b = land.board();
+    return !!b && b.index(x, z) >= 0;
+  };
 
   const keyOf = (x: number, y: number, z: number): string => `${x},${y},${z}`;
 
@@ -165,6 +184,7 @@ export function createCrops(game: Game): Crops {
       if (id !== GRASS && id !== DIRT) return false;
       if (game.systems.region?.isProtected(x, y, z)) return false;
       world.setBlock(x, y, z, TILLED);
+      if (onLand(x, z)) land.tilled(x, y, z);
       events.emit('soil.tilled', { x, y, z });
       return true;
     },
@@ -173,6 +193,12 @@ export function createCrops(game: Game): Crops {
       const def = bySeed.get(seed);
       if (!def || world.getBlock(x, y, z) !== TILLED || world.getBlock(x, y + 1, z) !== AIR) return false;
       if (game.systems.placeables?.at(x, y + 1, z)) return false;
+      if (onLand(x, z)) {
+        const i = land.tileOf(x, y, z);
+        if (i < 0 || !land.sow(i, def)) return false;
+        events.emit('crop.planted', { x, y, z, crop: def.id });
+        return true;
+      }
       const soil = soilAt(x, y, z);
       if (soil.crop) return false;
       soil.crop = { x, y, z, def, progress: 0, state: { crop: def.id, stage: 0, wet: soil.wet, ripe: def.stages <= 1 } };
@@ -191,10 +217,15 @@ export function createCrops(game: Game): Crops {
       for (let dx = -1; dx <= 1; dx++) {
         for (let dz = -1; dz <= 1; dz++) {
           if (world.getBlock(x + dx, y, z + dz) !== TILLED) continue;
-          const soil = wetSoil(x + dx, y, z + dz);
-          if (!soil.crop || (onCrop && (dx !== 0 || dz !== 0))) continue;
-          ex = soil.x;
-          ez = soil.z;
+          let crop: boolean;
+          if (onLand(x + dx, z + dz)) {
+            const i = land.tileOf(x + dx, y, z + dz);
+            if (i < 0 || !land.wet(i)) continue;
+            crop = land.at(i) !== null;
+          } else crop = wetSoil(x + dx, y, z + dz).crop !== null;
+          if (!crop || (onCrop && (dx !== 0 || dz !== 0))) continue;
+          ex = x + dx;
+          ez = z + dz;
           onCrop = true;
         }
       }
@@ -203,6 +234,8 @@ export function createCrops(game: Game): Crops {
     },
 
     harvest(x, y, z) {
+      const i = land.tileOf(x, y, z);
+      if (i >= 0 && land.at(i)) return land.harvest(i);
       const soil = soils.get(keyOf(x, y, z));
       const crop = soil?.crop;
       if (!soil || !crop || !crop.state.ripe) return false;
@@ -227,18 +260,40 @@ export function createCrops(game: Game): Crops {
       return true;
     },
 
-    at: (x, y, z) => soils.get(keyOf(x, y, z))?.crop?.state ?? null,
-    all: () => planted,
+    at(x, y, z) {
+      const i = land.tileOf(x, y, z);
+      return (i >= 0 ? land.at(i) : land.peek(x, y, z)) ?? soils.get(keyOf(x, y, z))?.crop?.state ?? null;
+    },
+    all() {
+      allList.length = 0;
+      for (let i = 0; i < planted.length; i++) allList.push(planted[i]);
+      const shown = land.shown();
+      for (let i = 0; i < shown.length; i++) allList.push(shown[i]);
+      return allList;
+    },
 
-    soil: () => soilList,
+    soil() {
+      soilOut.length = 0;
+      for (let i = 0; i < soilList.length; i++) soilOut.push(soilList[i]);
+      const shown = land.shownSoil();
+      for (let i = 0; i < shown.length; i++) soilOut.push(shown[i]);
+      return soilOut;
+    },
 
     wet(x, y, z) {
       if (world.getBlock(x, y, z) !== TILLED) return false;
+      if (onLand(x, z)) {
+        const i = land.tileOf(x, y, z);
+        return i >= 0 && land.wet(i);
+      }
       wetSoil(x, y, z);
       return true;
     },
 
     cut(x, y, z) {
+      // On the land the cut wheat lies on the board as a good, so nothing comes back to drop.
+      const i = land.tileOf(x, y, z);
+      if (i >= 0 && land.at(i)) return land.cut(i);
       const soil = soils.get(keyOf(x, y, z));
       const crop = soil?.crop;
       if (!soil || !crop || !crop.state.ripe) return null;
@@ -252,6 +307,8 @@ export function createCrops(game: Game): Crops {
     },
 
     pull(x, y, z) {
+      const i = land.tileOf(x, y, z);
+      if (i >= 0 && land.at(i)) return land.pull(i);
       const soil = soils.get(keyOf(x, y, z));
       const crop = soil?.crop;
       // The seed goes back first: a crop whose seed has no room in the bag stays in the ground.
@@ -273,6 +330,14 @@ export function createCrops(game: Game): Crops {
 
     if (context.button === 'primary') {
       // The pointer lands on the soil, or on a block beside the crop with the crop in front of it.
+      for (const [cx, cy, cz] of [[hit.x, hit.y, hit.z], [hit.x + hit.nx, hit.y + hit.ny - 1, hit.z + hit.nz]]) {
+        const i = land.tileOf(cx, cy, cz);
+        const state = i >= 0 ? land.at(i) : null;
+        if (!state) continue;
+        if (!state.ripe) return false;
+        api.harvest(cx, cy, cz);
+        return true;
+      }
       let soil = soils.get(keyOf(hit.x, hit.y, hit.z));
       if (!soil?.crop) soil = soils.get(keyOf(hit.x + hit.nx, hit.y + hit.ny - 1, hit.z + hit.nz));
       if (!soil?.crop?.state.ripe) return false;
@@ -295,6 +360,8 @@ export function createCrops(game: Game): Crops {
   }
 
   events.on('block.broken', ({ x, y, z }) => {
+    const i = land.tileOf(x, y, z);
+    if (i >= 0) land.uproot(i);
     const soil = soils.get(keyOf(x, y, z));
     if (!soil) return;
     uproot(soil);
@@ -303,6 +370,10 @@ export function createCrops(game: Game): Crops {
 
   events.on('block.placed', ({ x, y, z, id }) => {
     // A block where the soil was, or a block on top of the crop.
+    const there = land.tileOf(x, y, z);
+    if (there >= 0 && id !== TILLED) land.uproot(there);
+    const under = land.tileOf(x, y - 1, z);
+    if (under >= 0 && id !== AIR && land.at(under)) land.uproot(under);
     const here = soils.get(keyOf(x, y, z));
     if (here && id !== TILLED) {
       uproot(here);
@@ -328,8 +399,37 @@ export function createCrops(game: Game): Crops {
       else if (soil.wet <= 0) forget(soil);
     }
   }
-  events.on('slept', ({ skipped }) => catchUp(skipped, true));
-  events.on('waited', ({ skipped }) => catchUp(skipped, false));
+  // On the land the can's water grows for the light of as long as it lasts; the board's own skip grows the rest.
+  // This runs before the farms system hears the skip, as crops are installed first.
+  events.on('slept', ({ skipped }) => {
+    catchUp(skipped, true);
+    land.skip(skipped, true);
+  });
+  events.on('waited', ({ skipped }) => {
+    catchUp(skipped, false);
+    land.skip(skipped, false);
+  });
+
+  /**
+   * Crops the old rules hold inside the land go onto the board once it is there: a save from before the land, or
+   * a seed sown before the farms system's first step. A column the board cannot take keeps the old rules.
+   */
+  function adopt(): void {
+    const b = land.board();
+    if (!b || b === adoptedBy) return;
+    adoptedBy = b;
+    for (let k = soilList.length - 1; k >= 0; k--) {
+      const soil = soilList[k];
+      if (b.index(soil.x, soil.z) < 0) continue;
+      const i = land.tileOf(soil.x, soil.y, soil.z);
+      if (i < 0) continue;
+      const crop = soil.crop;
+      if (crop && !land.adopt(i, crop.def, crop.state.stage, crop.progress)) continue;
+      land.wet(i, soil.wet);
+      unplant(soil);
+      forget(soil);
+    }
+  }
 
   const system: SimSystem = {
     step(dt) {
@@ -337,12 +437,14 @@ export function createCrops(game: Game): Crops {
         game.systems.actions.addHandler(use);
         wired = true;
       }
+      adopt();
       check -= dt;
       if (check <= 0) {
         check = farming.waterCheck;
         waterFromMachines();
       }
       const raining = game.ambient.rain > farming.rainWaters;
+      land.step(dt, raining);
       for (let i = soilList.length - 1; i >= 0; i--) {
         const soil = soilList[i];
         if (raining && world.openSky(soil.x, soil.y + 1, soil.z)) {
@@ -366,7 +468,7 @@ export function createCrops(game: Game): Crops {
     },
 
     save(): CropsSave {
-      const out: CropsSave = { crops: [], soil: [] };
+      const out: CropsSave = { crops: [], soil: [], land: land.save() };
       for (const soil of soilList) {
         const crop = soil.crop;
         if (crop) out.crops.push([soil.x, soil.y, soil.z, crop.def.id, crop.state.stage, crop.progress, soil.wet]);
@@ -380,6 +482,8 @@ export function createCrops(game: Game): Crops {
       soils.clear();
       soilList.length = 0;
       planted.length = 0;
+      adoptedBy = null;
+      land.load(save?.land);
       for (const [x, y, z, wet] of save?.soil ?? []) soilAt(x, y, z).wet = wet;
       for (const [x, y, z, id, stage, progress, wet] of save?.crops ?? []) {
         const def = byId.get(id);
