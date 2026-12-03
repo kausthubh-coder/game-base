@@ -48,14 +48,15 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | F4 | Farming into the campaign: design for the real world, quests, pips, bench, build slices | Fable (his OK 12-03) | `round/farm-campaign` | `docs/round-nov29/farming-campaign.md` | merged fcf7680e (`docs/round-nov29/farming-campaign.md`) |
 | S2 | Storage: small and big chests, chutes with filters, a storehouse with one searchable inventory | Opus | `round/storage` | `src/game/storage/`, lab `.sim.ts` and `main.ui.ts`, `lab.css`, `docs/round-nov29/storage.md`, `docs/farming-lab.md` | merged b1f66ee6, all 12 farms unchanged plus the sorting store |
 | F5 | The Farming Lab's 3D world (section 8, "What Astra builds") | Astra | `round/lab-world` | lab `*.view.ts`, `src/features/props/builders/lab-*.ts` | wave 3, started 12-03 |
-| I2 | Three more 3D rooms behind doors | Astra | `round/rooms` | `src/game/interiors/rooms.sim.ts` entries, new room builders, `interiors.md` | wave 3, started 12-03 |
+| I2 | Three more 3D rooms behind doors | Astra | `round/rooms` | `src/game/interiors/rooms.sim.ts` entries, new room builders, `interiors.md` | merged cbeeffca: granary, farmhouse, kennel cottage, 5 draw calls each at low; verify 9/9 with rooms on |
 | S3 | Play the lab like a player, checks 25 and 26 | Sol | `round/test-lab` | `docs/bugs/farming-lab-*`, `.artifacts/test-lab/` | merged 30e52bfd: 12 lessons answer, check 25 at 11/15, ten bug files; 7 page bugs go to FC-S1, 3 look bugs to F5 |
-| S4 | Play the round's game build end to end | Sol | `round/test-game` | `docs/bugs/round-*`, `.artifacts/test-game/` | wave 3, started 12-03 |
+| S4 | Play the round's game build end to end | Sol | `round/test-game` | `docs/bugs/round-*`, `.artifacts/test-game/` | done fdad915a: six bugs, fixing in B1 (`round/fixes-1`) |
 | FC-S1 | Lab rules size-free, the two rule fixes, the lab page bugs | Opus | `round/fc-s1` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
 | FC-S2 | The land: sampler, farms system, flags and events | Opus | `round/fc-s2` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
 | FC-S3 | Quests and words, the land's plan, the moss pen replaced | Opus | `round/fc-s3` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
 | FC-S4 | Parts, recipes, bench prices, chests and the storehouse in the game | Opus | `round/fc-s4` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
 | FC-S9a | Creature poses, bubbles, goods icons | Sol | `round/fc-s9-sprites` | `public/assets/**` new files | wave 3b, started 12-03 |
+| B1 | Fix the six bugs S4 found: phone Continue, bridge rail, breakfast marker, hold to skip, Lodge prompt, dotted lines | Opus | `round/fixes-1` | anything outside the farming slices | wave 3b, started 12-03 |
 
 **Wave 3 (2026-12-03).** His words: "just implement the farm labs or new farm stuff and implement the rest of the
 game and make it better use a bunch of agents dont care about usage limits care about computer resources ... use

@@ -14,7 +14,7 @@
 import type { Game, Interactable, SimSystem } from '../api.sim.ts';
 import type { Kernel } from '../kernel.sim.ts';
 import { facingOf } from '../move.sim.ts';
-import { ROOMS, cellAt, DOOR, doorOf, isSolid, type RoomDef, type RoomId } from './rooms.sim.ts';
+import { ROOMS, WORLD_ROOMS, cellAt, DOOR, doorOf, isSolid, type RoomDef, type RoomId } from './rooms.sim.ts';
 
 /** Seconds the picture takes to go dark, and again to come back. */
 export const FADE = 0.4;
@@ -126,7 +126,7 @@ export function createInteriors(game: Game, options: InteriorsOptions = {}): { a
     const actor = game.actors.get(`npc:${room.keeper.npc}`);
     if (!actor || !actor.visible) return false;
     const door = doorAt(id);
-    return Math.hypot(actor.pos.x - door.x, actor.pos.z - door.z) <= HOME;
+    return Math.hypot(actor.pos.x - door.x, actor.pos.z - door.z) <= (room.keeper.homeRadius ?? HOME);
   }
 
   function refusal(): Refusal | null {
@@ -254,7 +254,7 @@ export function createInteriors(game: Game, options: InteriorsOptions = {}): { a
   function addDoors(): void {
     const interact = game.systems.interact;
     if (!interact || doorTargets.length > 0 || !game.systems.region) return;
-    for (const room of Object.values(ROOMS)) {
+    for (const room of WORLD_ROOMS) {
       const t: Interactable = {
         id: `interior:door:${room.id}`,
         pos: () => doorAt(room.id),

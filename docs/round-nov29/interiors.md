@@ -7,8 +7,8 @@ This is that, behind a flag. The game without the flag is unchanged.
 | Address | What you get |
 |---|---|
 | `?interiors=off` | The game with no rooms. Nothing here is installed, stepped or saved. |
-| none, or `?interiors=3d` | The game's look since 2026-11-30 (his call). A room built in the engine from the room's grid. Roofless, low south wall, dark round it. |
-| `?interiors=2d` | One painted picture of the room laid flat on its floor. The picture is a placeholder drawn in code. |
+| none, or `?interiors=3d` | The game's look since 2026-11-30 (his call). A furnished 3D room. The camera looks over the low south wall. |
+| `?interiors=2d` | The painted Lodge, or a drawing of the collision grid for rooms without a painting. |
 
 ## The door
 
@@ -86,8 +86,9 @@ with a bad entry, loads in the world.
    the doorway's offset from it, the grid, the spawn, the things and the keeper. Add the id to `RoomId`.
 2. Keep the grid closed: walls all round and one `D` in the south wall. The first test checks that, and that the
    spawn, the things and the keeper stand on floor.
-3. For the 3D look, give any new grid character its boxes in `piece()` in `interior-3d.ts`, and add it to `SOLID`
-   in `rooms.sim.ts` if it blocks.
+3. Write the 3D furniture builder in `src/game/views/` and map its grid letters in `WORK_ROOMS` in
+   `interior-3d.ts`. Each builder starts at the northwest corner of the matching rectangle of cells.
+   Add any new blocking letter to `SOLID` in `rooms.sim.ts`.
 4. For the 2D look, paint the picture (below) and set its path in `ART` in `interior-2d.ts`.
 
 Nothing else changes. The door's prompt in the world comes from the entry.
@@ -159,3 +160,45 @@ The finished image is `public/assets/interiors/lodge-2d.png`. The manifest lists
 wall at the walk-out doorway. Run `bun assets-src/interiors/build-lodge.mjs`
 to fit the generated paintings to the grid and export the 1040 by 800 PNG. The source images,
 layout stencil and prompts are beside that script.
+
+## The Queen's Granary
+
+On the main street, take the right side of the granary's loading steps. The middle of the porch still
+gives access to Maren and the wheat buyer. Inside, a brass balance stands on a tally table across
+from the sack pallets. Four grain bins line the north wall. Maren keeps count here until scene 22
+takes her to the Queen's Hall across Civic Street.
+
+## Gus's farmhouse
+
+The farmhouse with the projecting entry gable stands just east of the bakery on the Lantern Green.
+Gus's seed drawers sit between his hearth and his quilted bed. A low table holds four pots of seedlings.
+He answers here while he works the nearby field. The farmhouse door is about eighteen blocks from
+his field stop, so this room counts him as home within nineteen blocks.
+
+## Wren's kennel cottage
+
+Follow the lane north from the kennel yard and turn east along the front rail. Use the human-sized
+entrance under the paw sign. Wren keeps her leads on pegs above a tack chest. Two straw sleeping
+bays face the open floor, with feed and water bowls at the end of the bench. Wren answers with her
+current forester's dialogue while she is at the kennel.
+
+These doors use the Lodge's E prompt, fade, walk-out mat and return pose. The farmhouse and kennel
+doors register only in town layouts that contain their exterior models. Each room uses the existing
+keeper conversation and schedule. The painted Lodge stays available with `?interiors=2d`. The three
+new rooms use the grid drawing in that mode.
+
+## Town room checks
+
+The [capture sheet](../../.artifacts/rooms/index.html) links the outside, high, low and return pictures for
+each doorway. In the built game, E opened each door and each keeper's conversation. Walking south across
+the mat returned the player to the same world position and facing. In the rules harness, finishing Maren's
+scene 22 inside or on the porch granted twelve wheat seeds and completed the same queen step.
+
+| Room | Low draw calls | Low triangles |
+|---|---:|---:|
+| Queen's Granary | 5 | 20,529 |
+| Gus's farmhouse | 5 | 8,317 |
+| Wren's kennel cottage | 5 | 9,516 |
+
+Each count is the whole frame, including the hero and keeper. Five samples from the production build
+at 1440 × 900 on the Apple M4 Metal renderer gave the same totals for each room.

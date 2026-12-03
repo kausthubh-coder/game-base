@@ -8,9 +8,10 @@
 //   h  hearth        r  rack         b  bunk          t  table         c  counter
 // Every letter but `.` and `D` is solid. A new room is one more entry in ROOMS and nothing else.
 
+import { REGION } from '../content/region.ts';
 import type { NpcId } from '../content/ids.ts';
 
-export type RoomId = 'lodge';
+export type RoomId = 'lodge' | 'granary' | 'farmhouse' | 'kennel';
 
 /** Something in the room the player can walk up to and press E at. */
 export interface RoomThing {
@@ -28,6 +29,8 @@ export interface RoomThing {
 export interface RoomKeeper {
   npc: NpcId;
   sprite: string;
+  /** How far their outdoor workstation is from the doorstep, if outside the usual home radius. */
+  homeRadius?: number;
   x: number;
   z: number;
   /** Radians, as `Player.facing`: 0 north, a quarter turn east. */
@@ -44,6 +47,8 @@ export interface RoomDef {
    * the doorway is where the door's prompt wins.
    */
   door: { place: string; x: number; z: number; reach: number };
+  /** An exterior that only exists in some town layouts. */
+  exteriorModel?: string;
   grid: readonly string[];
   /** Where the hero stands after coming in, and the way they face. */
   spawn: { x: number; z: number; facing: number };
@@ -84,7 +89,69 @@ export const ROOMS: Readonly<Record<RoomId, RoomDef>> = {
     keeper: { npc: 'tamsin', sprite: 'tamsin', x: 10, z: 4.4, facing: Math.PI },
     light: 13,
   },
+  granary: {
+    id: 'granary', name: "the Queen's Granary",
+    // Maren and the wheat buyer keep the middle of the porch. The leaf on the right is the room door.
+    door: { place: 'granary', x: 1.35, z: -1.0, reach: 1.6 },
+    grid: [
+      '#############',
+      '#rrrr...bbbb#',
+      '#.......bbbb#',
+      '#...........#',
+      '#.tt.....bb.#',
+      '#.tt.....bb.#',
+      '#...........#',
+      '#...........#',
+      '######D######',
+    ],
+    spawn: { x: 6.5, z: 7.2, facing: 0 },
+    things: [],
+    keeper: { npc: 'maren', sprite: 'maren', x: 7.7, z: 3.0, facing: Math.PI },
+    light: 13,
+  },
+  farmhouse: {
+    id: 'farmhouse', name: "Gus's farmhouse", exteriorModel: 'house.green',
+    door: { place: 'gus.field', x: -9.5, z: -15.2, reach: 1.6 },
+    grid: [
+      '#############',
+      '#hhh...rr.bb#',
+      '#.........bb#',
+      '#...........#',
+      '#.......tt..#',
+      '#.......tt..#',
+      '#...........#',
+      '#...........#',
+      '######D######',
+    ],
+    spawn: { x: 6.5, z: 7.2, facing: 0 },
+    things: [],
+    keeper: { npc: 'gus', sprite: 'gus', x: 7.1, z: 4.4, facing: Math.PI, homeRadius: 19 },
+    light: 13,
+  },
+  kennel: {
+    id: 'kennel', name: "Wren's kennel cottage", exteriorModel: 'kennel.cottage',
+    // The human-sized door under the paw sign is west of the kennel wing.
+    door: { place: 'kennel', x: 3.0, z: -7.0, reach: 1.6 },
+    grid: [
+      '#############',
+      '#bbbb..rr.cc#',
+      '#bbbb.......#',
+      '#...........#',
+      '#.......tt..#',
+      '#.......tt..#',
+      '#...........#',
+      '######D######',
+    ],
+    spawn: { x: 6.5, z: 6.2, facing: 0 },
+    things: [],
+    keeper: { npc: 'wren', sprite: 'wren', x: 5.7, z: 3.4, facing: Math.PI },
+    light: 13,
+  },
 };
+
+/** Register doors only where the town plan actually lays down their building. */
+export const WORLD_ROOMS = Object.values(ROOMS).filter(room =>
+  !room.exteriorModel || REGION.models.some(model => model.id === room.exteriorModel));
 
 /** The cell's character, or a wall outside the grid. */
 export function cellAt(room: RoomDef, x: number, z: number): string {
