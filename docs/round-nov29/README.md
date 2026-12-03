@@ -51,7 +51,7 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | I2 | Three more 3D rooms behind doors | Astra | `round/rooms` | `src/game/interiors/rooms.sim.ts` entries, new room builders, `interiors.md` | merged cbeeffca: granary, farmhouse, kennel cottage, 5 draw calls each at low; verify 9/9 with rooms on |
 | S3 | Play the lab like a player, checks 25 and 26 | Sol | `round/test-lab` | `docs/bugs/farming-lab-*`, `.artifacts/test-lab/` | merged 30e52bfd: 12 lessons answer, check 25 at 11/15, ten bug files; 7 page bugs go to FC-S1, 3 look bugs to F5 |
 | S4 | Play the round's game build end to end | Sol | `round/test-game` | `docs/bugs/round-*`, `.artifacts/test-game/` | done fdad915a: six bugs, fixing in B1 (`round/fixes-1`) |
-| FC-S1 | Lab rules size-free, the two rule fixes, the lab page bugs | Opus | `round/fc-s1` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
+| FC-S1 | Lab rules size-free, the two rule fixes, the lab page bugs | Opus | `round/fc-s1` | farming-campaign.md 5.2 | merged 7555a4ca: 17,495 steps/s at 128x48, 7 lab bugs fixed; open: Gearling V1 and Bramble V1/V2 never count as living in a 180 s hold |
 | FC-S2 | The land: sampler, farms system, flags and events | Opus | `round/fc-s2` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
 | FC-S3 | Quests and words, the land's plan, the moss pen replaced | Opus | `round/fc-s3` | farming-campaign.md 5.2 | done 2a2ac55f, merges after FC-S2 (two tests wait on its flag rule) |
 | FC-S4 | Parts, recipes, bench prices, chests and the storehouse in the game | Opus | `round/fc-s4` | farming-campaign.md 5.2 | wave 3b, started 12-03 |
