@@ -1,0 +1,1271 @@
+{
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+  "results": {
+    "moss": {
+      "name": "Mossling stones",
+      "v1": {
+        "type": "made",
+        "item": "moss_fiber",
+        "tick": 188,
+        "startTick": 26,
+        "seconds": 8.1,
+        "moves": [
+          {
+            "x": 651.0697674418604,
+            "y": 256.09883720930236
+          }
+        ],
+        "counts": "Moss fiber · 1 made · 0 in the bag or a chest · 1 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [
+            "Moss fiber · 2.5/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 42315,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4011,
+          "tags": [
+            "Moss fiber · 2.6/min · ●●○"
+          ],
+          "counts": {
+            "calls": 19,
+            "triangles": 42321,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Moss fiber · 2.5/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 42315,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Moss fiber · 10/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 35588,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Moss fiber · 9.8/min · ●●●"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 35594,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Moss fiber · 10/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 35588,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4012,
+        "tags": [
+          "Moss fiber · 9.8/min · ●●●"
+        ],
+        "counts": {
+          "calls": 22,
+          "triangles": 45368,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "wheat": {
+      "name": "Wheat field",
+      "v1": {
+        "type": "ripe",
+        "tick": 271,
+        "startTick": 31,
+        "seconds": 12,
+        "moves": [
+          {
+            "x": 439.0635838150289,
+            "y": 212.11560693641619
+          },
+          {
+            "x": 456.9736842105263,
+            "y": 189.80526315789473
+          }
+        ],
+        "counts": "Wheat · 0 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3611,
+          "tags": [],
+          "counts": {
+            "calls": 22,
+            "triangles": 38888,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [],
+          "counts": {
+            "calls": 22,
+            "triangles": 38888,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [],
+          "counts": {
+            "calls": 22,
+            "triangles": 38888,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Wheat · 44.3/min · ●●●"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 33111,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Wheat · 41.9/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 32913,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Wheat · 43.3/min · ●●●"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 33111,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4011,
+        "tags": [
+          "Wheat · 41.9/min · ●●● · hands-free"
+        ],
+        "counts": {
+          "calls": 21,
+          "triangles": 41233,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "thistle": {
+      "name": "Thistle run",
+      "v1": {
+        "type": "made",
+        "item": "quill",
+        "tick": 279,
+        "startTick": 39,
+        "seconds": 12,
+        "moves": [
+          {
+            "x": 680.9072164948453,
+            "y": 269.7164948453608
+          },
+          {
+            "x": 557,
+            "y": 274.140350877193
+          }
+        ],
+        "counts": "Quill · 1 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 38404,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4011,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 38425,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 38404,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Quill · 14.9/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 31599,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Quill · 15.4/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 20,
+            "triangles": 31580,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6010,
+          "tags": [
+            "Quill · 14.9/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 31599,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4011,
+        "tags": [
+          "Quill · 15.4/min · ●●● · hands-free"
+        ],
+        "counts": {
+          "calls": 20,
+          "triangles": 40833,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "bait": {
+      "name": "Bait field",
+      "v1": {
+        "type": "made",
+        "item": "copper",
+        "tick": 111,
+        "startTick": 32,
+        "seconds": 3.95,
+        "moves": [
+          {
+            "x": 663,
+            "y": 292.2130177514793
+          },
+          {
+            "x": 663.0290697674419,
+            "y": 292.02906976744185
+          }
+        ],
+        "counts": "Copper · 1 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [
+            "Copper · 1/min · ●○○"
+          ],
+          "counts": {
+            "calls": 16,
+            "triangles": 47451,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [
+            "Copper · 0.9/min · ●○○"
+          ],
+          "counts": {
+            "calls": 16,
+            "triangles": 46119,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6012,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 44121,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3611,
+          "tags": [
+            "Copper · 6/min · ●●○ · hands-free",
+            "Copper · 6.5/min · ●●○ · hands-free",
+            "Copper · 6.5/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 20,
+            "triangles": 35795,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4011,
+          "tags": [
+            "Copper · 6/min · ●●○ · hands-free",
+            "Copper · 6.4/min · ●●○ · hands-free",
+            "Copper · 6.4/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 20,
+            "triangles": 35795,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Copper · 6.5/min · ●●○ · hands-free",
+            "Copper · 6.5/min · ●●○ · hands-free",
+            "Copper · 6/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 35809,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4012,
+        "tags": [
+          "Copper · 6/min · ●●○ · hands-free",
+          "Copper · 6.4/min · ●●○ · hands-free",
+          "Copper · 6.4/min · ●●○ · hands-free"
+        ],
+        "counts": {
+          "calls": 20,
+          "triangles": 52049,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "fox": {
+      "name": "Fox hedge",
+      "v1": {
+        "type": "made",
+        "item": "carrot_seeds",
+        "tick": 135,
+        "startTick": 36,
+        "seconds": 4.95,
+        "moves": [
+          {
+            "x": 557,
+            "y": 274.140350877193
+          },
+          {
+            "x": 633.8810810810811,
+            "y": 278.3567567567568
+          }
+        ],
+        "counts": "Carrot seeds · 1 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3611,
+          "tags": [
+            "Carrot seeds · 11.9/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 39537,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [
+            "Carrot seeds · 11.9/min · ●●○"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 39537,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6012,
+          "tags": [
+            "Carrot seeds · 4.5/min · ●○○"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 39673,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3611,
+          "tags": [
+            "Carrot seeds · 21.9/min · ●●●"
+          ],
+          "counts": {
+            "calls": 20,
+            "triangles": 30643,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Carrot seeds · 21.4/min · ●●●"
+          ],
+          "counts": {
+            "calls": 20,
+            "triangles": 30699,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6010,
+          "tags": [
+            "Carrot seeds · 20.4/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 20,
+            "triangles": 30637,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4012,
+        "tags": [
+          "Carrot seeds · 21.3/min · ●●●"
+        ],
+        "counts": {
+          "calls": 20,
+          "triangles": 40109,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "gearling": {
+      "name": "Gearling pit",
+      "v1": {
+        "type": "made",
+        "item": "gear_spring",
+        "tick": 48,
+        "startTick": 31,
+        "seconds": 0.85,
+        "moves": [
+          {
+            "x": 504.0486486486486,
+            "y": 341.45405405405404
+          },
+          {
+            "x": 780.945652173913,
+            "y": 345.48369565217394
+          }
+        ],
+        "counts": "Gear spring · 1 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [],
+          "counts": {
+            "calls": 19,
+            "triangles": 39696,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [],
+          "counts": {
+            "calls": 19,
+            "triangles": 39692,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [],
+          "counts": {
+            "calls": 19,
+            "triangles": 39710,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Gear spring · 34.4/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 31215,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Gear spring · 34.2/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 31207,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6010,
+          "tags": [
+            "Gear spring · 34.4/min · ●●●"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 31223,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4011,
+        "tags": [
+          "Gear spring · 34.2/min · ●●● · hands-free"
+        ],
+        "counts": {
+          "calls": 21,
+          "triangles": 39696,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "pond": {
+      "name": "Lamp pond",
+      "v1": {
+        "type": "made",
+        "item": "frog_slick",
+        "tick": 140,
+        "startTick": 34,
+        "seconds": 5.3,
+        "moves": [
+          {
+            "x": 580.9364161849711,
+            "y": 346.11560693641616
+          },
+          {
+            "x": 610.0751445086705,
+            "y": 359.12138728323697
+          }
+        ],
+        "counts": "Frog slick · 1 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 40009,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 40009,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6012,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 40009,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3611,
+          "tags": [
+            "Frog slick · 10/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 31505,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4011,
+          "tags": [
+            "Frog slick · 10.3/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 31505,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Frog slick · 10/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 31505,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4012,
+        "tags": [
+          "Frog slick · 10.2/min · ●●● · hands-free"
+        ],
+        "counts": {
+          "calls": 17,
+          "triangles": 40359,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "bees": {
+      "name": "Bee boxes",
+      "v1": {
+        "type": "made",
+        "item": "honey",
+        "tick": 119,
+        "startTick": 15,
+        "seconds": 5.2,
+        "moves": [
+          {
+            "x": 668.948275862069,
+            "y": 233.92528735632183
+          }
+        ],
+        "counts": "Honey · 1 made · 0 in the bag or a chest · 1 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [
+            "Honey · 2/min · ●○○"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 39683,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [
+            "Honey · 1.7/min · ●○○"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 39683,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6012,
+          "tags": [],
+          "counts": {
+            "calls": 18,
+            "triangles": 39683,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Honey · 15.4/min · ●●○ · hands-free",
+            "Honey · 13.9/min · ●●○ · hands-free",
+            "Honey · 17.4/min · ●●○"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 30512,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Honey · 16.2/min · ●●○ · hands-free",
+            "Honey · 13.7/min · ●●○ · hands-free",
+            "Honey · 17.1/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 18,
+            "triangles": 30502,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6010,
+          "tags": [
+            "Honey · 17.9/min · ●●○ · hands-free",
+            "Honey · 12.4/min · ●●○ · hands-free",
+            "Honey · 16.9/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 30582,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4011,
+        "tags": [
+          "Honey · 16.2/min · ●●○ · hands-free",
+          "Honey · 13.7/min · ●●○ · hands-free",
+          "Honey · 17.1/min · ●●○ · hands-free"
+        ],
+        "counts": {
+          "calls": 18,
+          "triangles": 40164,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "trap": {
+      "name": "Lamp trap",
+      "v1": {
+        "type": "made",
+        "item": "glow_dust",
+        "tick": 124,
+        "startTick": 13,
+        "seconds": 5.55,
+        "moves": [
+          {
+            "x": 709.9941176470588,
+            "y": 283.1764705882353
+          }
+        ],
+        "counts": "Glow dust · 1 made · 0 in the bag or a chest · 1 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [
+            "Glow dust · 10/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 39228,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [
+            "Glow dust · 9.8/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 39220,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Glow dust · 8/min · ●●○"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 39248,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Glow dust · 10/min · ●●○ · hands-free",
+            "Glow dust · 10/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 30752,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Glow dust · 9.8/min · ●●○ · hands-free",
+            "Glow dust · 9.8/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 30748,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6010,
+          "tags": [
+            "Glow dust · 10/min · ●●○ · hands-free",
+            "Glow dust · 10/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 17,
+            "triangles": 30752,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4011,
+        "tags": [
+          "Glow dust · 9.8/min · ●●○ · hands-free",
+          "Glow dust · 9.8/min · ●●○ · hands-free"
+        ],
+        "counts": {
+          "calls": 17,
+          "triangles": 39713,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "rootsnare": {
+      "name": "Rootsnare patch",
+      "v1": {
+        "type": "made",
+        "item": "vine_rope",
+        "tick": 2400,
+        "startTick": 36,
+        "seconds": 118.2,
+        "moves": [
+          {
+            "x": 633.8737373737374,
+            "y": 249.81313131313132
+          },
+          {
+            "x": 556.9941176470588,
+            "y": 274.1764705882353
+          }
+        ],
+        "counts": "Vine rope · 3 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [],
+          "counts": {
+            "calls": 15,
+            "triangles": 39372,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4011,
+          "tags": [],
+          "counts": {
+            "calls": 16,
+            "triangles": 39380,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Vine rope · 1.5/min · ●○○"
+          ],
+          "counts": {
+            "calls": 16,
+            "triangles": 39386,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Vine rope · 3/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 30847,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Vine rope · 3/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 21,
+            "triangles": 30847,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6010,
+          "tags": [
+            "Vine rope · 5/min · ●●●"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 30851,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4012,
+        "tags": [
+          "Vine rope · 3/min · ●●○ · hands-free"
+        ],
+        "counts": {
+          "calls": 21,
+          "triangles": 40187,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "bramble": {
+      "name": "Bramble’s furrow",
+      "v1": {
+        "type": "made",
+        "item": "tusk_tip",
+        "tick": 125,
+        "startTick": 31,
+        "seconds": 4.7,
+        "moves": [
+          {
+            "x": 503.90697674418607,
+            "y": 189.0872093023256
+          },
+          {
+            "x": 798.5212765957447,
+            "y": 323.22872340425533
+          }
+        ],
+        "counts": "Tusk tip · 1 made · 0 in the bag or a chest · 2 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [],
+          "counts": {
+            "calls": 17,
+            "triangles": 47043,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4011,
+          "tags": [],
+          "counts": {
+            "calls": 17,
+            "triangles": 47043,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6012,
+          "tags": [],
+          "counts": {
+            "calls": 17,
+            "triangles": 47043,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Tusk tip · 1.5/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 24,
+            "triangles": 36641,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Tusk tip · 1.3/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 24,
+            "triangles": 35773,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6011,
+          "tags": [
+            "Tusk tip · 1/min · ●●○ · hands-free",
+            "Tusk tip · 0.5/min · ●○○ · hands-free"
+          ],
+          "counts": {
+            "calls": 24,
+            "triangles": 37570,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4012,
+        "tags": [
+          "Tusk tip · 1.3/min · ●●● · hands-free"
+        ],
+        "counts": {
+          "calls": 24,
+          "triangles": 46705,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    },
+    "kitchen": {
+      "name": "The kitchen",
+      "v1": {
+        "error": "AssertionError [ERR_ASSERTION]: the gold marker is visible",
+        "instruction": "Build the first farm: use Put on the gold tile (1 to go).",
+        "counts": "Bread · 0 made · 0 in the bag or a chest · 1 strokes"
+      },
+      "V2": [
+        {
+          "tick": 3612,
+          "tags": [
+            "Bread · 14.4/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 42926,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 4012,
+          "tags": [
+            "Bread · 14.5/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 42736,
+            "width": 1280,
+            "height": 525
+          }
+        },
+        {
+          "tick": 6012,
+          "tags": [
+            "Bread · 14.4/min · ●●○ · hands-free"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 42976,
+            "width": 1280,
+            "height": 525
+          }
+        }
+      ],
+      "V3": [
+        {
+          "tick": 3610,
+          "tags": [
+            "Bread · 23.4/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 33219,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 4010,
+          "tags": [
+            "Bread · 23.1/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 32900,
+            "width": 960,
+            "height": 393
+          }
+        },
+        {
+          "tick": 6010,
+          "tags": [
+            "Bread · 20.9/min · ●●● · hands-free"
+          ],
+          "counts": {
+            "calls": 22,
+            "triangles": 33211,
+            "width": 960,
+            "height": 393
+          }
+        }
+      ],
+      "v3Default": {
+        "tick": 4012,
+        "tags": [
+          "Bread · 23/min · ●●● · hands-free"
+        ],
+        "counts": {
+          "calls": 22,
+          "triangles": 41873,
+          "width": 1280,
+          "height": 525
+        }
+      }
+    }
+  },
+  "errors": []
+}

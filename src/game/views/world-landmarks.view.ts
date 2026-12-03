@@ -269,7 +269,7 @@ export function install(view: GameView): void {
       fragmentShader: `uniform float uNight; varying vec3 vColor; varying vec3 vN; varying vec3 vView;
         void main() {
           float facing = abs(dot(normalize(vN), normalize(vView)));
-          float rim = pow(1.0 - facing, 2.0);
+          float rim = pow(max(1.0 - facing, 0.0), 2.0);
           // The skyline is the dark relief: it stands solid against the glow.
           float dark = 1.0 - smoothstep(0.12, 0.3, dot(vColor, vec3(0.3, 0.55, 0.15)));
           vec3 glow = vColor * (1.05 + 0.5 * uNight) + vec3(1.0, 0.86, 0.55) * rim * (0.7 + 0.5 * uNight);

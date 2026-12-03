@@ -12,15 +12,19 @@ const STYLE = /* css */ `
   font:700 12px Nunito,sans-serif; text-shadow:0 1px 3px var(--ui-night); padding:8px; }
 .ui-book .ui-touch button:active { background:var(--ui-navy); border-color:var(--ui-gold-bright); }
 .ui-book .ui-touch-nav { position:absolute; top:max(136px,env(safe-area-inset-top)); left:max(16px,env(safe-area-inset-left)); display:flex; gap:6px; }
-.ui-book .ui-touch-stick { position:absolute; left:max(16px,env(safe-area-inset-left)); bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px));
+/* The stick and the buttons stand clear of the quick slots and of the prompt over them (--ui-hud-clear, then
+   the prompt's 40px and a gap), so a prompt such as "Go outside" never lies over Calm. */
+.ui-book .ui-touch-stick { position:absolute; left:max(16px,env(safe-area-inset-left)); bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px),calc(var(--ui-hud-clear) + 52px));
   width:108px; height:108px; padding:0; background:var(--ui-glass); }
 .ui-book .ui-touch-stick span { display:block; margin:auto; width:40px; height:40px; border-radius:50%; border:1px solid var(--ui-gold); background:var(--ui-navy); pointer-events:none; }
-.ui-book .ui-touch-actions { position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px)); display:grid; grid-template-columns:repeat(3,48px); gap:6px; }
+.ui-book .ui-touch-actions { position:absolute; right:max(12px,env(safe-area-inset-right)); bottom:max(150px,calc(env(safe-area-inset-bottom) + 140px),calc(var(--ui-hud-clear) + 52px)); display:grid; grid-template-columns:repeat(3,48px); gap:6px; }
 .ui-book .ui-touch-tools { position:absolute; right:max(12px,env(safe-area-inset-right)); top:max(190px,calc(env(safe-area-inset-top) + 180px)); display:flex; gap:6px; flex-wrap:wrap; max-width:190px; justify-content:flex-end; }
 .ui-book .ui-touch-tools[hidden] { display:none; }
 .ui-book .ui-touch.is-tools .ui-touch-actions { visibility:hidden; }
 .ui-book.ui-touch-enabled:has(.ui-touch.is-tools:not([hidden])) .gb-hud-quest { visibility:hidden; }
 .ui-book .ui-touch-aim { position:absolute; color:var(--ui-gold-bright); text-shadow:0 1px 3px var(--ui-night); transform:translate(-50%,-50%); font-size:24px; }
+/* The prompt's keycap names the button that answers it: Talk, not E. */
+.ui-book.ui-touch-enabled .gu-prompt kbd { width:auto; border-radius:999px; padding:0 10px; font-size:13px; }
 @media (orientation:landscape) and (max-height:540px) {
   .ui-book .ui-touch-stick,.ui-book .ui-touch-actions { bottom:max(20px,env(safe-area-inset-bottom)); }
   .ui-book .ui-touch-tools { top:190px; }
@@ -112,10 +116,16 @@ export function install(view: GameView): void {
   view.game.events.on('talk.started', cancel);
   for (const event of ['blur', 'orientationchange', 'pagehide']) window.addEventListener(event, cancel);
   document.addEventListener('visibilitychange', () => { if (document.hidden) cancel(); });
+  // The prompt's keycap: on a touch screen the Talk button is what answers it.
+  let keycap: HTMLElement | null = null;
   let visible = false;
   const skillButton = layer.querySelector<HTMLElement>('[data-touch="skill"]')!;
   const calmButton = layer.querySelector<HTMLElement>('[data-touch="calm"]')!;
   view.onFrame(() => {
+    if (!keycap) {
+      keycap = view.root.querySelector<HTMLElement>('.gu-prompt kbd');
+      if (keycap) keycap.textContent = 'Talk';
+    }
     const practice = view.game.systems.opening?.bout().on ?? false;
     skillButton.hidden = calmButton.hidden = practice;
     const show = free();

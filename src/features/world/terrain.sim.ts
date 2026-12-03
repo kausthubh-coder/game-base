@@ -6,7 +6,7 @@ import { blockId } from '../../content/blocks.ts';
 import { OLD_OAK_SIZE } from '../../content/painted.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import { REGION } from '../../game/content/region.ts';
-import { built, chunkInBounds, hillsKept, inBounds, onPath, placedModels, shapeLevel, shapeRise, shaped, stampStructures, treeAllowed } from '../../game/region/land.sim.ts';
+import { built, chunkInBounds, hillsKept, inBounds, onPath, pathReach, placedModels, shapeLevel, shapeRise, shaped, stampStructures, treeAllowed } from '../../game/region/land.sim.ts';
 import { gladeRoom, greenhollowForest, greenhollowGrove, greenhollowHeight, greenhollowTree, greenhollowTreeAllowed, landShares, plantedGiantNear, plantedOakIn, mapWeight, outside, planPathReach, stampGreenhollow, waterLevelAt, type BaseLand, type RegionShaping } from '../../game/region/greenhollow-land.sim.ts';
 import { BIOMES } from '../../game/content/greenhollow.ts';
 import { inSaltgate, saltgateHeight, stampSaltgate } from '../../game/opening/land.sim.ts';
@@ -22,6 +22,7 @@ const B = {
   stone: blockId('stone'), mossy: blockId('mossy_stone'), oakLog: blockId('oak_log'), plank: blockId('oak_plank'),
   birchLog: blockId('birch_log'), pineLog: blockId('pine_log'), leaves: blockId('oak_leaves'),
   needles: blockId('pine_needles'), water: blockId('water'), lume: blockId('lume_crystal'),
+  rail: blockId('rail'),
 };
 
 /** A path that meets water crosses it on planks at this y, level with the banks. */
@@ -275,6 +276,13 @@ export function treeInCell(seed: number, gx: number, gz: number, at: { x: number
   return kind;
 }
 
+/** True when a column next to this one is a plank deck of the plan's road. */
+function besideDeck(seed: number, x: number, z: number): boolean {
+  for (const [dx, dz] of SIDES) if (onPath(x + dx, z + dz) && groundHeight(seed, x + dx, z + dz) <= BRIDGE_Y) return true;
+  return false;
+}
+const SIDES = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
+
 /**
  * Fills `blocks` with the land of chunk (cx, cz). It writes every cell, so the array may be reused.
  */
@@ -300,6 +308,13 @@ export function generateChunk(seed: number, cx: number, cz: number, blocks: Uint
       for (let y = h; y < water; y++) blocks[base + y] = B.water;
       if (path && h <= BRIDGE_Y) blocks[base + BRIDGE_Y] = B.plank;
       else if (path && water > WATER_LEVEL && h <= water + 1) blocks[base + water + 1] = B.plank;
+      // The plan's road crosses water on a deck that is drawn with rails (the town crossing,
+      // src/game/views/world-landmarks.view.ts). The rails are solid: an invisible rail block, two high, on the
+      // low columns beside the deck, so the hero walking sideways stops at the rail and stays on the planks.
+      else if (region && h <= BRIDGE_Y && pathReach(x, z) <= 1 && besideDeck(seed, x, z)) {
+        blocks[base + BRIDGE_Y + 1] = B.rail;
+        blocks[base + BRIDGE_Y + 2] = B.rail;
+      }
 
       // Caves run under the hills only, away from water and from ground the region plan shaped. Where
       // the hill is high they may break the surface, which makes a cave mouth.

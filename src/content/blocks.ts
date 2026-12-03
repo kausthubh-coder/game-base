@@ -69,6 +69,10 @@ const rows: Row[] = [
   // The light inside a lantern prop, so the ground around a lantern is lit like the ground around a lamp. It has
   // no tiles and no body: the mesher skips it, the hero walks through it, and the prop is what the player sees.
   ['lantern_light', 'Lantern light', 'wood', all(''), 0xffd890, { solid: false, opaque: false, light: 14 }],
+  // The rail of a bridge whose model draws rails: a body stops at it as at a barrier, and the model is what the
+  // player sees. Unlike a barrier (a tree's root, a station) the routes of walkers keep no spare cell from it,
+  // so they still cross a deck three blocks wide.
+  ['rail', 'Rail', 'wood', all(''), 0x9a6b3e, { opaque: false }],
 ];
 
 export const BLOCKS: readonly BlockDef[] = rows.map(([key, name, surface, tiles, color, extra], id) => ({
