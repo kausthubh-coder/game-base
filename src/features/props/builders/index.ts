@@ -88,3 +88,6 @@ Object.assign(BUILDERS, { hallDoor: hallModels.hallDoor, heartstone: hallModels.
 // act1-wilds-kit-forest
 import { forestSnag, forestHollowTrunk, forestStumps, forestRootFan, forestMushrooms, forestMossMound, forestBranch, forestRocks, forestVines, forestBeeComb, forestWall, forestStatue, forestGatePost, forestShrineRing, greyBrush, greyDrift, greyDen, wrenCamp } from './wilds-forest.ts';
 Object.assign(BUILDERS, { forestSnag, forestHollowTrunk, forestStumps, forestRootFan, forestMushrooms, forestMossMound, forestBranch, forestRocks, forestVines, forestBeeComb, forestWall, forestStatue, forestGatePost, forestShrineRing, greyBrush, greyDrift, greyDen, wrenCamp });
+
+import { FARM_BUILDERS } from './farm/index.ts';
+Object.assign(BUILDERS, FARM_BUILDERS);
