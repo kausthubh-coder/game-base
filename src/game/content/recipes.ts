@@ -20,6 +20,13 @@ export const recipes: readonly Recipe[] = [
   { id: 'hatch', makes: { id: 'hatch', count: 1 }, needs: [{ id: 'plank', count: 3 }, { id: 'copper', count: 1 }], station: 'workbench' },
   { id: 'clapper', makes: { id: 'clapper', count: 1 }, needs: [{ id: 'plank', count: 2 }, { id: 'gear_spring', count: 1 }], station: 'workbench' },
   { id: 'rope_ladder', makes: { id: 'rope_ladder', count: 1 }, needs: [{ id: 'vine_rope', count: 2 }, { id: 'plank', count: 2 }], station: 'workbench' },
+  // The campaign's farming parts (docs/round-nov29/farming-campaign.md 3.2). A part stays cheap: it is how a
+  // player reaches a farm's second build.
+  { id: 'roof_panel', makes: { id: 'roof_panel', count: 1 }, needs: [{ id: 'plank', count: 2 }], station: 'workbench' },
+  { id: 'plank_bridge', makes: { id: 'plank_bridge', count: 1 }, needs: [{ id: 'plank', count: 2 }], station: 'workbench' },
+  { id: 'job_post', makes: { id: 'job_post', count: 1 }, needs: [{ id: 'plank', count: 1 }], station: 'workbench' },
+  { id: 'water_clock', makes: { id: 'water_clock', count: 1 }, needs: [{ id: 'plank', count: 6 }, { id: 'moss_fiber', count: 2 }], station: 'workbench' },
+  { id: 'floodgate', makes: { id: 'floodgate', count: 1 }, needs: [{ id: 'plank', count: 4 }, { id: 'copper', count: 2 }], station: 'workbench' },
   // water power, from the Pump House
   { id: 'waterwheel', makes: { id: 'waterwheel', count: 1 }, needs: [{ id: 'plank', count: 6 }, { id: 'old_brass', count: 1 }], station: 'workbench' },
   { id: 'gear_shaft', makes: { id: 'gear_shaft', count: 2 }, needs: [{ id: 'copper', count: 1 }], station: 'workbench' },
@@ -28,6 +35,9 @@ export const recipes: readonly Recipe[] = [
   // moving, once there is rope and springs
   { id: 'chute', makes: { id: 'chute', count: 2 }, needs: [{ id: 'plank', count: 2 }, { id: 'vine_rope', count: 1 }], station: 'workbench' },
   { id: 'collector_chest', makes: { id: 'collector_chest', count: 1 }, needs: [{ id: 'chest', count: 1 }, { id: 'moss_fiber', count: 2 }], station: 'workbench' },
+  // The storage module's big chest (its proposed recipe) and the storehouse that links chests into one store.
+  { id: 'big_chest', makes: { id: 'big_chest', count: 1 }, needs: [{ id: 'collector_chest', count: 2 }, { id: 'moss_fiber', count: 4 }], station: 'workbench' },
+  { id: 'storehouse', makes: { id: 'storehouse', count: 1 }, needs: [{ id: 'collector_chest', count: 1 }, { id: 'plank', count: 6 }], station: 'workbench' },
   { id: 'pusher', makes: { id: 'pusher', count: 1 }, needs: [{ id: 'copper', count: 1 }, { id: 'gear_spring', count: 1 }], station: 'workbench' },
   // light, from the Lamp Gallery
   { id: 'sensor', makes: { id: 'sensor', count: 1 }, needs: [{ id: 'glow_dust', count: 1 }, { id: 'copper', count: 1 }], station: 'workbench' },
@@ -62,6 +72,13 @@ export const LEARNED_BY: Readonly<Record<string, string>> = {
   harvester_arm: 'quest.seeds.done',
   saw_arm: 'quest.seeds.done',
   travel_meal: 'settler.hobb',
+  // The campaign's parts (farming-campaign.md 3.2): the water clock, the big chest and the storehouse at the bench
+  // of quest 7, the floodgate with the first copper, the job post when Hobb and Dax come to live here.
+  water_clock: 'quest.bench.started',
+  big_chest: 'quest.bench.started',
+  storehouse: 'quest.bench.started',
+  floodgate: 'farm.copper.built',
+  job_post: 'settler.hobb',
 };
 
 /** How far from the player a station may stand, in blocks. */

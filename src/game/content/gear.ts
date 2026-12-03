@@ -69,22 +69,23 @@ export const GEAR_STEPS: readonly GearStep[] = [
 
 /**
  * What each step takes beyond the guild's loan, for a weapon and for armour: the farm good and the found thing, in
- * the amounts the bench asks. A fitting adds its own good on top (`FITTING_COST`). The design names the goods;
- * the counts are a first proposal, like every number in chapter 30.
+ * the amounts the bench asks. A fitting adds its own good on top (`FITTING_COST`). The prices are
+ * docs/round-nov29/farming-campaign.md 3.2: a step costs about ten minutes of a farm's first build, ten goods, and a
+ * fitting five. Copper is five, because a first bait field spends a carrot seed on each copper.
  */
 export const STEP_COST: Readonly<Record<Exclude<GearTier, 1>, { weapon: readonly { id: ItemId; count: number }[]; armor: readonly { id: ItemId; count: number }[] }>> = {
-  2: { weapon: [{ id: 'copper', count: 4 }, { id: 'shed_pelt', count: 1 }], armor: [{ id: 'shed_pelt', count: 2 }, { id: 'moss_fiber', count: 4 }] },
-  3: { weapon: [{ id: 'gear_spring', count: 4 }, { id: 'old_brass', count: 2 }], armor: [{ id: 'quill', count: 6 }, { id: 'gear_spring', count: 2 }] },
-  4: { weapon: [{ id: 'tusk_tip', count: 2 }, { id: 'vine_rope', count: 3 }, { id: 'heartwood', count: 1 }], armor: [{ id: 'vine_rope', count: 4 }, { id: 'heartwood', count: 1 }] },
+  2: { weapon: [{ id: 'copper', count: 5 }, { id: 'shed_pelt', count: 1 }], armor: [{ id: 'shed_pelt', count: 2 }, { id: 'moss_fiber', count: 10 }] },
+  3: { weapon: [{ id: 'gear_spring', count: 10 }, { id: 'old_brass', count: 2 }], armor: [{ id: 'quill', count: 10 }, { id: 'gear_spring', count: 4 }] },
+  4: { weapon: [{ id: 'tusk_tip', count: 3 }, { id: 'vine_rope', count: 6 }, { id: 'heartwood', count: 1 }], armor: [{ id: 'vine_rope', count: 10 }, { id: 'heartwood', count: 1 }] },
 };
 
 export const FITTING_COST: Readonly<Record<FittingId, readonly { id: ItemId; count: number }[]>> = {
-  quill_edge: [{ id: 'quill', count: 3 }],
-  padded_grip: [{ id: 'moss_fiber', count: 3 }],
-  spring_hilt: [{ id: 'gear_spring', count: 3 }],
-  glow_cap: [{ id: 'glow_dust', count: 2 }],
-  slick_sheath: [{ id: 'frog_slick', count: 2 }],
-  honey_binding: [{ id: 'wax', count: 1 }, { id: 'honey', count: 1 }],
+  quill_edge: [{ id: 'quill', count: 5 }],
+  padded_grip: [{ id: 'moss_fiber', count: 5 }],
+  spring_hilt: [{ id: 'gear_spring', count: 5 }],
+  glow_cap: [{ id: 'glow_dust', count: 5 }],
+  slick_sheath: [{ id: 'frog_slick', count: 5 }],
+  honey_binding: [{ id: 'wax', count: 3 }, { id: 'honey', count: 3 }],
 };
 
 /** The icon of a weapon at each step, from the act1-weapons sheet, and of each armour step and fitting. */

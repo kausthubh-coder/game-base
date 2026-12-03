@@ -72,14 +72,17 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'heartwood', name: 'Heartwood', icon: 'act1-heartwood', stack: STACK, description: 'From a fallen oak inside the grey forest.' },
   { id: 'meal', name: 'Meal', icon: 'act1-hobbs-meal', stack: STACK, description: 'Hobb\'s cooking. One a day gives you an extra heart.' },
   { id: 'travel_meal', name: 'Travel meal', icon: 'act1-travel-meal', stack: STACK, description: 'From the smokehouse. It keeps for a week.' },
+  // Picked by hand from a grown plant on your land, and planted where you want the plant.
+  { id: 'thistle_cutting', name: 'Thistle cutting', icon: 'act1-quills', stack: STACK, description: 'Cut from a grown thistle. Planted on your land, it grows a thistle patch.', seed: 'thistle' },
+  { id: 'flower_seeds', name: 'Flower seeds', icon: 'act1-seed', stack: STACK, description: 'Shaken from a grown flower. Bees come to a box with three flowers near it.', seed: 'flower' },
 
   // machine parts and simple builds
   { id: 'spade', name: 'Spade', icon: 'act1-spade', stack: 1, description: 'Digs a hole. Beside water it fills, and a ditch carries water on flat or downhill ground.', tool: { kind: 'shovel', tier: 1 } },
   { id: 'waterwheel', name: 'Waterwheel', icon: 'hammer', stack: 9, description: 'Turns flowing water into power: 4 on flat water, 6 where it drops.', placeable: 'waterwheel' },
   { id: 'gear_shaft', name: 'Gear shaft', icon: 'hammer', stack: STACK, description: 'Carries power. Nothing grows where it runs.', placeable: 'gear_shaft' },
   { id: 'lever', name: 'Lever', icon: 'hammer', stack: 9, description: 'Turns everything on its shaft on or off.', placeable: 'lever' },
-  { id: 'chute', name: 'Chute', icon: 'plank', stack: STACK, description: 'Carries goods downhill, or uphill when powered.', placeable: 'chute' },
-  { id: 'collector_chest', name: 'Collector chest', icon: 'chest', stack: 9, description: 'Takes in loose goods within three blocks.', placeable: 'collector_chest' },
+  { id: 'chute', name: 'Chute', icon: 'plank', stack: STACK, description: 'Laid in a line from a chest, it carries goods to the chest at its end, two a second. Press E on it to choose what it lets through.', placeable: 'chute' },
+  { id: 'collector_chest', name: 'Collector chest', icon: 'chest', stack: 9, description: 'The small chest: holds 40 goods. Goods go in at its mouth, the side it faces, or by a chute.', placeable: 'collector_chest' },
   { id: 'pusher', name: 'Pusher', icon: 'hammer', stack: 9, description: 'Shoves the block, good or creature in front of it.', placeable: 'pusher' },
   { id: 'sensor', name: 'Sensor', icon: 'lantern', stack: 9, description: 'On when it sees a creature, a good, light, dry soil or a ripe crop.', placeable: 'sensor' },
   { id: 'switch_lamp', name: 'Switchable lamp', icon: 'lamp', stack: 9, description: 'A lamp that a sensor or a lever turns on and off.', placeable: 'switch_lamp' },
@@ -89,7 +92,17 @@ export const ITEMS: readonly ItemDef[] = [
   { id: 'post', name: 'Post', icon: 'plank', stack: STACK, description: 'A thistlehog scratches on it and sheds quills.', placeable: 'post' },
   { id: 'clapper', name: 'Clapper', icon: 'hammer', stack: 9, description: 'A sudden noise. A thistlehog bolts past every post.', placeable: 'clapper' },
   { id: 'rope_ladder', name: 'Rope ladder', icon: 'act1-vine-rope', stack: 9, description: 'Hangs down a drop you cannot climb. Vine rope and planks.' },
-  { id: 'hatch', name: 'Hatch', icon: 'plank', stack: 9, description: 'A roof that opens to let the sun in.', placeable: 'hatch' },
+  { id: 'hatch', name: 'Hatch', icon: 'plank', stack: 9, description: 'A roof that opens to let the sun in. Press E to pull it shut for a moment.', placeable: 'hatch' },
+
+  // The campaign's farming parts (docs/round-nov29/farming-campaign.md, 3.2). They borrow an icon until a parts
+  // sheet is drawn.
+  { id: 'roof_panel', name: 'Roof panel', icon: 'fiber', stack: STACK, description: 'Thatch on four thin posts. The tile under it is in shade, and anything can walk under it.', placeable: 'roof_panel' },
+  { id: 'plank_bridge', name: 'Plank bridge', icon: 'plank', stack: STACK, description: 'Laid across a ditch, it lets creatures cross without the water stopping.', placeable: 'plank_bridge' },
+  { id: 'floodgate', name: 'Floodgate', icon: 'plank', stack: 9, description: 'Set in a ditch, it holds the water back. Press E to pull it open for a moment.', placeable: 'floodgate' },
+  { id: 'water_clock', name: 'Water clock', icon: 'hammer', stack: 9, description: 'Fills from running water and tips with a clack on its beat. Press E to set the beat: 6, 12 or 24 seconds.', placeable: 'water_clock' },
+  { id: 'job_post', name: 'Job post', icon: 'plank', stack: STACK, description: 'Marks where a person of your land works: two posts mark the two chests Dax carries between.', placeable: 'job_post' },
+  { id: 'big_chest', name: 'Big chest', icon: 'chest', stack: 9, description: 'Holds 400 goods. Goods go in at its mouth, the side it faces, or by a chute.', placeable: 'big_chest' },
+  { id: 'storehouse', name: 'Storehouse', icon: 'chest', stack: 9, description: 'Links every chest within six blocks, and the chests chuted to them, into one store you can search. The workbench pays from it.', placeable: 'storehouse' },
 
   // the kit: used up when it works
   { id: 'quill_strip', name: 'Quill strip', icon: 'act1-quill-strip', stack: 9, description: 'A beast that lands on it flinches, and its guard drops.' },

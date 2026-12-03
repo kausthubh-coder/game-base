@@ -15,7 +15,7 @@ import { FLAG } from '../content/flags.ts';
 import {
   FITTING_COST, GEAR_STEPS, STARTING_GEAR, STEP_COST, type FittingId, type Gear, type GearTier, type WeaponKind,
 } from '../content/gear.ts';
-import { CHOICES, KIT_IDS, type KitId, type QuestId } from '../content/ids.ts';
+import { CHOICES, KIT_IDS, type ItemId, type KitId, type QuestId } from '../content/ids.ts';
 import type { Kernel } from '../kernel.sim.ts';
 
 /** How far from a workbench the hero may stand to use it, as for any recipe. */
@@ -88,15 +88,22 @@ export function createBench(game: Game): { api: BenchApi; system: SimSystem } {
       if (!have && make.tier !== 2) return `Make a ${make.what} at the copper-bound step first.`;
     }
     if (!sys.placeables?.near('workbench', game.player.pos, BENCH_REACH)) return 'Stand at a workbench.';
-    const bag = sys.inventory;
-    for (const need of cost(make)) if ((bag?.count(need.id) ?? 0) < need.count) return `It needs ${need.count} ${sys.items?.get(need.id).name.toLowerCase() ?? need.id}.`;
+    for (const need of cost(make)) if (have(need.id) < need.count) return `It needs ${need.count} ${sys.items?.get(need.id).name.toLowerCase() ?? need.id}.`;
     return null;
   }
+
+  /** Goods in the bag, and in the chests of a storehouse near the bench (farming-campaign.md 3.2). */
+  const have = (id: ItemId): number => (sys.inventory?.count(id) ?? 0) + (sys.machines?.store?.stocked(id) ?? 0);
 
   function make(what: BenchMake): boolean {
     if (why(what) !== null) return false;
     const bag = sys.inventory;
-    for (const need of cost(what)) bag.remove(need.id, need.count);
+    // The bag pays first, then the storehouse's chests.
+    for (const need of cost(what)) {
+      const own = Math.min(bag.count(need.id), need.count);
+      if (own > 0) bag.remove(need.id, own);
+      if (need.count > own) sys.machines?.store?.spend(need.id, need.count - own);
+    }
     if (what.what === 'armor') {
       gear.armor = what.tier;
       events.emit('gear.made', { what: 'armor', tier: what.tier, fitting: null });
