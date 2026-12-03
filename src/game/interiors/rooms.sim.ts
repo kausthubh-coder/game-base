@@ -131,7 +131,7 @@ export const ROOMS: Readonly<Record<RoomId, RoomDef>> = {
   kennel: {
     id: 'kennel', name: "Wren's kennel cottage", exteriorModel: 'kennel.cottage',
     // The human-sized door under the paw sign is west of the kennel wing.
-    door: { place: 'kennel', x: 3.2, z: -8.0, reach: 1.6 },
+    door: { place: 'kennel', x: 3.0, z: -7.0, reach: 1.6 },
     grid: [
       '#############',
       '#bbbb..rr...#',
