@@ -58,6 +58,8 @@ const CUES = 13 * cells,
   KEY = CUES + 13,
   QUILL = kinds.indexOf('hobb') * cells + 8,
   VINE = QUILL + 3,
+  /** A sleep mark drawn here in code: Hobb's row has no farm poses, so its cell 14 is free. */
+  SLEEP = QUILL + 6,
   GOODS = 14 * cells,
   CROPS = 15 * cells;
 const ICON: Record<Item, number> = {
@@ -174,6 +176,24 @@ export function fieldActors(scene: THREE.Scene, camera: THREE.Camera, mosslingRe
     ctx.lineTo(x + 25, y + 44);
     ctx.lineTo(x + 11, y + 56);
     ctx.fill();
+  }
+  // A small "z" over a larger one, cream in a dark rim, for a resting creature: its closed eyes are a few pixels
+  // at board size, and a blind player read rest as settle.
+  {
+    const x = (SLEEP % cells) * side,
+      y = Math.floor(SLEEP / cells) * side;
+    ctx.clearRect(x, y, side, side);
+    ctx.font = 'bold 34px Georgia';
+    ctx.lineJoin = 'round';
+    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#3b2a1e';
+    ctx.fillStyle = '#fff6dd';
+    for (const [text, size, zx, zy] of [['z', 34, 8, 58], ['z', 24, 36, 30]] as const) {
+      ctx.font = `bold ${size}px Georgia`;
+      ctx.strokeText(text, x + zx, y + zy);
+      ctx.fillText(text, x + zx, y + zy);
+    }
+    measure(SLEEP);
   }
   read('icons/act1-farm', (img) => {
     for (let i = 0; i < 14; i++) copy(img, 5, 3, i, GOODS + i);
@@ -431,6 +451,11 @@ export function fieldActors(scene: THREE.Scene, camera: THREE.Camera, mosslingRe
         beside(body, cell, a.x + dx * 0.5, y, a.z + dz * 0.5, 0, 0.12, 0.04, 0.62 / fill[cell]);
       }
     if (a.mood === 'startled') beside(cue, STARTLE, ax, ay + lift, az, 0, head + 0.12, 0, 0.6 / fill[STARTLE]);
+    // Resting: a sleep mark drifts up beside the head every 2.4 s, slower than any other cue.
+    if (held && a.mood === 'rest') {
+      const drift = ((time + a.id * 0.7) % 2.4) / 2.4;
+      beside(cue, SLEEP, ax, ay, az, (0.3 + 0.1 * drift) * m, head + 0.12 + 0.22 * drift, 0, 0.5 / fill[SLEEP]);
+    }
     const need = bubbleFor(lab, a);
     if (need) {
       const bob = 0.03 * Math.sin(time * 2.4 + a.id),
