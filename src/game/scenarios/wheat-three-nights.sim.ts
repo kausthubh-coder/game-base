@@ -81,7 +81,8 @@ const center = (p: Play): { x: number; y: number; z: number } => p.sys.region.pl
 /** A field cell's column on the land, as the farms system reads it: tilled soil, damp. */
 const damp = (p: Play, cell: Cell): boolean => {
   const c = center(p);
-  const tile = p.sys.farms.tile?.(Math.floor(c.x) + (cell.dx ?? 0), Math.floor(c.z) + (cell.dz ?? 0));
+  const off = 'place' in cell ? { dx: cell.dx ?? 0, dz: cell.dz ?? 0 } : { dx: cell.x - Math.floor(c.x), dz: cell.z - Math.floor(c.z) };
+  const tile = p.sys.farms.tile?.(Math.floor(c.x) + off.dx, Math.floor(c.z) + off.dz);
   return tile?.surface === 'soil' && tile.water === 'damp';
 };
 const bedAt = (p: Play, dx: number, dz: number): boolean => p.sys.placeables.at(Math.floor(center(p).x) + dx, center(p).y, Math.floor(center(p).z) + dz)?.kind === 'bed';
