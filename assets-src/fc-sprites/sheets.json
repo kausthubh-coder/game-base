@@ -1,0 +1,145 @@
+{
+  "creatures": [
+    {
+      "id": "mossling-farm", "base": "mossling", "file": "mossling-v2",
+      "poses": [
+        {"name": "seek", "index": 0, "zoom": 1.04},
+        {"name": "settle", "index": 1, "file": "mossling-v3"},
+        {"name": "give", "index": 2, "file": "mossling-v3"},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5}
+      ]
+    },
+    {
+      "id": "thistlehog-farm", "base": "thistlehog", "file": "thistlehog-v2",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5}
+      ]
+    },
+    {
+      "id": "gearling-farm", "base": "gearling", "file": "gearling-v2", "zoom": 0.78,
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1, "file": "gearling-v3"},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5, "file": "gearling-v3"}
+      ]
+    },
+    {
+      "id": "burrower-farm", "base": "burrower", "file": "burrower",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1, "file": "burrower-v2"},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5, "file": "burrower-v2"}
+      ]
+    },
+    {
+      "id": "fox-farm", "base": "fox", "file": "fox",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1},
+        {"name": "give", "index": 2, "file": "fox-v2"},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5}
+      ]
+    },
+    {
+      "id": "bee-farm", "base": "bee", "file": "bee-v2",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1, "file": "bee-v3"},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5, "file": "bee-v3"}
+      ]
+    },
+    {
+      "id": "lanternfly-farm", "base": "lanternfly-world", "file": "lanternfly-v2",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5}
+      ]
+    },
+    {
+      "id": "frog-farm", "base": "frog", "file": "frog",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1, "file": "frog-v2"},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5, "file": "frog-v2"}
+      ]
+    },
+    {
+      "id": "rootsnare-farm", "base": "rootsnare-calmed", "file": "rootsnare-v2",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5}
+      ]
+    },
+    {
+      "id": "boar-farm", "base": "boar-calmed", "file": "boar",
+      "poses": [
+        {"name": "seek", "index": 0},
+        {"name": "settle", "index": 1},
+        {"name": "give", "index": 2},
+        {"name": "rest", "index": 3},
+        {"name": "startled", "index": 4},
+        {"name": "blocked", "index": 5}
+      ]
+    }
+  ],
+  "cues": {
+    "id": "farm-cues", "file": "cues", "columns": 4, "rows": 3, "tile": 32,
+    "pieces": [
+      {"id": "farm-need-water"},
+      {"id": "farm-need-shade", "file": "shade-v2"},
+      {"id": "farm-need-sun"},
+      {"id": "farm-need-light"},
+      {"id": "farm-need-quiet"},
+      {"id": "farm-need-food"},
+      {"id": "farm-need-room"},
+      {"id": "farm-take"},
+      {"id": "carrot-seeds"},
+      {"id": "sunroot-seeds"},
+      {"id": "farm-startle"},
+      {"id": "farm-give-puff"}
+    ]
+  },
+  "meters": {
+    "id": "farm-meters", "file": "meters", "columns": 3, "rows": 3, "tile": 32,
+    "pieces": [
+      {"id": "farm-key-upright"},
+      {"id": "farm-key-diagonal"},
+      {"id": "farm-key-sideways"},
+      {"id": "farm-quill-left"},
+      {"id": "farm-quill-up", "size": 27},
+      {"id": "farm-quill-right"},
+      {"id": "farm-vine-left", "size": 27},
+      {"id": "farm-vine-back"},
+      {"id": "farm-vine-right"}
+    ]
+  }
+}

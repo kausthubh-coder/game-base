@@ -8,11 +8,12 @@
   "kinds": {
     "person": { "frame": 128, "anchor": [64, 120], "about": "about 110 drawn pixels tall standing; a taller or shorter person is drawn so, within 96 to 114" },
     "creature": { "frame": 96, "anchor": [48, 88], "about": "about 68 drawn pixels tall" },
+    "small-creature": { "frame": 96, "anchor": [48, 88], "about": "Mossling, frog and bee keep their original fine pixel density when swapping poses." },
     "giant": { "frames": [192, 384], "about": "anything over 2.6 blocks: 192 square, or 384 for the Stag" }
   },
   "limits": {
     "about": "Each is the most a sheet may be off before tools/art/check.mjs fails it. The rule names are the ones the check prints.",
-    "density": { "person": [52, 76], "creature": [43, 128], "giant": [43, 96] },
+    "density": { "person": [52, 76], "creature": [43, 128], "small-creature": [149, 175], "giant": [43, 96] },
     "scale": { "person": 0.08, "creature": 0.2, "part": 0.35 },
     "sameSize": { "density": 0.03, "height": 0.06 },
     "baseline": 1,
