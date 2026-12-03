@@ -108,13 +108,43 @@ describe('what to do when the wheat waits', () => {
     expect(lab.s.bag.wheat).toBeGreaterThan(0);
   });
 
+  test('Mossling V1: the first loose fiber is the gold tile, until it is picked up', () => {
+    // docs/bugs/farming-lab-moss-pickup-hint.md: after the first drop the guide still said to watch.
+    const lab = createLab('moss', 'V1');
+    expect(waitHint(lab.run, 'moss_fiber', 0, 'moss fiber')).toBeNull();
+    while (!lab.s.goods.some((g) => g.at >= 0 && !g.rolling) && lab.s.tick < steps(120)) lab.step();
+    const hint = waitHint(lab.run, 'moss_fiber', 0, 'moss fiber')!;
+    expect(hint.text).toBe('A moss fiber is loose. Use Pick up on the gold tile to take it.');
+    expect(hint.tool).toBe('gather');
+    expect(lab.s.goods.find((g) => g.at === hint.tile)?.item).toBe('moss_fiber');
+    expect(lab.stroke({ tool: 'pickup', tiles: [hint.tile] })).toBe('');
+    expect(lab.s.got.moss_fiber).toBeGreaterThan(0);
+    // With one in the bag, the next fiber is the player's to find: no more hint.
+    lab.step(steps(60));
+    expect(waitHint(lab.run, 'moss_fiber', lab.s.got.moss_fiber, 'moss fiber')).toBeNull();
+  });
+
+  test('every lesson’s V1 asks to pick up only goods that lie still on land', () => {
+    for (const id of ids) {
+      const lab = createLab(id, 'V1');
+      for (let k = 0; k < 120; k++) {
+        lab.step(steps(1));
+        const hint = waitHint(lab.run, MEADOWS[id].good, 0);
+        if (!hint || hint.tool !== 'gather' || lab.s.tiles[hint.tile].plant === 'wheat') continue;
+        const g = lab.s.goods.find((good) => good.at === hint.tile)!;
+        expect(g.rolling || g.held !== 0 || lab.run.land.water[g.at] !== 0, `${id} at ${k} s`).toBe(false);
+      }
+    }
+  });
+
   test('wheat V3 has a water clock to pull its gates, and other lessons never ask', () => {
     const v3 = createLab('wheat', 'V3');
     v3.step(steps(20));
     expect(waitHint(v3.run, 'wheat')).toBeNull();
     const moss = createLab('moss', 'V1');
     moss.step(steps(60));
-    expect(waitHint(moss.run, 'moss_fiber')).toBeNull();
+    // Once one is in the bag, a moss farm never waits on a hand.
+    expect(waitHint(moss.run, 'moss_fiber', 1)).toBeNull();
   });
 });
 

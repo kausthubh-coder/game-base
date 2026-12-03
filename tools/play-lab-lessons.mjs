@@ -281,6 +281,18 @@ try {
     await clickGold();
     await instruction.filter({ hasText: 'Watch the' }).waitFor();
     const phoneGuide = await instruction.innerText();
+    // The first fiber that lies still is the gold tile, to pick up (docs/bugs/farming-lab-moss-pickup-hint.md).
+    await click('4×');
+    await instruction.filter({ hasText: 'Use Pick up on the gold tile' }).waitFor({ timeout: 60000 });
+    await click('4×');
+    const phonePickupHint = await instruction.innerText();
+    await picture('phone-moss-pickup-hint');
+    await page.getByRole('button', { name: 'Pick up', exact: true }).tap();
+    await clickGold();
+    await page.locator('#counts').filter({ hasText: /[1-9]\d* in the bag/ }).waitFor();
+    await instruction.filter({ hasText: 'Load V2 or V3' }).waitFor();
+    const phoneAfterPickup = await instruction.innerText();
+    await picture('phone-moss-picked-up');
     // At phone width too, Dig on the wheat ditch says Dig (the bug's own repro).
     await load('wheat');
     await page.locator('#restart').tap();
@@ -308,7 +320,7 @@ try {
     }));
     save('controls', {
       mossReloaded, afterDig, reloaded, wrongTool, beforeCancel, afterCancel, afterV3Reload,
-      phoneGuide, phoneWheatDig, phone, narrow, overlappingTags, brambleRates, brambleCount, errors,
+      phoneGuide, phonePickupHint, phoneAfterPickup, phoneWheatDig, phone, narrow, overlappingTags, brambleRates, brambleCount, errors,
     });
   } else {
     throw new Error('Unknown mode ' + mode);

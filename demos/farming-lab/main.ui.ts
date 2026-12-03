@@ -391,7 +391,8 @@ function hud() {
   $('objective').textContent = `${meadow.name}${build === 'none' ? '' : ` · ${build}`}`;
   const lesson = place in MEADOWS ? MEADOWS[place as keyof typeof MEADOWS] : null;
   const left = steps.length - stepAt;
-  hint = left > 0 || !lesson ? null : waitHint(lab.run, lesson.good);
+  const got = lesson ? counted(place as keyof typeof MEADOWS, lab.s.got) || 0 : 0;
+  hint = left > 0 || !lesson ? null : waitHint(lab.run, lesson.good, got, goodName(lesson.good).toLowerCase());
   $('instruction').textContent = left > 0
     ? guideText(steps[stepAt], left, labelOf)
     : hint
@@ -428,8 +429,7 @@ function hud() {
   }
   $('conditions').textContent = states.join(' · ');
   if (lesson) {
-    const got = counted(place as keyof typeof MEADOWS, lab.s.got),
-      made = counted(place as keyof typeof MEADOWS, lab.s.made);
+    const made = counted(place as keyof typeof MEADOWS, lab.s.made);
     $('counts').textContent = `${goodName(lesson.good)} · ${made} made · ${got} in the bag or a chest · ${lab.s.strokes} strokes`;
   } else $('counts').textContent = `${lab.s.strokes} strokes`;
   const time = Math.floor(lab.s.tick * STEP);

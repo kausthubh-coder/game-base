@@ -1,7 +1,7 @@
 // What the lab page's guide decides, with no page, so its tests run here: the steps of an unbuilt lesson's first
 // farm, which click plays a step, what the player should do once the guide is done, and whether a reload
 // restores the saved meadow. The page (`demos/farming-lab/main.ui.ts`) only draws and clicks.
-import type { Run } from './state.sim.ts';
+import type { Item, Run } from './state.sim.ts';
 import type { Stroke } from './strokes.sim.ts';
 
 /** One guide step: an authored V1 stroke and the page tool that plays it. */
@@ -56,11 +56,20 @@ export interface Hint {
   tile: number;
 }
 
+/** Whether a loose good is one of the lesson's: the Burrower lesson counts both kinds of seed. */
+const ofLesson = (item: Item, good: string) => item === good || (good === 'carrot_seeds' && item === 'sunroot_seeds');
+
 /**
- * A wheat farm whose ripe crop waits on the player: behind a shut floodgate, pull the gate; otherwise cut it. A
- * water clock that knocks the gates does it by itself, so it needs no hint.
+ * What waits on the player once the guide is done. Until the first good is in the bag or a chest, a good of the
+ * lesson's that lies still on land is the gold tile, to pick up. A wheat farm whose ripe crop waits on the
+ * player: behind a shut floodgate, pull the gate; otherwise cut it. A water clock that knocks the gates does it
+ * by itself, so it needs no hint. `got` is the lesson's count in the bag or a chest.
  */
-export function waitHint(r: Run, good: string): Hint | null {
+export function waitHint(r: Run, good: string, got = 0, name = 'good'): Hint | null {
+  if (got === 0)
+    for (const g of r.s.goods)
+      if (g.at >= 0 && !g.held && !g.rolling && !r.land.water[g.at] && ofLesson(g.item, good))
+        return { text: `A ${name} is loose. Use Pick up on the gold tile to take it.`, tool: 'gather', tile: g.at };
   if (good !== 'wheat') return null;
   const { tiles } = r.s;
   let ripe = -1;
