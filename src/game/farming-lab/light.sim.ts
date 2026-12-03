@@ -142,10 +142,11 @@ export function stepFrog(r: Run, a: Actor) {
     return;
   }
   if (a.mood !== 'seek') setMood(a, 'seek');
+  const here = r.g.point(a.at);
   for (const f of r.s.actors) {
     if (f.kind !== 'lanternfly' || f.at < 0) continue;
-    const fx = f.x - r.g.point(a.at).x,
-      fz = f.z - r.g.point(a.at).z;
+    const fx = f.x - here.x,
+      fz = f.z - here.z;
     if (Math.max(Math.abs(fx), Math.abs(fz)) > FROG.snap) continue;
     f.at = -1;
     a.since = 0;

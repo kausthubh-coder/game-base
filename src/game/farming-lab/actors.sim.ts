@@ -126,6 +126,8 @@ export interface Loop {
   holds(r: Run, a: Actor): boolean;
   /** Gives a good; false when the spot is taken. */
   give(r: Run, a: Actor): boolean;
+  /** When set and false, the actor waits on its spot instead of giving when it has settled or rested. */
+  calm?(r: Run, a: Actor): boolean;
 }
 
 export function runLoop(r: Run, a: Actor, k: Loop) {
@@ -150,11 +152,11 @@ export function runLoop(r: Run, a: Actor, k: Loop) {
     }
     case 'settle':
       if (!k.holds(r, a)) return lost(a);
-      if (a.t >= k.settle) tryGive(r, a, k);
+      if (a.t >= k.settle && (!k.calm || k.calm(r, a))) tryGive(r, a, k);
       return;
     case 'rest':
       if (!k.holds(r, a)) return lost(a);
-      if (a.t >= k.rest) tryGive(r, a, k);
+      if (a.t >= k.rest && (!k.calm || k.calm(r, a))) tryGive(r, a, k);
       return;
     case 'blocked':
       if (!k.holds(r, a)) return lost(a);

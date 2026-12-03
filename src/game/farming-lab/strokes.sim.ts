@@ -110,7 +110,8 @@ export function stroke(r: Run, st: Stroke): string {
         if (!st.plant || t.part !== 'none' || t.plant !== 'none' || r.land.water[i]) continue;
         if (t.surface === 'stone' || t.surface === 'spring') continue;
         if (st.plant !== 'reeds' && t.surface === 'grass') t.surface = 'soil';
-        Object.assign(t, { plant: st.plant, stage: 1, grow: 0, sown: false });
+        // A root crop in the campaign is sown and grows; everything else is planted grown.
+        Object.assign(t, { plant: st.plant, stage: st.plant === 'carrot' && r.profile.rootSteps > 0 ? 0 : 1, grow: 0, sown: false });
         break;
       case 'roof':
       case 'hatch':

@@ -4,13 +4,14 @@ import { spawnActor } from './actors.sim.ts';
 import { cell, stepMoss, type Tile } from './board.sim.ts';
 import { stepCreatures } from './creatures.sim.ts';
 import { stepCrops } from './crops.sim.ts';
-import { trimEvents } from './farms.sim.ts';
+import { periodOf, trimEvents } from './farms.sim.ts';
 import { stepGoods } from './goods.sim.ts';
 import { stepParts } from './parts.sim.ts';
 import { stepStorage } from './storage.sim.ts';
 import { newChute } from '../storage/chute.sim.ts';
 import { Ground, PLACES, type Meadow, type PlaceId, type Tier } from './meadows.sim.ts';
 import { blankTiles, newRun, newState, refresh, type Dial, type LabState, type Run, type RunOptions, type Species } from './state.sim.ts';
+import { skip } from './skip.sim.ts';
 import { stroke, type Stroke } from './strokes.sim.ts';
 
 /** A run on bare tiles, for tests of single rules, or on a board of another size with `options.grid`. */
@@ -25,6 +26,10 @@ export function stepRun(r: Run) {
   r.heard = s.sounds;
   s.sounds = [];
   if (r.dirty || night !== r.isNight(s)) refresh(r);
+  if (r.land.night) {
+    const p = periodOf(s.tick);
+    s.darkSteps[p] = (s.darkSteps[p] ?? 0) + 1;
+  }
   stepParts(r);
   if (r.dirty) refresh(r);
   stepMoss(s.tiles, r.land);
@@ -34,7 +39,7 @@ export function stepRun(r: Run) {
   if (r.dirty) refresh(r);
   stepGoods(r);
   stepStorage(r);
-  if (s.tick % 20 === 0) trimEvents(s);
+  if (s.tick % 20 === 0) trimEvents(s, r.profile);
 }
 
 export function play(r: Run, st: Stroke) {
@@ -83,6 +88,8 @@ function wrap(r: Run) {
       for (let i = 0; i < n; i++) stepRun(r);
     },
     stroke: (st: Stroke) => play(r, st),
+    /** Skipped time: pays hands-free farms and grows crops, with no steps played. */
+    skip: (lightSeconds: number, darkSeconds = 0) => skip(r, lightSeconds, darkSeconds),
     setDial(dial: Dial) {
       r.s.dial = dial;
       refresh(r);
@@ -91,6 +98,9 @@ function wrap(r: Run) {
     load(data: LabState) {
       if (data.version !== 3 || data.tiles.length !== r.s.tiles.length) throw new Error('Unknown Farming Lab save.');
       r.s = structuredClone(data);
+      // Saves from before the farm registry.
+      r.s.tally ??= {};
+      r.s.darkSteps ??= {};
       r.heard = [];
       refresh(r);
     },

@@ -30,7 +30,7 @@ export function give(
   also?: Item,
 ): Good | null {
   if (!spotFree(r, at)) return null;
-  const made = recordMade(r.g, r.s, item, count, at, by, earned, also);
+  const made = recordMade(r, item, count, at, by, earned, also);
   const good: Good = { id: made, at, item, count, also, made, t: 0, rolling: false, held: 0 };
   r.s.goods.push(good);
   return good;
@@ -47,10 +47,10 @@ export function giveInto(
   into: GotBy,
   store = -1,
 ) {
-  const made = recordMade(r.g, r.s, item, count, at, by, earned);
+  const made = recordMade(r, item, count, at, by, earned);
   if (into === 'hand') r.s.bag[item] += count;
   else r.chests.put(r, store, item, count);
-  recordGot(r.s, made, item, count, into, into === 'hand' ? at : store);
+  recordGot(r, made, item, count, into, into === 'hand' ? at : store);
 }
 
 /** The storage inventory of the chest or table on tile `i`, made when first used. Its room follows the part. */
@@ -98,7 +98,7 @@ export function take(r: Run, g: Good, by: GotBy, at: number) {
     r.chests.put(r, at, g.item, g.count);
     if (g.also) r.chests.put(r, at, g.also, 1);
   }
-  recordGot(r.s, g.made, g.item, g.count, by, at, g.also);
+  recordGot(r, g.made, g.item, g.count, by, at, g.also);
   g.at = -1;
 }
 
@@ -112,7 +112,7 @@ export function stepGoods(r: Run) {
   const { s, land, occupied } = r;
   const { neighbors } = r.g;
   if (!s.goods.length) return;
-  occupied.fill(0);
+  // `occupied` is all zero between steps: each step clears what it marked.
   for (const g of s.goods) if (g.at >= 0) occupied[g.at] = g.id;
   for (const g of s.goods) {
     if (g.at < 0 || g.held) continue;
@@ -154,5 +154,6 @@ export function stepGoods(r: Run) {
     take(r, g, 'chest', c);
     occupied[m] = 0;
   }
+  for (const g of s.goods) if (g.at >= 0) occupied[g.at] = 0;
   if (s.goods.some((g) => g.at < 0)) s.goods = s.goods.filter((g) => g.at >= 0);
 }

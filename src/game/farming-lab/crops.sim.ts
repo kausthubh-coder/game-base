@@ -13,6 +13,9 @@ const sownStep = steps(WHEAT.stepTime),
   grassOver = steps(BRAMBLE.grassOver),
   gift = steps(BEE.growthGift);
 
+/** Steps of damp sun a root crop needs to grow, by the run's profile. */
+export const rootGrown = (r: Run) => steps(r.profile.rootStep) * r.profile.rootSteps;
+
 /** Wheat's need on a tile: damp soil in sun, not under water. Asked of the live land and the untouched land. */
 export const wheatNeed = (_tiles: readonly Tile[], land: Land, i: number) =>
   land.damp[i] === 1 && land.light[i] === LIGHT_SUN && !land.water[i];
@@ -81,6 +84,11 @@ export function stepCrops(r: Run) {
         }
         break;
       }
+      case 'carrot':
+        // In the campaign a root crop grows in steps of damp sun; in the lab it is planted grown.
+        if (t.stage === 0 && r.profile.rootSteps > 0 && wheatNeed(s.tiles, land, i) && ++t.grow >= rootGrown(r))
+          Object.assign(t, { stage: 1, grow: 0 });
+        break;
       case 'thistle':
         if (t.timer > 0) t.timer--;
         if (t.stage === 0 && ++t.grow >= thistleBack) Object.assign(t, { stage: 1, grow: 0 });

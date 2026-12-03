@@ -42,13 +42,18 @@ const loop: Loop = {
   give: (r, a) =>
     give(r, a.target, 'moss_fiber', 1, 'mossling', !mossCan(r.pristine.tiles, pristineLand(r), a.target)) !==
     null,
+  // A Mossling that hears a beat sheds on the beat: it sheds calmly only after a quiet spell.
+  calm: (r, a) => heardAgo(r, a) >= quiet(),
 };
+/** Steps since this Mossling last heard a sound. `m` keeps the tick it heard one at, 0 for never. */
+export const heardAgo = (r: Run, a: Actor) => (a.m ? r.s.tick - a.m : NEVER);
 export const pristineLand = (r: Run) => (r.land.night ? r.pristine.night : r.pristine.day);
 
 // Read when used, so a tuning run can change them.
 const away = () => steps(MOSSLING.pond),
   rested = () => steps(MOSSLING.restedForSound),
-  arriveEvery = () => steps(MOSSLING.arriveEvery);
+  arriveEvery = () => steps(MOSSLING.arriveEvery),
+  quiet = () => steps(MOSSLING.quiet);
 
 export function stepMossling(r: Run, a: Actor) {
   if (a.at < 0) {
@@ -63,6 +68,7 @@ export function stepMossling(r: Run, a: Actor) {
   }
   for (const sound of r.heard) {
     if (!r.g.within(a.at, sound.at, sound.radius)) continue;
+    a.m = r.s.tick;
     const onStone = a.mood === 'settle' || a.mood === 'rest' || a.mood === 'blocked' || a.mood === 'give';
     if (!onStone) continue;
     if (TASTE.soundStartles && a.since >= rested()) {

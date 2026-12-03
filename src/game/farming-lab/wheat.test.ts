@@ -61,10 +61,15 @@ describe('the water clock beside the moss row', () => {
     expect(row(6)).toBeLessThan(row(0));
   });
 
-  // Reported, not passing: a Mossling's calm shed 3 s after it settles lands at any point of the beat, so the
-  // next clack usually finds it unrested and sends it to the pond. Only numbers that happen to line up the
-  // phase pass (pond 40 s passes; 35 s and 45 s do not). See the rules status in farming-design.md.
-  test.failing('check 18: at 12 s it makes at least 1.5 times the calm row', () => {
+  // A Mossling that hears a beat sheds on the beat (farming-campaign.md, 4.2), so the 12 s clock lines the
+  // row up: about 90 tufts against the calm row's 50.
+  test('check 18: at 12 s it makes at least 1.5 times the calm row', () => {
     expect(row(12)).toBeGreaterThanOrEqual(1.5 * row(0));
+  });
+
+  test('check 18: at 24 s it makes about what the calm row makes', () => {
+    const calm = row(0);
+    expect(row(24)).toBeGreaterThanOrEqual(0.8 * calm);
+    expect(row(24)).toBeLessThanOrEqual(1.2 * calm);
   });
 });
