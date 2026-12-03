@@ -61,7 +61,7 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | FC-S8 | Farm parts as game models (part models first; ground and water after FC-S6) | Astra | `round/fc-s8` | `src/features/props/builders/farm/**` | part models merged bf24d3b2: 12 props, 24 states, 37 V3 parts at 9 draws / 7,086 triangles at low; ground and water wait on FC-S6 |
 | FC-S5 | Crops on the land | Opus | `round/fc-s5` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
 | FC-S6 | The farm view in the game: ground, goods, creatures, tags, lens, parts; farm panel fixed | Opus | `round/fc-s6` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
-| FC-S7 | Workers on the land, the Heartstone on pips, old farm reader retired | Opus | `round/fc-s7` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
+| FC-S7 | Workers on the land, the Heartstone on pips, old farm reader retired | Opus | `round/fc-s7` from `round/fc-s2` | farming-campaign.md 5.2 | done ffbdf965: ladder on pips, Dax hauls (check 20 on the land 1.67x), old reader left only in views and tools; merges after FC-S2 |
 | S5 | Blind check 25, lab roster and controls replay, kitchen guide marker | Sol | `round/test-lab-2` | `docs/bugs/farming-lab-*`, `.artifacts/test-lab-2/` | merged 679957f1: check 25 passes blind 14/15; three small lab bugs to B2 |
 | B2 | Lab guide polish: kitchen arrow, wheat feedback, moss pickup hint, controls replay, resting pose | Opus | `round/fixes-2` | `demos/farming-lab/**`, guide, lab tool | wave 3c, started 12-03 |
 
@@ -119,3 +119,6 @@ the other option, so the coordinator can show him both.
 | 10 | Thistle patches | Inside the grant, north-west | Outside, so the whole plot stays free to build |
 | 11 | Wren's voiced dinner line "Your mossling pen's on Take" | Unchanged (a new clip costs ElevenLabs money) | Rewrite it and make one clip |
 | 12 | Hobb's line `hobb.hall.0` has no clip yet (from before this round) | Plays as text | Make the clip |
+| 13 | Tansy's hive bonus ("half again on the hives") | Gone with the old farm reader; Tansy comes for three bee boxes and twenty flowers | Bring a hive bonus back on the land |
+| 14 | When people work | 6:00 to 18:00, then home or to the table | Around the clock, as in the lab |
+| 15 | Where Hobb's loaves go | The larder, then the pantry chest | Left by the oven for the player |
