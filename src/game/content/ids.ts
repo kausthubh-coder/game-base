@@ -114,13 +114,15 @@ export const BASE_ITEM_IDS = [
 export const GOOD_IDS = [
   'wheat', 'carrot_seeds', 'carrot', 'sunroot_seeds', 'sunroot', 'moss_fiber', 'quill', 'copper', 'gear_spring',
   'frog_slick', 'honey', 'wax', 'glow_dust', 'vine_rope', 'old_brass', 'tusk_tip', 'shed_pelt', 'heartwood',
-  'meal', 'travel_meal',
+  'meal', 'travel_meal', 'thistle_cutting', 'flower_seeds',
 ] as const;
 
 /** Machine parts and simple builds, chapter 30. `sprinkler` was an item before act 1 and is one of these now. */
 export const PART_IDS = [
   'spade', 'waterwheel', 'gear_shaft', 'lever', 'sprinkler', 'chute', 'collector_chest', 'pusher', 'sensor',
   'switch_lamp', 'harvester_arm', 'saw_arm', 'bee_box', 'post', 'clapper', 'hatch', 'rope_ladder',
+  // The campaign's farming parts (docs/round-nov29/farming-campaign.md, 3.2) and the storage module's chests.
+  'roof_panel', 'plank_bridge', 'floodgate', 'water_clock', 'job_post', 'big_chest', 'storehouse',
 ] as const;
 
 /** The six things the kit's three slots carry into a fight. */

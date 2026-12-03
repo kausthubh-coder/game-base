@@ -42,8 +42,8 @@ test('the recipes are the ones in the design', () => {
 // The settlement's buildings come last (content/people.ts), and src/game/settlement tests them.
 const HOMES = HOME_RECIPES.map((r) => r.id);
 const KNOWN = ['plank', 'workbench', 'spade'];
-const AT_BENCH = ['bed', 'chest', 'lamp', 'fence', 'post', 'bee_box', 'hatch', 'clapper', 'rope_ladder', 'chute', 'collector_chest', 'pusher',
-  'quill_strip', 'lamp_post_kit', 'slick_patch', 'clapper_kit', 'pusher_plate', 'salve'];
+const AT_BENCH = ['bed', 'chest', 'lamp', 'fence', 'post', 'bee_box', 'hatch', 'clapper', 'rope_ladder', 'roof_panel', 'plank_bridge',
+  'chute', 'collector_chest', 'pusher', 'quill_strip', 'lamp_post_kit', 'slick_patch', 'clapper_kit', 'pusher_plate', 'salve'];
 
 test('available() lists hand recipes, and station recipes only within 5 blocks of the station', () => {
   const { crafting, placeables, game } = setup();
@@ -124,4 +124,29 @@ test('make() fails when the bag has no room for the output, and the inputs stay'
   expect([bag.count('oak_log'), bag.count('plank')]).toEqual([2, 0]);
   expect(crafted).toEqual([]);
   expect(toasts).toEqual(['Your bag is full.']);
+});
+
+test('the campaign\'s parts cost what farming-campaign.md 3.2 says, and each opens when the design says', () => {
+  const { crafting, placeables, game } = setup();
+  placeables.stand('workbench', WORKBENCH);
+  const line = (id: string) => {
+    const r = crafting.recipes().find((recipe) => recipe.id === id)!;
+    return `${r.needs.map((n) => `${n.count} ${n.id}`).join(' + ')} -> ${r.makes.count} ${r.makes.id}`;
+  };
+  expect(['roof_panel', 'plank_bridge', 'water_clock', 'floodgate', 'big_chest', 'job_post', 'storehouse'].map(line)).toEqual([
+    '2 plank -> 1 roof_panel',
+    '2 plank -> 1 plank_bridge',
+    '6 plank + 2 moss_fiber -> 1 water_clock',
+    '4 plank + 2 copper -> 1 floodgate',
+    '2 collector_chest + 4 moss_fiber -> 1 big_chest',
+    '1 plank -> 1 job_post',
+    '1 collector_chest + 6 plank -> 1 storehouse',
+  ]);
+  const open = () => crafting.available().map((r) => r.id).filter((id) => ['water_clock', 'floodgate', 'big_chest', 'job_post', 'storehouse'].includes(id));
+  expect(open()).toEqual([]);
+  game.flags.set('quest.bench.started', true);
+  expect(open()).toEqual(['water_clock', 'big_chest', 'storehouse']);
+  game.flags.set('farm.copper.built', true);
+  game.flags.set('settler.hobb', true);
+  expect(open().sort()).toEqual(['big_chest', 'floodgate', 'job_post', 'storehouse', 'water_clock']);
 });

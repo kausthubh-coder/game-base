@@ -29,11 +29,11 @@ test('copper-bound takes copper, a shed pelt and the fitting\'s good, once its q
   const t = setup();
   t.game.flags.set(FLAG.choice('weapon'), 'sword');
   const quill = { what: 'sword', tier: 2, fitting: 'quill_edge' } as const;
-  expect(t.bench.cost(quill)).toEqual([{ id: 'copper', count: 4 }, { id: 'shed_pelt', count: 1 }, { id: 'quill', count: 3 }]);
+  expect(t.bench.cost(quill)).toEqual([{ id: 'copper', count: 5 }, { id: 'shed_pelt', count: 1 }, { id: 'quill', count: 5 }]);
   expect(t.bench.why(quill)).toBe('The copper-bound step is not open yet.');
   t.game.flags.set(FLAG.questStarted('copper'), true);
-  expect(t.bench.why(quill)).toBe('It needs 4 copper.');
-  t.give({ copper: 4, shed_pelt: 1, quill: 3 });
+  expect(t.bench.why(quill)).toBe('It needs 5 copper.');
+  t.give({ copper: 5, shed_pelt: 1, quill: 5 });
   // A fitting from another step is refused.
   expect(t.bench.why({ what: 'sword', tier: 2, fitting: 'glow_cap' })).toBe('That fitting is not one of this step\'s two.');
   // Away from the workbench, nothing is made.
@@ -53,7 +53,7 @@ test('from step 2 the bench makes the two weapons you did not pick, each with it
   const t = setup();
   t.game.flags.set(FLAG.choice('weapon'), 'staff');
   t.game.flags.set(FLAG.questStarted('copper'), true);
-  t.give({ copper: 8, shed_pelt: 2, moss_fiber: 3, quill: 3 });
+  t.give({ copper: 10, shed_pelt: 2, moss_fiber: 5, quill: 5 });
   expect(t.bench.why({ what: 'bow', tier: 3, fitting: 'glow_cap' })).toBe('The brass-fitted step is not open yet.');
   expect(t.bench.make({ what: 'bow', tier: 2, fitting: 'padded_grip' })).toBe(true);
   expect(t.bench.gear()).toMatchObject({ weapon: 'bow', tier: 2, fitting: 'padded_grip' });
@@ -70,8 +70,8 @@ test('armour climbs the same steps with no fitting, and padding the jacket finis
   const t = setup();
   t.game.flags.set(FLAG.questStarted('copper'), true);
   t.game.flags.set(FLAG.questStep('bench'), 'jacket');
-  t.give({ shed_pelt: 2, moss_fiber: 4 });
-  expect(t.bench.cost({ what: 'armor', tier: 2 })).toEqual([{ id: 'shed_pelt', count: 2 }, { id: 'moss_fiber', count: 4 }]);
+  t.give({ shed_pelt: 2, moss_fiber: 10 });
+  expect(t.bench.cost({ what: 'armor', tier: 2 })).toEqual([{ id: 'shed_pelt', count: 2 }, { id: 'moss_fiber', count: 10 }]);
   expect(t.bench.why({ what: 'armor', tier: 3 })).toBe('The brass-fitted step is not open yet.');
   expect(t.bench.make({ what: 'armor', tier: 2 })).toBe(true);
   expect(t.bench.gear().armor).toBe(2);
@@ -95,7 +95,7 @@ test('the kit holds three things from the bag, one of each kind, and a thing use
 test('save and load keep every weapon, the one in hand, the armour and the kit', () => {
   const t = setup();
   t.game.flags.set(FLAG.questStarted('copper'), true);
-  t.give({ copper: 4, shed_pelt: 3, quill: 3, moss_fiber: 4, salve: 1 });
+  t.give({ copper: 5, shed_pelt: 3, quill: 5, moss_fiber: 10, salve: 1 });
   t.bench.make({ what: 'staff', tier: 2, fitting: 'quill_edge' });
   t.bench.make({ what: 'armor', tier: 2 });
   t.bench.equip(1, 'salve');
@@ -110,7 +110,7 @@ test('save and load keep every weapon, the one in hand, the armour and the kit',
   const t = setup();
   t.game.flags.set(FLAG.questStarted('bench'), true);
   t.game.flags.set(FLAG.questStep('bench'), 'jacket');
-  t.give({ shed_pelt: 2, moss_fiber: 4 });
+  t.give({ shed_pelt: 2, moss_fiber: 10 });
   expect(t.bench.why({ what: 'staff', tier: 2, fitting: 'quill_edge' })).toBe('The copper-bound step is not open yet.');
   expect(t.bench.make({ what: 'armor', tier: 2 })).toBe(true);
   expect(t.bench.gear().armor).toBe(2);
@@ -118,4 +118,19 @@ test('save and load keep every weapon, the one in hand, the armour and the kit',
   expect(t.inventory.count('moss_fiber')).toBe(0);
   expect(t.game.flags.is(FLAG.step('bench', 'jacket'))).toBe(true);
   expect(t.bench.make({ what: 'armor', tier: 2 })).toBe(false);
+});
+
+test('each make costs what farming-campaign.md 3.2 says: a step ten goods of a farm, a fitting five', () => {
+  const t = setup();
+  const line = (make: Parameters<typeof t.bench.cost>[0]) => t.bench.cost(make).map((s) => `${s.count} ${s.id}`).join(', ');
+  // Weapons with the step's first fitting, then the second fitting's goods alone, then armour.
+  expect(line({ what: 'sword', tier: 2, fitting: 'quill_edge' })).toBe('5 copper, 1 shed_pelt, 5 quill');
+  expect(line({ what: 'sword', tier: 2, fitting: 'padded_grip' })).toBe('5 copper, 1 shed_pelt, 5 moss_fiber');
+  expect(line({ what: 'armor', tier: 2 })).toBe('2 shed_pelt, 10 moss_fiber');
+  expect(line({ what: 'bow', tier: 3, fitting: 'spring_hilt' })).toBe('15 gear_spring, 2 old_brass');
+  expect(line({ what: 'bow', tier: 3, fitting: 'glow_cap' })).toBe('10 gear_spring, 2 old_brass, 5 glow_dust');
+  expect(line({ what: 'armor', tier: 3 })).toBe('10 quill, 4 gear_spring');
+  expect(line({ what: 'staff', tier: 4, fitting: 'slick_sheath' })).toBe('3 tusk_tip, 6 vine_rope, 1 heartwood, 5 frog_slick');
+  expect(line({ what: 'staff', tier: 4, fitting: 'honey_binding' })).toBe('3 tusk_tip, 6 vine_rope, 1 heartwood, 3 wax, 3 honey');
+  expect(line({ what: 'armor', tier: 4 })).toBe('10 vine_rope, 1 heartwood');
 });

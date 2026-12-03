@@ -101,7 +101,7 @@ export function install(kernel: Kernel): void {
     eachCell(e, (x, y, z) => {
       cells.set(cellKey(x, y, z), e);
       // A save from when the thing was smaller may have a block in a new cell. It stays.
-      if (BARRIER !== null && world.getBlock(x, y, z) === AIR) world.setBlock(x, y, z, BARRIER);
+      if (BARRIER !== null && !def.open && world.getBlock(x, y, z) === AIR) world.setBlock(x, y, z, BARRIER);
     });
     others.interact?.add(e.target);
     return e;
