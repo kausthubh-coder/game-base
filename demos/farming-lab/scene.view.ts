@@ -169,6 +169,8 @@ export function createLabView(
     lamp: batch(farmPart('partLamp', 0)),
     beebox: batch(farmPart('partBeeBox', 0)),
     stove: batch(stove()),
+    chute: batch(farmPart('partChute', 1, undefined, quality.propDetail)),
+    chuteLip: batch(models.chuteLip),
     crate: batch(crate(0)),
   };
   const plants = {
@@ -583,6 +585,12 @@ export function createLabView(
         part === 'table'
       ) {
         put(structure[part], x, y, z, 1, 1, 1, face);
+      } else if (part === 'chute') {
+        put(structure.chute, x, y, z, 0.7, 1, 1, face);
+        put(structure.chuteLip, x, y, z, 0.7, 1, 1, face);
+      } else if (part === 'storehouse') {
+        put(structure.crate, x, y, z, 1, 1.07, 1, face);
+        put(structure.roof, x, y + 0.86, z, 0.98, 0.85, 0.98, face);
       } else put(structure.crate, x, y, z, 0.85, 0.85, 0.85, face);
     }
     selection.visible = hint !== null;

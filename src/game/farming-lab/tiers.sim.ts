@@ -1,6 +1,7 @@
 // The tier table of section 4.13, measured: each reference build runs 5 lab minutes with the standard hand,
 // and counts the farm's good in the bag, a chest or a table.
 import { createHand } from './hand.sim.ts';
+import { cell } from './board.sim.ts';
 import { createLab } from './lab.sim.ts';
 import { MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
 import { HAND, TARGETS, steps } from './numbers.sim.ts';
@@ -66,3 +67,32 @@ export function formatRow(row: Row) {
   return `${row.name.padEnd(18)} ${MEADOWS[row.meadow].good.padEnd(13)} ${cell(row.v1, 0)} ${cell(row.v2, 1)} ${cell(row.v3, 2)} ${ratio(row.v2.goods, row.v1.goods)} ${ratio(row.v3.goods, row.v2.goods)} ${verdict}`;
 }
 export const HEADER = `${'Farm'.padEnd(18)} ${'Good'.padEnd(13)} ${'V1 (target)'.padEnd(10)} ${'V2 (target)'.padEnd(10)} ${'V3 (target)'.padEnd(10)} V2/V1 V3/V2 ratio`;
+
+/**
+ * The sorting store (docs/round-nov29/storage.md): 5 lab minutes of Bramble's furrow at V3, its collector chest
+ * emptied by an Only wheat chute into a big chest and an Everything else chute into a small one.
+ */
+export function sortingRow(seconds = HAND.run) {
+  const lab = createLab('sorting');
+  lab.step(steps(seconds));
+  const at = (x: number, z: number) => lab.s.stores[cell(x, z)]?.stacks ?? [];
+  const grain = at(14, 4),
+    rest = at(14, 8);
+  const sum = (stacks: { count: number }[]) => stacks.reduce((n, s) => n + s.count, 0);
+  let held = sum(at(12, 6)) + sum(grain) + sum(rest);
+  for (const c of Object.values(lab.s.chutes)) held += c.carrying.length;
+  for (const k in lab.s.bag) held += lab.s.bag[k as keyof typeof lab.s.bag];
+  const wheat = sum(grain.filter((s) => s.good === 'wheat')),
+    others = sum(rest);
+  const row = {
+    wheat,
+    rest: others,
+    wheatOnly: grain.every((s) => s.good === 'wheat'),
+    restNoWheat: rest.every((s) => s.good !== 'wheat'),
+    // Every good that reached a chest or the bag since the start, against where they are now.
+    kept: held === Object.values(lab.s.got).reduce((n, k) => n + k, 0),
+  };
+  const what = rest.map((s) => `${s.count} ${s.good}`).join(', ') || 'nothing';
+  const verdict = row.wheatOnly && row.restNoWheat && row.kept && wheat >= 100 && others > 0 ? 'sorted' : 'FAILS';
+  return { ...row, line: `${'Sorting store'.padEnd(18)} ${'wheat | rest'.padEnd(13)} ${String(wheat).padStart(4)} wheat in the big chest, ${what} in the other ${verdict}` };
+}

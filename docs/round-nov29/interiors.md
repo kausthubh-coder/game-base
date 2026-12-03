@@ -6,8 +6,8 @@ This is that, behind a flag. The game without the flag is unchanged.
 
 | Address | What you get |
 |---|---|
-| no flag | The game as before. Nothing here is installed, stepped or saved. |
-| `?interiors=3d` | A grey-box room built in the engine from the room's grid. Roofless, low south wall, dark round it. |
+| `?interiors=off` | The game with no rooms. Nothing here is installed, stepped or saved. |
+| none, or `?interiors=3d` | The game's look since 2026-11-30 (his call). A room built in the engine from the room's grid. Roofless, low south wall, dark round it. |
 | `?interiors=2d` | One painted picture of the room laid flat on its floor. The picture is a placeholder drawn in code. |
 
 ## The door
@@ -51,7 +51,7 @@ outside ──E at the doorway──▶ going in (0.4 s to black) ──▶ insi
 |---|---|---|
 | Rooms | `src/game/interiors/rooms.sim.ts` | Each room as data: a grid of characters, the door's place, the spawn, the things, the keeper, the lamp light. |
 | Rules | `src/game/interiors/interiors.sim.ts` | Enter, leave, walk the grid with walls and the keeper in the way, the fade timer, the prompts inside, save and load. |
-| Flag | `src/game/interiors/flag.ts` | Reads `?interiors=3d` or `2d`. |
+| Flag | `src/game/interiors/flag.ts` | 3D by default; `?interiors=2d` for the painted look, `?interiors=off` for no rooms. |
 | View | `src/game/views/interior.view.ts` | Installs the rules, swaps the picture, the camera and the keys, draws the room's sprites, runs the fade. |
 | 3D look | `src/game/views/interior-3d.ts` | The room's pieces, by grid character. Astra's file. |
 | 2D look | `src/game/views/interior-2d.ts` | The painted picture and its placeholder. Sol's file. |

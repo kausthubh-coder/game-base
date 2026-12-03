@@ -3,9 +3,13 @@
 import { DEPTH, WIDTH, isChest, neighbors, point, toward, type Part, type Plant } from './board.sim.ts';
 import { cutWheat } from './crops.sim.ts';
 import { knock } from './parts.sim.ts';
-import { capacity, giveInto, goodAt, storeOf, stored, take } from './goods.sim.ts';
+import { giveInto, goodAt, storeOf, stored, take } from './goods.sim.ts';
 import { BOARD, GOODS, HAND, PARTS } from './numbers.sim.ts';
 import type { Item, Run } from './state.sim.ts';
+import { carried, chuteFace, chuteOf, network } from './storage.sim.ts';
+import { add, remove, room } from '../storage/inventory.sim.ts';
+import { depositAll, takeFrom } from '../storage/network.sim.ts';
+import { setFilter, type Filter } from '../storage/chute.sim.ts';
 
 export type Tool =
   | 'dig'
@@ -25,7 +29,11 @@ export type Tool =
   | 'lever'
   | 'shove'
   | 'set'
-  | 'clear';
+  | 'clear'
+  | 'filter'
+  | 'turn'
+  | 'withdraw'
+  | 'deposit';
 export interface Stroke {
   tool: Tool;
   tiles: number[];
@@ -35,8 +43,12 @@ export interface Stroke {
   face?: number;
   /** A clock's period in seconds. */
   period?: number;
-  /** What a put stroke puts in a chest; everything when left out. */
+  /** What a put stroke puts in a chest (everything when left out), or the good a storehouse withdraws. */
   item?: Item;
+  /** How many a storehouse withdraws; all of them when left out. */
+  count?: number;
+  /** A chute's new filter. */
+  filter?: Filter<Item>;
 }
 
 /** True when the tiles are distinct, at most 4, and one straight run of neighbours. */
@@ -112,7 +124,7 @@ export function stroke(r: Run, st: Stroke): string {
         if (onDitch.includes(p) !== (t.surface === 'ditch')) continue;
         if ((p === 'clock' || p === 'wheel') && r.land.flow[i] < 0) continue;
         t.part = p;
-        t.face = st.face ?? faceWater(r, i);
+        t.face = st.face ?? (p === 'chute' ? chuteFace(r, i) : faceWater(r, i));
         t.timer = 0;
         t.set = p === 'clock' ? (st.period ?? 12) : 0;
         break;
@@ -129,34 +141,53 @@ export function stroke(r: Run, st: Stroke): string {
         break;
       }
       case 'take': {
-        // Lift up to a carry's worth from a chest or table into the bag.
+        // Lift up to a carry's worth from a chest or table into the bag, stack by stack.
         const bin = s.stores[i];
         if (!bin) continue;
-        let room = HAND.carry;
-        for (const k of Object.keys(bin) as Item[]) {
-          const n = Math.min(room, bin[k]);
-          if (!n) continue;
-          bin[k] -= n;
-          s.bag[k] += n;
-          room -= n;
+        let left = HAND.carry;
+        for (const stack of [...bin.stacks]) {
+          const n = remove(bin, stack.good, left);
+          s.bag[stack.good] += n;
+          left -= n;
+          if (!left) break;
         }
-        if (room === HAND.carry) continue;
+        if (left === HAND.carry) continue;
         break;
       }
       case 'put': {
         // Put what the bag holds into a chest: the bag's goods were already counted when they reached it.
         if (!isChest(s.tiles[i].part)) continue;
-        let room = capacity(r, i) - stored(r, i);
+        const bin = storeOf(r, i);
         for (const k of Object.keys(s.bag) as Item[]) {
           if (st.item && k !== st.item) continue;
-          const n = Math.min(room, s.bag[k]);
-          if (!n) continue;
-          s.bag[k] -= n;
-          storeOf(r, i)[k] += n;
-          room -= n;
+          s.bag[k] -= add(bin, k, s.bag[k]);
+          if (!room(bin)) break;
         }
         break;
       }
+      case 'filter': {
+        // Any tile of a chute line sets the whole line's filter.
+        const chute = chuteOf(r, i);
+        if (!chute || !st.filter) continue;
+        setFilter(chute, st.filter);
+        break;
+      }
+      case 'turn':
+        if (t.part !== 'chute' || carried(r, i)) continue;
+        t.face = (t.face + 1) % 4;
+        break;
+      case 'withdraw': {
+        // The storehouse: take from the linked chests, nearest first, into the bag.
+        if (t.part !== 'storehouse' || !st.item) continue;
+        const n = takeFrom(network(r, i).map((c) => storeOf(r, c)), st.item, st.count ?? Number.MAX_SAFE_INTEGER);
+        if (!n) continue;
+        s.bag[st.item] += n;
+        break;
+      }
+      case 'deposit':
+        // The storehouse: each good in the bag goes where that good already is, else the nearest chest with room.
+        if (t.part !== 'storehouse' || !depositAll(network(r, i).map((c) => storeOf(r, c)), s.bag)) continue;
+        break;
       case 'harvest': {
         if (t.plant !== 'wheat' || t.stage < 3) continue;
         const cut = cutWheat(r, i);
@@ -188,7 +219,7 @@ export function stroke(r: Run, st: Stroke): string {
       }
       case 'clear':
         if (t.part !== 'none') {
-          if (stored(r, i)) continue;
+          if (stored(r, i) || (t.part === 'chute' && carried(r, i))) continue;
           t.part = 'none';
           t.set = 0;
           t.timer = 0;

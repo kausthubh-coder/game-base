@@ -80,10 +80,11 @@ try {
     await test.goto(url);
     return test.locator('#layout option').evaluateAll((os) => os.map((o) => o.value));
   })();
-  assert.equal(ids.length, 13);
+  // Twelve lessons, the open meadow and the sorting store.
+  assert.equal(ids.length, 14);
   const seen = {};
   for (const id of ids)
-    for (const build of id === 'open' ? ['none'] : ['V1', 'V2', 'V3']) {
+    for (const build of id === 'open' || id === 'sorting' ? ['none'] : ['V1', 'V2', 'V3']) {
       await test.goto(`${url}?farm=${id}${build === 'none' ? '' : `&build=${build}`}&skip=200`);
       await test.locator('canvas').waitFor();
       await test.waitForTimeout(400);

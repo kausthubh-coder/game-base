@@ -3,6 +3,7 @@
 import { cell, type Tile } from './board.sim.ts';
 import { blankTiles, type Dial, type Item, type Species } from './state.sim.ts';
 import type { Stroke } from './strokes.sim.ts';
+import type { Filter } from '../storage/chute.sim.ts';
 
 /** Paints a meadow's ground. */
 export class Ground {
@@ -63,6 +64,8 @@ export interface Meadow {
   bag?: Partial<Record<Item, number>>;
   /** Starting countdowns, by name. */
   clocks?: Record<string, number>;
+  /** Filters of the chute lines the meadow starts with, by each line's first tile. */
+  chutes?: [number, number, Filter<Item>][];
 }
 
 const t = (x: number, z: number) => cell(x, z);
@@ -546,7 +549,32 @@ const open: Meadow = {
   v3() {},
 };
 
-/** Places that are not lessons: the open meadow and check 2's bare meadow. */
-export const PLACES = { ...MEADOWS, open, bare };
+// The sorting store (docs/round-nov29/storage.md): Bramble's furrow at V3, whose one chest fills with wheat and
+// tusk tips. Its collector is a small chest, and two chutes leave it: Only wheat north into a big chest, Everything
+// else south into a small one. A storehouse beside them links all three.
+const sorting: Meadow = {
+  name: 'Sorting store',
+  good: 'wheat',
+  dial: 'day',
+  ground(g) {
+    bramble.ground(g);
+    bramble.v3(g);
+    g.part(12, 6, 'chest', 2);
+    g.part(13, 6, 'chute', 0).part(14, 6, 'chute', 3).part(14, 5, 'chute', 3).part(14, 4, 'bigchest', 1);
+    g.part(12, 7, 'chute', 1).part(12, 8, 'chute', 0).part(13, 8, 'chute', 0).part(14, 8, 'chest', 1);
+    g.part(15, 6, 'storehouse', 2);
+  },
+  actors: [...(bramble.actors ?? []), ...(bramble.cast?.V3 ?? [])],
+  chutes: [
+    [13, 6, { mode: 'only', goods: ['wheat'] }],
+    [12, 7, { mode: 'else' }],
+  ],
+  v1: [],
+  v2() {},
+  v3() {},
+};
+
+/** Places that are not lessons: the open meadow, the sorting store and check 2's bare meadow. */
+export const PLACES = { ...MEADOWS, open, sorting, bare };
 export type PlaceId = keyof typeof PLACES;
 export { line, t as tileAt };

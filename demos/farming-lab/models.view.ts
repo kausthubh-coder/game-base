@@ -83,6 +83,19 @@ export function farmModels(detail: number) {
     wood(s, -0.44, 0.05, 0, 0.04, 0.16, 0.26);
     s.box(-0.32, 0.065, 0, 0.18, 0.07, 0.18, P.pewter);
   });
+  const chuteLip = make(42, (s) => {
+    for (const x of [-0.41, 0.41]) s.box(x, 0.29, 0.42, 0.16, 0.04, 0.11, P.iron, { skin: 'flat' });
+    for (const sign of [-1, 1])
+      s.tube(
+        [
+          [sign * 0.17, 0.068, 0.18],
+          [0, 0.068, 0.36],
+        ],
+        [0.024, 0.024],
+        4,
+        P.ochre,
+      );
+  });
   const bridge = make(45, (s) => {
     for (const x of [-0.32, 0.32]) wood(s, x, 0.01, 0, 0.1, 0.1, 1.14);
     for (let j = 0; j < 6; j++)
@@ -243,6 +256,7 @@ export function farmModels(detail: number) {
     shutter,
     clock,
     trough,
+    chuteLip,
     bridge,
     table,
     jobpost,

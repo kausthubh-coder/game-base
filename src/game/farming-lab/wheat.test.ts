@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { cell } from './board.sim.ts';
-import { stored } from './goods.sim.ts';
+import { stored, storedOf } from './goods.sim.ts';
 import { createLab } from './lab.sim.ts';
 import { steps } from './numbers.sim.ts';
 
@@ -14,7 +14,7 @@ describe('the flushed terrace', () => {
     expect(lab.stroke({ tool: 'pull', tiles: [cell(1, 5)] })).toBe('');
     lab.step(steps(15));
     // Eight sown tiles of the north furrow, two wheat each.
-    expect(lab.s.stores[chest]?.wheat).toBe(16);
+    expect(storedOf(lab.run, chest, 'wheat')).toBe(16);
     expect(lab.tile(5, 5).soil).toBe('stubble');
   });
 

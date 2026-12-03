@@ -2,6 +2,8 @@
 // states live beside it in a `Land` and are rebuilt from the tiles after a load.
 import { SIZE, blankTile, derive, emptyLand, type Land, type Tile } from './board.sim.ts';
 import { DIAL, steps } from './numbers.sim.ts';
+import type { ChuteState } from '../storage/chute.sim.ts';
+import type { Inventory } from '../storage/inventory.sim.ts';
 
 export const ITEMS = {
   moss_fiber: 'Moss fiber',
@@ -107,15 +109,17 @@ export interface Sound {
 }
 
 export interface LabState {
-  version: 2;
+  version: 3;
   meadow: string;
   tick: number;
   dial: Dial;
   tiles: Tile[];
   goods: Good[];
   actors: Actor[];
-  /** Chests and tables by tile. */
-  stores: Record<number, Counts>;
+  /** Chests and tables by tile: storage inventories (src/game/storage). */
+  stores: Record<number, Inventory<Item>>;
+  /** Each chute line's filter and the goods inside it, by the line's first tile. */
+  chutes: Record<number, ChuteState<Item>>;
   bag: Counts;
   /** Totals since the start: goods made, and goods that reached a hand, a chest or a table. */
   made: Counts;
@@ -135,7 +139,7 @@ export interface LabState {
 
 export function newState(meadow: string, tiles: Tile[], dial: Dial): LabState {
   return {
-    version: 2,
+    version: 3,
     meadow,
     tick: 0,
     dial,
@@ -143,6 +147,7 @@ export function newState(meadow: string, tiles: Tile[], dial: Dial): LabState {
     goods: [],
     actors: [],
     stores: {},
+    chutes: {},
     bag: emptyCounts(),
     made: emptyCounts(),
     got: emptyCounts(),

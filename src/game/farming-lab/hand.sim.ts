@@ -4,7 +4,7 @@
 // or replant what the build had planted. Each line it strokes is the one that covers the most.
 import { DEPTH, SIZE, WIDTH, cell, isChest, neighbors, toward } from './board.sim.ts';
 import { ripe } from './crops.sim.ts';
-import { stored } from './goods.sim.ts';
+import { stored, storedOf } from './goods.sim.ts';
 import type { Lab } from './lab.sim.ts';
 import type { Tier } from './meadows.sim.ts';
 import { GOODS, HAND, PEOPLE } from './numbers.sim.ts';
@@ -122,7 +122,7 @@ export function createHand(lab: Lab, tier: Tier, good: Item): Hand {
       else if (field < 0 || stored(r, i) > stored(r, field)) field = i;
     }
     if (table >= 0 && stored(r, table)) use({ tool: 'take', tiles: [table] });
-    if (pantry >= 0 && field >= 0 && (r.s.stores[field]?.wheat ?? 0) > 0) {
+    if (pantry >= 0 && field >= 0 && storedOf(r, field, 'wheat') > 0) {
       const before = r.s.bag.wheat;
       if (use({ tool: 'take', tiles: [field] }) && r.s.bag.wheat > before) use({ tool: 'put', tiles: [pantry], item: 'wheat' });
     }
