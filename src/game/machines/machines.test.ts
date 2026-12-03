@@ -251,12 +251,13 @@ test('a storehouse links the chests within 6 tiles and the chests chuted to them
   Object.assign(t.kernel.game.player.pos, { x: 4.5, z: 6.5 });
   expect(store.takeOut(house.id, 'copper', 5)).toBe(5);
   expect([store.count(near.id, 'copper'), store.count(far.id, 'copper'), t.inventory.count('copper')]).toEqual([0, 2, 5]);
-  // A deposit leaves the quick slots and tools, and fills where copper already is first.
+  // A deposit takes every good, and fills where copper already is first. Tools and blocks stay in the bag.
   t.inventory.add('quill', 3);
-  t.inventory.move(t.inventory.slots.findIndex((s) => s?.id === 'quill'), 20);
-  t.inventory.move(t.inventory.slots.findIndex((s) => s?.id === 'copper'), 21);
+  t.inventory.add('spade', 1);
+  t.inventory.add('plank', 5);
   expect(store.depositBag(house.id)).toBe(8);
   expect([store.count(far.id, 'copper'), store.count(near.id, 'quill'), t.inventory.count('copper')]).toEqual([7, 3, 0]);
+  expect([t.inventory.count('spade'), t.inventory.count('plank')]).toEqual([1, 5]);
 });
 
 test('the spade digs a hole; beside water it fills, and a ditch that reaches tilled soil finishes the first day\'s step', () => {

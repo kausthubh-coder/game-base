@@ -20,13 +20,11 @@ import {
   stepChutes, takeFrom, total, travel, type ChestKind, type ChuteLink, type ChuteState, type Filter, type Inventory,
   type Stack as Goods,
 } from '../storage/storage.sim.ts';
+import { GOOD_IDS } from '../content/ids.ts';
 import { FRONT } from './parts.sim.ts';
 
 /** The placed kinds that are chests, and the storage module's size of each. */
 export const CHEST_KINDS: Readonly<Record<string, ChestKind>> = { collector_chest: 'small', big_chest: 'big' };
-
-/** The bag's first slots are the quick slots, which a deposit leaves in hand. */
-const QUICK_SLOTS = 9;
 
 declare module '../api.sim.ts' {
   interface GameEvents {
@@ -110,7 +108,7 @@ export interface StoreApi {
   storehousesNear(at: Vec3, radius: number): readonly string[];
   /** Moves up to `n` of a good from a storehouse's chests into the bag, nearest chest first. Returns how many. */
   takeOut(storehouse: string, item: ItemId, n: number): number;
-  /** Puts what the bag holds into a storehouse's chests: first where that good already is, then the nearest with room. */
+  /** Puts every good in the bag into a storehouse's chests: first where that good already is, then the nearest with room. */
   depositBag(storehouse: string): number;
   /** Goods of this kind in the chests of every storehouse near the player, for a workbench price. */
   stocked(item: ItemId): number;
@@ -443,12 +441,13 @@ export function createStore(game: Game): {
       const invs = invsOf(ids);
       const before = invs.map(total);
       let put = 0;
-      // As a chest's "deposit all" in a block game: the quick slots and every tool stay in hand, the rest goes in.
-      for (let i = QUICK_SLOTS; i < bag.slots.length; i++) {
-        const slot = bag.slots[i];
-        if (!slot || game.systems.items?.get(slot.id).tool !== undefined) continue;
-        const k = deposit(invs, slot.id, slot.count);
-        if (k > 0) bag.remove(slot.id, k);
+      // Every good in the bag goes in, wherever it sits: what farms make and what is found. Tools, parts, blocks
+      // and stations stay in hand.
+      for (const good of GOOD_IDS) {
+        const have = bag.count(good);
+        if (!have) continue;
+        const k = deposit(invs, good, have);
+        if (k > 0) bag.remove(good, k);
         put += k;
       }
       invs.forEach((inv, i) => { if (total(inv) !== before[i]) changed(ids[i]); });
