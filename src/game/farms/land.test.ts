@@ -112,6 +112,23 @@ describe('the land', () => {
     expect(p.game.flags.is(FARM_FLAG.seen('mossling'))).toBe(true);
   });
 
+  test('a wild tuft left unpicked for a game day crumbles, earns nothing, and its Mossling sheds again', () => {
+    const p = homestead();
+    away(p);
+    const b = boardOf(p);
+    const tuft = () => b.run.s.goods.find((g) => g.item === 'moss_fiber');
+    expect(p.until(() => tuft() !== undefined, 60)).toBe(true);
+    const { id, at } = tuft()!;
+    p.advance(1100);
+    // Most of a day: it still lies there, and its Mossling still waits on it.
+    expect(b.run.s.goods.some((g) => g.id === id)).toBe(true);
+    p.advance(120);
+    expect(b.run.s.goods.some((g) => g.id === id)).toBe(false);
+    expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
+    expect(n(p, FARM_FLAG.got('moss'))).toBe(0);
+    expect(p.until(() => b.run.s.goods.some((g) => g.at === at && g.id !== id), 60)).toBe(true);
+  });
+
   test('one fence beside a dry stone makes nothing in 5 minutes, and farm.moss.got stays 0', () => {
     const p = homestead();
     p.sys.inventory.add('fence', 1);

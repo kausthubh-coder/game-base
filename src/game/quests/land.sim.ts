@@ -1,27 +1,14 @@
 // What the quest system reads from the farms system's land: the lens on one tile and the loose goods
-// (docs/round-nov29/farming-campaign.md 5.1). The farms system owns the contract in api.sim.ts (slice S2, commit
-// d28edb99: `FarmsApi.inside`, `tile`, `goods`, `LandTile`, `LandGood`). Until it is merged here, these are the
-// parts of it the quests read, with its names and fields; the quest tests drive a fake of them. Once it is merged,
-// import `LandTile` and `LandGood` from api.sim.ts instead: nothing else in this folder names them.
+// (docs/round-nov29/farming-campaign.md 5.1). The farms system owns the types in api.sim.ts (`LandTile`, `LandGood`);
+// the quests read the fields picked here, and the quest tests drive a fake of them.
 
-import type { Game, ItemId } from '../api.sim.ts';
+import type { Game, LandGood as ApiLandGood, LandTile as ApiLandTile } from '../api.sim.ts';
 
 /** One tile of the land through the lens: the fields of the contract's `LandTile` that the quests read. */
-export interface LandTile {
-  water: 'dry' | 'damp' | 'wet';
-  light: 'sun' | 'lamp' | 'none';
-  surface: 'grass' | 'soil' | 'stone' | 'ditch' | 'spring';
-  /** 0 bare to 1 full. */
-  moss: number;
-}
+export type LandTile = Pick<ApiLandTile, 'water' | 'light' | 'surface' | 'moss'>;
 
 /** A loose good on the land: the fields of the contract's `LandGood` that the quests read. x and z are world columns. */
-export interface LandGood {
-  item: ItemId;
-  x: number;
-  z: number;
-  state: 'resting' | 'rolling' | 'floating' | 'queued' | 'held';
-}
+export type LandGood = Pick<ApiLandGood, 'item' | 'x' | 'z' | 'state'>;
 
 export interface Land {
   /** True when the column is on the land. */
