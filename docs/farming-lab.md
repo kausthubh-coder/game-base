@@ -43,9 +43,13 @@ time and grows the crops, with no steps played.
 
 `bun tools/demo.mjs build farming-lab`, then `bun tools/serve.mjs dist/demos/farming-lab <port>` (your port
 from `bun tools/doctor.mjs --quick`), and open it. Pick a farm, then Reset (unbuilt), V1, V2 or V3. In an
-unbuilt lesson the gold marker shows each tile of the first farm, and the page picks the tool for it. Each click
-is one stroke. Tags over the board show each creature's mood, what each chest holds, and each living farm's
-goods a minute and pips. The URL takes `farm`, `build`, `speed=4` and `skip=<seconds>`.
+unbuilt lesson the gold marker shows the first tile of each stroke of the first farm, and the page picks the tool
+for it; a click there with that tool plays the whole stroke, up to a line of four, so a V1 takes its one or two
+strokes. Every other click is one stroke on one tile. Once the guide is done, a wheat farm whose ripe crop waits
+on a hand moves the gold marker to the floodgate to pull or the wheat to cut (`guide.sim.ts`). Tags over the
+board show each creature's mood, what each chest holds, and each living farm's goods a minute and pips. The URL
+takes `farm`, `build`, `speed=4` and `skip=<seconds>`. A reload opens the meadow as it was saved, with its guide
+step, unless the URL names another build or has `skip`.
 
 Chests and tables are storage inventories. A Chute placed beside a chest carries its goods to the chest at the
 end of the line, 2 a second; the Chute tool on a chute turns it. Click a chute to set its filter (Everything, Only

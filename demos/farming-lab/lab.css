@@ -19,6 +19,8 @@ header,
 #workbench {
   position: relative;
   z-index: 1;
+  /* Grow to fit wrapped controls on a phone; the field takes what is left, never the header's room. */
+  flex-shrink: 0;
   background: linear-gradient(100deg, #282d37, #373c46 58%, #272c35);
 }
 header {

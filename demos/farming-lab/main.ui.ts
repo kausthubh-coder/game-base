@@ -3,6 +3,16 @@
 // moods, what each chest holds, and each living farm's rate.
 import { LIGHT_LAMP, LIGHT_SUN, WIDTH, DEPTH, cell, hasMoss, isChest, point, toward } from '../../src/game/farming-lab/board.sim.ts';
 import { findFarms } from '../../src/game/farming-lab/farms.sim.ts';
+import {
+  guideSteps,
+  guideText,
+  guidedStroke,
+  restoreOnLoad,
+  savedStep,
+  waitHint,
+  type GuideStep,
+  type SavedMeadow,
+} from '../../src/game/farming-lab/guide.sim.ts';
 import { capacity, stored } from '../../src/game/farming-lab/goods.sim.ts';
 import { createLab, type Lab } from '../../src/game/farming-lab/lab.sim.ts';
 import { MEADOWS, PLACES, type PlaceId, type Tier } from '../../src/game/farming-lab/meadows.sim.ts';
@@ -121,9 +131,17 @@ const dial = $<HTMLSelectElement>('dial');
 function persist() {
   try {
     localStorage.setItem(storageKey, place);
-    localStorage.setItem(`${storageKey}.${place}`, JSON.stringify({ build, state: lab.save() }));
+    localStorage.setItem(`${storageKey}.${place}`, JSON.stringify({ build, state: lab.save(), guide: stepAt }));
   } catch {
     /* The meadow still plays when browser storage is unavailable. */
+  }
+}
+/** The saved meadow of a place, or null. */
+function savedOf(which: PlaceId): (SavedMeadow & { state: unknown }) | null {
+  try {
+    return JSON.parse(read(`${storageKey}.${which}`) ?? 'null');
+  } catch {
+    return null;
   }
 }
 function open(which: PlaceId, tier: Tier | 'none', restore: boolean) {
@@ -131,21 +149,22 @@ function open(which: PlaceId, tier: Tier | 'none', restore: boolean) {
   place = which;
   build = tier;
   lab = createLab(which, tier);
-  if (restore) {
-    const raw = read(`${storageKey}.${which}`);
-    if (raw)
-      try {
-        const saved = JSON.parse(raw);
-        lab = createLab(which, saved.build ?? 'none');
-        build = saved.build ?? 'none';
-        lab.load(saved.state);
-      } catch {
-        lab = createLab(which, tier);
-      }
-  }
+  let guideAt = 0;
+  const saved = restore ? savedOf(which) : null;
+  if (saved)
+    try {
+      const was = (saved.build ?? 'none') as Tier | 'none';
+      lab = createLab(which, was);
+      lab.load(saved.state as never);
+      build = was;
+      guideAt = saved.guide ?? 0;
+    } catch {
+      lab = createLab(which, tier);
+      build = tier;
+    }
   menu.value = which;
   dial.value = lab.s.dial;
-  startGuide();
+  startGuide(guideAt);
   $('feedback').hidden = true;
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-build]')) {
     b.setAttribute('aria-pressed', String(b.dataset.build === build));
@@ -218,11 +237,11 @@ function pick(x: number, z: number) {
     nextRender = 0;
     return;
   }
-  const st = tool.stroke(cell(x, z));
+  // With the guide's tool on its line, a click plays the whole authored stroke.
+  const { stroke: st, step } = guidedStroke(steps[stepAt], tool.id, cell(x, z), tool.stroke(cell(x, z)));
   if (st) {
     const why = lab.stroke(st);
-    const next = steps[stepAt];
-    if (!why && next && next.tile === cell(x, z) && next.tool === tool.id) {
+    if (!why && step) {
       stepAt++;
       follow();
     }
@@ -251,16 +270,16 @@ const view = createLabView($('scene'), pick, (x, z) => {
   }
 });
 
-/** The V1 of an unbuilt lesson, one tile at a time: the tool each click needs, and the gold tile. */
-const toolFor = (st: Stroke) =>
-  st.tool === 'plant' ? st.plant! : st.tool === 'part' ? st.part! : st.tool === 'harvest' || st.tool === 'pickup' ? 'gather' : st.tool;
-let steps: { tool: string; tile: number }[] = [];
+/** The V1 of an unbuilt lesson, one authored stroke a step: the tool each step needs, and its gold tile. */
+let steps: GuideStep[] = [];
 let stepAt = 0;
-function startGuide() {
+function startGuide(at = 0) {
   steps = [];
   stepAt = 0;
   if (!(place in MEADOWS) || build !== 'none') return;
-  for (const st of MEADOWS[place as keyof typeof MEADOWS].v1) for (const tile of st.tiles) steps.push({ tool: toolFor(st), tile });
+  steps = guideSteps(MEADOWS[place as keyof typeof MEADOWS].v1);
+  // A reload carries on from the step it was at.
+  stepAt = savedStep({ guide: at }, steps.length);
   follow();
 }
 function follow() {
@@ -268,9 +287,13 @@ function follow() {
   const t = next && TOOLS.find((k) => k.id === next.tool);
   if (t) choose(t);
 }
+const labelOf = (id: string) => TOOLS.find((k) => k.id === id)?.label ?? id;
+/** What the farm waits on once the guide is done, read with the HUD. */
+let hint: ReturnType<typeof waitHint> = null;
 function guide(): { x: number; z: number } | null {
   const next = steps[stepAt];
-  return next ? point(next.tile) : null;
+  if (next) return point(next.stroke.tiles[0]);
+  return hint ? point(hint.tile) : null;
 }
 
 const MOOD: Record<Mood, string> = {
@@ -344,9 +367,12 @@ function hud() {
   $('objective').textContent = `${meadow.name}${build === 'none' ? '' : ` · ${build}`}`;
   const lesson = place in MEADOWS ? MEADOWS[place as keyof typeof MEADOWS] : null;
   const left = steps.length - stepAt;
+  hint = left > 0 || !lesson ? null : waitHint(lab.run, lesson.good);
   $('instruction').textContent = left > 0
-    ? `Build the first farm: use ${tool.label} on the gold tile (${left} to go).`
-    : lesson
+    ? guideText(steps[stepAt], left, labelOf)
+    : hint
+      ? hint.text
+      : lesson
       ? `Watch the ${goodName(lesson.good).toLowerCase()} come. Load V2 or V3 to see the better builds.`
       : place === 'sorting'
         ? 'Two chutes sort the furrow’s chest: wheat to the big chest, the rest to the small one. Click a chute or the storehouse.'
@@ -461,7 +487,8 @@ Object.assign(window, {
     },
   },
 });
-open(place, build, !asked.has('build'));
+// A reload opens the saved meadow, unless the address names another build or is a `skip` replay.
+open(place, build, restoreOnLoad(savedOf(place), asked.get('build'), asked.has('skip')));
 // `?skip=200` runs the meadow 200 lab seconds before the first picture, for screenshots and replays.
 const skip = Number(asked.get('skip') ?? 0);
 if (skip > 0) lab.step(Math.round(skip / STEP));
