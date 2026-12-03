@@ -53,6 +53,19 @@ const SNUG: PropVary = { turn: 0, size: 0, tint: 0.04 };
 const still = { wind: false, light: 0 } as const;
 
 export const PROPS = {
+  farmRoofPanel: { name: 'Thatch roof panel', group: 'station', builder: 'farmRoofPanel', variants: ['clear', 'occupied'], triangles: 200, ...still, vary: SNUG },
+  farmPlankBridge: { name: 'Plank bridge', group: 'station', builder: 'farmPlankBridge', variants: ['span'], triangles: 160, ...still, vary: SNUG },
+  farmFloodgate: { name: 'Floodgate', group: 'station', builder: 'farmFloodgate', variants: ['shut', 'open'], triangles: 160, ...still, vary: SNUG },
+  farmWaterClock: { name: 'Water clock', group: 'station', builder: 'farmWaterClock', variants: ['filling', 'tipping'], triangles: 240, ...still, vary: SNUG },
+  farmHatch: { name: 'Slatted hatch', group: 'station', builder: 'farmHatch', variants: ['shut', 'open'], triangles: 160, ...still, vary: SNUG },
+  farmSmallChest: { name: 'Small collector chest', group: 'station', builder: 'farmSmallChest', variants: ['empty', 'half', 'full'], triangles: 300, ...still, vary: SNUG },
+  farmBigChest: { name: 'Big collector chest', group: 'station', builder: 'farmBigChest', variants: ['empty', 'half', 'full'], triangles: 300, ...still, vary: SNUG },
+  farmChute: { name: 'Chute', group: 'station', builder: 'farmChute', variants: ['straight', 'fromLeft', 'fromRight'], triangles: 120, ...still, vary: SNUG },
+  farmChuteFilter: { name: 'Chute filter sign', group: 'station', builder: 'farmChuteFilter', variants: ['everything', 'only', 'overflow'], triangles: 80, ...still, vary: SNUG },
+  farmStorehouse: { name: 'Storehouse', group: 'station', builder: 'farmStorehouse', variants: ['stocked'], triangles: 300, ...still, vary: SNUG },
+  farmDen: { name: 'Fox den', group: 'station', builder: 'farmDen', variants: ['hollow'], triangles: 170, ...still, vary: SNUG },
+  farmJobPost: { name: 'Job post', group: 'station', builder: 'farmJobPost', variants: ['posted'], triangles: 110, ...still, vary: SNUG },
+
   rigChannel: { name: 'Water channel', group: 'station', builder: 'rigChannel', variants: ['armed'], triangles: 70, ...still, vary: SNUG },
   rigChannelSpent: { name: 'Dry water channel', group: 'station', builder: 'rigChannelSpent', variants: ['spent'], triangles: 90, ...still, vary: SNUG },
 
