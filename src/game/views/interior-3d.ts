@@ -13,7 +13,16 @@ import {
 import { lodgeFloor } from '../../features/props/builders/lodge-floor.ts';
 import { P } from '../../features/props/palette.ts';
 import { Shape } from '../../features/props/shape.ts';
-import { sizeOf, type RoomDef } from '../interiors/rooms.sim.ts';
+import { sizeOf, type RoomDef, type RoomId } from '../interiors/rooms.sim.ts';
+
+import { granaryFurniture } from './granary-furniture.ts';
+import { farmhouseFurniture } from './farmhouse-furniture.ts';
+import { kennelFurniture } from './kennel-furniture.ts';
+
+type Furniture = (s: Shape, x: number, z: number, width: number) => void;
+const WORK_ROOMS: Record<Exclude<RoomId, 'lodge'>, Partial<Record<string, Furniture>>> = {
+  granary: granaryFurniture, farmhouse: farmhouseFurniture, kennel: kennelFurniture,
+};
 
 export const WALL = 2.8;
 export const FRONT_WALL = 0.5;
@@ -78,9 +87,11 @@ function shell(s: Shape, glass: Shape, room: RoomDef) {
       );
     }
   }
-  lodgePennon(s, 7.92, 2.64, 0.77, 1.24);
-  lodgeHops(s, 3.91, 0.77, 1.94);
-  lodgeHops(s, 9.43, 0.77, 2.64);
+  if (room.id === 'lodge') lodgePennon(s, 7.92, 2.64, 0.77, 1.24);
+  if (room.id === 'lodge' || room.id === 'farmhouse') {
+    lodgeHops(s, 3.91, 0.77, 1.94);
+    lodgeHops(s, 9.43, 0.77, 2.64);
+  }
   windowBay(s, glass, 5.1);
   windowBay(s, glass, 10.86);
   for (const x of [0.52, w - 0.52]) {
@@ -115,8 +126,9 @@ export function buildRoom3d(room: RoomDef): Room3d {
   const s = new Shape(352),
     glass = new Shape(353);
   shell(s, glass, room);
-  let hx = 0,
-    hz = 0,
+  // The west shelf carries a lamp. A working hearth supplies the warm light in rooms that have one.
+  let hx = 0.81,
+    hz = 4.67,
     cx = 0,
     cz = 0;
   const shade: Array<[number, number, number, number]> = [];
@@ -124,6 +136,21 @@ export function buildRoom3d(room: RoomDef): Room3d {
     for (let x = 0; x < w; x++) {
       const ch = room.grid[z][x];
       if (room.grid[z][x - 1] === ch || room.grid[z - 1]?.[x] === ch) continue;
+      if (room.id !== 'lodge') {
+        const build = WORK_ROOMS[room.id][ch];
+        if (!build) continue;
+        let width = 1, depth = 1;
+        while (room.grid[z][x + width] === ch) width++;
+        while (room.grid[z + depth]?.[x] === ch) depth++;
+        build(s, x, z, width);
+        shade.push([x + width / 2, z + depth / 2, width / 2 + 0.28, depth / 2 + 0.24]);
+        if (ch === 'h') { hx = x + 1.5; hz = z + 0.74; }
+        if (ch === 't') {
+          cx = x + (room.id === 'granary' ? 0.3 : 1.65);
+          cz = z + 0.55;
+        }
+        continue;
+      }
       switch (ch) {
         case 'h':
           lodgeHearth(s, x, z);
