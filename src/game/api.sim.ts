@@ -1140,6 +1140,13 @@ export interface FarmsApi {
   cut?(x: number, z: number): readonly Stack[] | null;
   /** What the chest or table on this column holds (the storage module's inventory, as stacks), or null for none. */
   store?(x: number, z: number): readonly Stack[] | null;
+  /**
+   * For the machines system: a good set loose on the land by something that is not a farm, such as a pump's output
+   * or a broken chest's goods. On the board it floats, is picked up and is taken by a chest's mouth or a chute like
+   * a farm's good, and counts for no farm. False off the land, where a good already lies, or for a good the land
+   * does not carry; the caller keeps it then.
+   */
+  drop?(x: number, z: number, item: ItemId, count: number): boolean;
 }
 
 /** What one column of the land shows through the lens. */

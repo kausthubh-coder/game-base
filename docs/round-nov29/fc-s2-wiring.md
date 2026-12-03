@@ -36,3 +36,16 @@ is sampled from the world as it stands.
   fields. Delete the old reader when S7 moves those readers to pips.
 - `content/creatures.ts` still has the old wild `mossling` creature at the pond rocks. It gives moss straight to
   the bag, beside the land's Mosslings. Its owner should remove it.
+
+## Two calls for S1 and S4, found by `stone-by-quest-5`
+
+S4's `stone-by-quest-5` is not in `scenarios/all.sim.ts`. With the land in the game it fails at "the deepened
+ditch still holds water", for two reasons:
+
+1. On the land, `machines` leaves water to the board and never sets `hole.wet` (`flow()` skips land holes, and
+   `deepen()` sets it false). One line in `flow()` would fix it: on the land, `hole.wet = land.water(x, z)`.
+2. The lab spreads water only to a neighbour at the same height or lower (`farming-lab/board.sim.ts`, the water
+   spread in `derive`). A deepened tile is one lower, so every ditch tile past it goes dry. On the homestead that
+   means a player who deepens a tile of the day-one trench for a stone dries the field past it. Either the deepen
+   should only work at a ditch's end, or the lab's water should carry a level (the spring's height) and fill
+   tiles at or below it.

@@ -15,11 +15,12 @@ import { ALMANAC_BOOK } from '../content/almanac.ts';
 import type {
   Actor as GameActor, FarmsApi, FlagValue, FoundFarm, Game, LandCreature, LandGood, LandSound, LandTile, Stack,
 } from '../api.sim.ts';
-import { take } from '../farming-lab/goods.sim.ts';
+import { spotFree, take } from '../farming-lab/goods.sim.ts';
 import { labChests, type ChestPort } from '../farming-lab/chests.sim.ts';
 import type { Farm } from '../farming-lab/farms.sim.ts';
 import { BRAMBLE, CAMPAIGN_PROFILE, MOSSLING, THISTLEHOG, darkAt, steps } from '../farming-lab/numbers.sim.ts';
-import type { Actor, Item, LabEvent, Species } from '../farming-lab/state.sim.ts';
+import { ITEMS, type Actor, type Item, type LabEvent, type Species } from '../farming-lab/state.sim.ts';
+import type { StoreApi } from '../machines/store.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import {
   armCut, blankBoard, boardSound, createBoard, gridOf, goodState, lensOf, loadBoard, pristineLand, saveBoard, setUntouched,
@@ -124,20 +125,8 @@ function untouchedOf(seed: number, b: LandBounds): ColumnWorld {
   return w;
 }
 
-/**
- * What the board needs of the game's chests: the storage module's chests as the machines system keeps them
- * (`machines.store`, slice S4). Read by shape, so the farms build with or without it.
- */
-export interface StorePort {
-  chestAt(x: number, z: number, y?: number): string | null;
-  room(chest: string): number;
-  count(chest: string, item: ItemId): number;
-  contents(chest: string): readonly { good: ItemId; count: number }[];
-  put(chest: string, item: ItemId, n: number): number;
-  take(chest: string, item: ItemId, n: number): number;
-  /** A chute tile in this column takes up to `n` of a good the board offers it, and says how many. */
-  offer?(x: number, z: number, item: ItemId, n: number): number;
-}
+/** What the board needs of the game's chests: the storage module's chests as the machines system keeps them (S4). */
+export type StorePort = Pick<StoreApi, 'chestAt' | 'room' | 'count' | 'contents' | 'put' | 'take' | 'offer'>;
 
 /** The game day's dial runs 20 minutes; the weather clock's day is the same day at its own scale. */
 const DIAL_SCALE = WEATHER_DAY / CAMPAIGN_PROFILE.dayLength;
@@ -182,7 +171,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
 
   // ------------------------------------------------------------------------------------ the chest port
 
-  const store = (): StorePort | undefined => (sys.machines as unknown as { store?: StorePort } | undefined)?.store;
+  const store = (): StorePort | undefined => sys.machines?.store;
   /** The game's chest in a tile's column, or null when the game keeps none there (the lab's stores then hold it). */
   const chestOf = (i: number): { port: StorePort; id: string } | null => {
     const port = store();
@@ -216,7 +205,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
   /** A loose good on a chute tile is offered to the chute; what it takes leaves the board as got by a chest. */
   function offer(b: Board) {
     const port = store();
-    if (!port?.offer) return;
+    if (!port) return;
     const { s } = b.run;
     let took = false;
     for (const g of s.goods) {
@@ -686,6 +675,14 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       setNum(FARM_FLAG.armCut, armCuts);
       hear(board, board.drain());
       return [{ id: 'wheat', count: n }];
+    },
+    drop(x, z, item, count) {
+      const i = at(x, z);
+      if (!board || i < 0 || count <= 0 || !(item in ITEMS) || !spotFree(board.run, i)) return false;
+      const s = board.run.s;
+      // Made by no producer: its `made` is no event, so a hand or a chest that gets it counts it for no farm.
+      s.goods.push({ id: s.nextId++, at: i, item: item as Item, count, made: -1, t: 0, rolling: false, held: 0 });
+      return true;
     },
     store(x, z) {
       const i = at(x, z);
