@@ -10,6 +10,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { CREATURES } from '../content/creatures.ts';
+import { PLACE_SPOTS } from '../content/opening.ts';
 import { PEOPLE } from '../content/people.ts';
 import { PETS } from '../content/pets.ts';
 import { QUESTS } from '../content/quests.ts';
@@ -156,7 +157,8 @@ describe('the joins', () => {
     for (const pet of PETS) names.add(pet.home);
     for (const kind of CREATURES) if (kind.appears.around !== 'player') names.add(kind.appears.around.place);
     for (const quest of QUESTS) for (const step of quest.steps) if (step.place) names.add(step.place);
-    const known = new Set(p.sys.region.places().map((place) => place.name));
+    // Saltgate's spots are answered by the opening, not listed among the region's places.
+    const known = new Set([...p.sys.region.places().map((place) => place.name), ...Object.keys(PLACE_SPOTS)]);
     expect([...names].filter((name) => !known.has(name))).toEqual([]);
 
     // And each person stands at theirs, on ground, when the player comes to town.
