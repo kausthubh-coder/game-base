@@ -236,14 +236,73 @@ export const ARRIVAL_IRRIGATION = {
 } as const;
 box(ARRIVAL_FIELD.x0, ARRIVAL_FIELD.soilY, ARRIVAL_FIELD.z0, ARRIVAL_FIELD.x1, ARRIVAL_FIELD.soilY, ARRIVAL_FIELD.z1, 'tilled_soil');
 
-/** A place for one fence within reach of the pond's damp, shaded stones. */
-export const FIRST_MOSS_PEN = { x: 8.5, y: GRANT_GROUND, z: -226.5 } as const;
-export const MOSS_PEN_APPROACH = { x: 10.5, y: GRANT_GROUND, z: -226.5 } as const;
-export const MOSS_PEN_ALTERNATES = [
-  { x: 7.5, y: GRANT_GROUND, z: -226.5 },
-  { x: 10.5, y: GRANT_GROUND, z: -228.5 },
-  { x: 10.5, y: GRANT_GROUND, z: -229.5 },
-] as const;
+// ---- the farms' plan: where each farm of act 1 starts on the land (docs/round-nov29/farming-campaign.md 1.9 and
+// 2.3). The farms system reads it: its tiles are seeded from it, and its creatures come in from it. Only four
+// things here are blocks: the lesson stone, the garden's spring, and the Rootsnare's bed and roof. The rest is
+// where the farms system plants or spawns things.
+const g0 = GRANT_GROUND;
+/** The Mossling lesson: a flat stone under its own oak, two digs north of the day-one trench (z -229). */
+const LESSON_STONE = { x: 10, z: -232 } as const;
+/** The dead garden's spring: a seep that keeps the bed beside it damp, by the fox's den. */
+const GARDEN_SPRING: readonly (readonly [number, number])[] = [[GARDEN.x + 5, GARDEN.z + 2], [GARDEN.x + 5, GARDEN.z + 3]];
+/**
+ * The Rootsnare's bed: three tiles of dry soil under a plank roof on four posts, on the level ground east of the
+ * grant and north of the pond. The grant itself stays open meadow for the player to build on.
+ */
+const ROOTSNARE_BED = { x0: 0, x1: 2, z: -235 } as const;
+one(LESSON_STONE.x, g0 - 1, LESSON_STONE.z, 'stone');
+for (const [x, z] of GARDEN_SPRING) one(x, GARDEN_GROUND - 1, z, 'water');
+{
+  const { x0, x1, z } = ROOTSNARE_BED;
+  box(x0, g0 - 1, z, x1, g0 - 1, z, 'tilled_soil');
+  for (const px of [x0, x1]) for (const pz of [z - 1, z + 1]) box(px, g0, pz, px, g0 + 1, pz, 'oak_log');
+  box(x0, g0 + 2, z - 1, x1, g0 + 2, z + 1, 'oak_plank');
+}
+
+/** A column of the land, by x and z. */
+export type Tile = readonly [x: number, z: number];
+
+export interface FarmPlan {
+  /** The Mossling lesson of quest 5: the stone, and the two tiles the gold outline asks the player to dig. */
+  lesson: { stone: Tile; dig: readonly Tile[] };
+  /** Stones beside the pond that are damp and shaded on the untouched land, so a Mossling sheds there from day one. */
+  wildStones: readonly Tile[];
+  /** The thistlehog's run: two patches of thistles with its path between them. */
+  thistles: { west: readonly Tile[]; east: readonly Tile[] };
+  /** The fox's den in the dead garden. Its mouth is the tile it faces, where its seeds land. */
+  den: { at: Tile; mouth: Tile };
+  /** Reeds at the pond, where frogs and lanternflies come from. */
+  reeds: readonly Tile[];
+  /** The Rootsnare's roofed bed of dry soil. */
+  rootsnare: { bed: readonly Tile[]; roof: { x0: number; z0: number; x1: number; z1: number; y: number } };
+  /** Where each wild creature walks in from: the pond's edge, the wood's edge, the hill. */
+  comeFrom: { mossling: Tile; burrower: Tile; gearling: Tile };
+}
+
+export const FARM_PLAN: FarmPlan = {
+  lesson: { stone: [LESSON_STONE.x, LESSON_STONE.z], dig: [[LESSON_STONE.x, LESSON_STONE.z + 2], [LESSON_STONE.x, LESSON_STONE.z + 1]] },
+  // Beside the pool's north edge, under the oak north of the rocks.
+  wildStones: [[6, -231], [7, -231]],
+  thistles: {
+    west: [[-27, -244], [-26, -244], [-25, -244], [-26, -243]],
+    east: [[-19, -244], [-18, -244], [-17, -244], [-18, -243]],
+  },
+  // Inside the garden's fence, north of the spring, facing south onto open ground.
+  den: { at: [GARDEN.x + 6, GARDEN.z - 1], mouth: [GARDEN.x + 6, GARDEN.z] },
+  reeds: [[6, -228], [7, -228]],
+  rootsnare: {
+    bed: [[ROOTSNARE_BED.x0, ROOTSNARE_BED.z], [ROOTSNARE_BED.x0 + 1, ROOTSNARE_BED.z], [ROOTSNARE_BED.x1, ROOTSNARE_BED.z]],
+    roof: { x0: ROOTSNARE_BED.x0, z0: ROOTSNARE_BED.z - 1, x1: ROOTSNARE_BED.x1, z1: ROOTSNARE_BED.z + 1, y: g0 + 2 },
+  },
+  comeFrom: {
+    // The west bank of the pool, between the rocks and the oak.
+    mossling: [5, -231],
+    // The woods west of the dead garden, nearest the beds where carrots go.
+    burrower: [-92, -230],
+    // The rise north of the pond, within earshot of a wheel on the trench.
+    gearling: [12, -239],
+  },
+};
 
 // ---- the dead garden: four dry beds, a broken fence around them, and the ruin of a house to the north
 {
@@ -399,6 +458,12 @@ const PLACES: readonly PlanPlace[] = [
   { name: 'grant.center', x: GRANT.x + 14, y: GRANT_GROUND, z: GRANT.z + 14, label: 'Your plot' },
   { name: 'grant.rocks', x: 8, y: GRANT_GROUND, z: -228, label: 'Mossy rocks' },
   { name: 'dead.garden', x: GARDEN.x, y: GARDEN_GROUND, z: GARDEN.z, label: 'Dead garden' },
+  // The farms' places (FARM_PLAN). None is on the map: the player finds each by the quest that sends them there.
+  { name: 'moss.lesson', x: LESSON_STONE.x, y: GRANT_GROUND, z: LESSON_STONE.z + 1, label: '' },
+  { name: 'thistles', x: -22, y: GRANT_GROUND, z: -244, label: '' },
+  { name: 'fox.den', x: GARDEN.x + 6, y: GARDEN_GROUND, z: GARDEN.z, label: '' },
+  { name: 'pond.reeds', x: 7, y: GRANT_GROUND, z: -228, label: '' },
+  { name: 'rootsnare.bed', x: ROOTSNARE_BED.x0 + 1, y: GRANT_GROUND, z: ROOTSNARE_BED.z + 2, label: '' },
   // The camp. Only the fire is on the map.
   { name: 'camp', x: CAMP_AT.x, y: GRANT_GROUND, z: CAMP_AT.z, label: 'Camp' },
   { name: 'camp.seat', x: CAMP.seat.x, y: GRANT_GROUND, z: CAMP.seat.z, label: '' },
@@ -416,8 +481,11 @@ const PLACES: readonly PlanPlace[] = [
 ];
 
 const TREES: readonly PlanTree[] = [
-  // Over the mossy rocks: one north of them, one west, one north-east.
+  // Over the mossy rocks: one north of them, one west, one north-east. The north one's crown reaches the two wild
+  // stones by the pool (FARM_PLAN.wildStones), so they are shaded as well as damp.
   { x: 7, z: -233, kind: 'oak', size: 0.8 },
+  // The lesson stone's own oak, just north of it.
+  { x: 10, z: -233, kind: 'oak', size: 0.7 },
   { x: 3, z: -229, kind: 'oak', size: 0.6 },
   { x: 12, z: -233, kind: 'oak', size: 0.9 },
   // North and east of the grant, never south-east of it, so the plot stays in view. They stand clear of the Hall.
@@ -547,6 +615,8 @@ export const REGION: RegionPlan = {
     { x0: GRANT.x, z0: GRANT.z, x1: GRANT.x + GRANT.width - 1, z1: GRANT.z + GRANT.depth - 1 },
     around(STONE.x, STONE.z, 1),
     { x0: 3, z0: -233, x1: 14, z1: -226 },
+    // The Rootsnare's bed and its roof.
+    { x0: ROOTSNARE_BED.x0 - 1, z0: ROOTSNARE_BED.z - 2, x1: ROOTSNARE_BED.x1 + 1, z1: ROOTSNARE_BED.z + 2 },
     // The garden's beds and fence, and the ruin.
     { x0: GARDEN.x - 7, z0: GARDEN.z - 14, x1: GARDEN.x + 7, z1: GARDEN.z + 6 },
     // The Hall, its walls, and the few steps of open grass between its door and the grant.

@@ -35,25 +35,25 @@ test('the temporary guide names real source water and the complete authored dry 
   expect(ditch.hint).toContain('Leave the tilled soil in place.');
 });
 
-test('water alone keeps guidance; reaching the field ends it and survives Continue', () => {
+test('digging keeps guidance; the guide ends when the farms system counts earned damp soil, and stays ended after Continue', () => {
   const p = ditchPlay();
   if (!p.count('spade')) p.sys.inventory.add('spade', 1);
   p.sys.inventory.selected = p.sys.inventory.slots.findIndex(s => s?.id === 'spade');
   const tools = p.count('spade');
-  for (let x = 8; x <= 16; x++) {
+  for (let x = 8; x <= 17; x++) {
     p.teleport({ x: x + .5, z: -227 });
     expect(p.use(x, 21, -229)).toBe(true);
   }
   p.advance(1);
-  expect(p.sys.machines.holes().every(h => h.wet)).toBe(true);
-  expect(p.game.flags.is('step.ground.ditch')).toBe(false);
+  // Digging alone finishes nothing: the step reads `farm.soil.earned`, which the farms system counts from the land.
+  expect(p.game.flags.get('quest.ground.step')).toBe('ditch');
   expect(irrigationGuide(p.game.flags)).not.toBeNull();
   const q = p.reload(); q.advance(.1);
   expect(irrigationGuide(q.game.flags)).not.toBeNull();
-  q.teleport({ x: 17.5, z: -227 });
-  expect(q.use(17, 21, -229)).toBe(true);
-  q.advance(.5);
-  expect(q.game.flags.is('step.ground.ditch')).toBe(true);
+  // The farms system's count, set here by hand as it will be when water reaches the dry field.
+  q.game.flags.set('farm.soil.earned', 4);
+  q.advance(.6);
+  expect(q.game.flags.get('quest.ground.step')).not.toBe('ditch');
   expect(irrigationGuide(q.game.flags)).toBeNull();
   expect(q.count('spade')).toBe(tools);
   for (let x = ARRIVAL_IRRIGATION.field.x0; x <= ARRIVAL_IRRIGATION.field.x1; x++)

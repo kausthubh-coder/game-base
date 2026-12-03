@@ -6,6 +6,8 @@ import { CHOICES, QUEST_IDS } from '../content/ids.ts';
 import { QUESTS, satisfy, waitsFor, type Condition, type QuestDef } from '../content/quests.ts';
 import { GROUND, PLACES, stage } from '../story/fakes.ts';
 import { apply, holds } from './rules.sim.ts';
+import type { Land, LandGood, LandTile } from './land.sim.ts';
+import { FARM_PLAN } from '../content/region.ts';
 
 // ------------------------------------------------------------------------------------------ act 1's quests
 
@@ -51,7 +53,7 @@ test('a scene step waits for scene.<n>, a fight for fight.<n>.won, a choice for 
   expect(step('count', 'lynx').done).toEqual({ flag: FLAG.fightWon(5) });
   expect(step('kitchen', 'rooms').done).toEqual({ all: [{ flag: 'choice.hobb' }, { flag: 'choice.dax' }] });
   expect(step('stag', 'overgrowth').done).toEqual({ flag: 'fight.12.phase', atLeast: 2 });
-  expect(step('ground', 'ditch').done).toEqual({ flag: 'step.ground.ditch' });
+  expect(step('ground', 'ditch').done).toEqual({ flag: 'farm.soil.earned', atLeast: 1 });
   // skipTo picks each choice's first value.
   expect(satisfy(step('grantday', 'rack').done)).toEqual([{ flag: 'choice.weapon', value: CHOICES.weapon[0] }]);
 });
@@ -442,74 +444,213 @@ test('the grey fox pack marker points at its authored encounter, rather than the
  expect(Math.hypot(at.x-4,at.z+328)).toBeLessThan(1);
 });
 
-test('the first Mossling pen can be placed with one interaction from the bank, even with the first fence spot blocked', () => {
-  const p = newPlay({ seed: 41 });
-  p.sys.quests.skipTo('kitchen');
-  for (const flag of ['scene.18', 'step.kitchen.kitchen', 'step.kitchen.mosslings']) p.game.flags.set(flag, true);
-  p.teleport({ x: 10.5, z: -227.5 });
-  expect(p.sys.placeables.place('workbench', 10, 22, -226, 0)).not.toBeNull();
-  p.sys.inventory.add('plank', 2);
-  p.sys.inventory.add('fiber', 1);
-  p.advance(0.5);
+// ------------------------------------------------------------------------------------------ the farm steps
+// docs/round-nov29/farming-campaign.md 2.1 to 2.3. The farms system turns the land's events into flags; a quest
+// step reads them and nothing else. These tests drive the flags by hand, as the farms system will.
 
-  const step = () => p.sys.quests.tracked()?.steps.find((entry) => !entry.done);
-  expect(step()?.id).toBe('pen');
-  expect(step()?.text).toBe('Craft Fence at your workbench');
-  expect(step()?.cue).toContain('2 Planks and 1 Fiber');
-  expect(step()?.at).toEqual({ x: 10.5, y: 22, z: -225.5 });
-  expect(p.make('fence')).toBe(true);
-  p.advance(0.5);
-  expect(step()?.text).toContain('gold outline');
-  const at = step()?.at;
-  expect(at).toEqual({ x: 8.5, y: 22, z: -226.5 });
-  expect(step()?.cue).toMatch(/select Fence|move Fence to a quick slot/);
+/** Each farm step that changed, the flags that finish it, and the flags that used to and must not any more. */
+const FARM_STEPS: { quest: string; step: string; done: Record<string, number | boolean>; old: string[] }[] = [
+  { quest: 'ground', step: 'ditch', done: { 'farm.soil.earned': 1 }, old: ['step.ground.ditch', 'farm.field.built'] },
+  { quest: 'kitchen', step: 'mosslings', done: { 'farm.seen.mossling': true }, old: ['step.kitchen.mosslings'] },
+  { quest: 'kitchen', step: 'pen', done: { 'farm.moss.got': 1 }, old: ['farm.moss.built', 'step.kitchen.pen', 'farm.moss.living', 'farm.moss.made'] },
+  { quest: 'bench', step: 'posts', done: { 'farm.quill.got': 1 }, old: ['farm.quill.built', 'step.bench.posts', 'farm.quill.made'] },
+  { quest: 'copper', step: 'hedge', done: { 'farm.seed.made': 1 }, old: ['farm.seed.built', 'step.copper.hedge'] },
+  { quest: 'copper', step: 'burrower', done: { 'farm.seen.burrower': true }, old: ['step.copper.burrower'] },
+  { quest: 'copper', step: 'bait', done: { 'farm.copper.got': 3 }, old: ['farm.copper.built', 'step.copper.bait', 'farm.copper.made'] },
+  { quest: 'echo', step: 'bees', done: { 'farm.bee.got': 1 }, old: ['farm.bee.built', 'step.echo.bees', 'farm.bee.made'] },
+  { quest: 'uphill', step: 'wheel', done: { 'farm.wheel': true }, old: ['step.uphill.wheel'] },
+  { quest: 'uphill', step: 'pit', done: { 'farm.spring.got': 1 }, old: ['farm.spring.built', 'step.uphill.pit', 'farm.spring.made'] },
+  { quest: 'uphill', step: 'slick', done: { 'farm.pond.got': 1 }, old: ['farm.pond.built', 'step.uphill.slick', 'farm.pond.made'] },
+  { quest: 'uphill', step: 'terrace', done: { 'farm.field.pips': 2 }, old: ['step.uphill.terrace', 'farm.field.living'] },
+  { quest: 'lights', step: 'hatch', done: { 'farm.rope.got': 1 }, old: ['farm.rope.built', 'step.lights.hatch', 'farm.rope.made'] },
+  { quest: 'lights', step: 'trap', done: { 'farm.dust.got': 1 }, old: ['farm.dust.built', 'step.lights.trap', 'farm.dust.made'] },
+  { quest: 'lights', step: 'sensors', done: { 'crafted.sensor': true, 'crafted.switch_lamp': true }, old: ['step.lights.sensors'] },
+  { quest: 'lights', step: 'ring', done: { 'farm.lamps': 6, 'farm.copper.living': true }, old: ['step.lights.ring'] },
+  { quest: 'itself', step: 'arms', done: { 'farm.arm.cut': 1 }, old: ['step.itself.arms'] },
+  { quest: 'itself', step: 'chutes', done: { 'step.itself.chutes': true }, old: ['farm.field.built'] },
+  { quest: 'itself', step: 'stand', done: { 'farm.handsfree.day': true }, old: ['step.itself.stand', 'farm.handsfree'] },
+  { quest: 'roofs', step: 'furrow', done: { 'farm.churned': 12, 'farm.plough.made': 1 }, old: ['farm.plough.built', 'farm.plough.got'] },
+];
 
-  const continued = p.reload();
-  continued.advance(0.5);
-  const resumedStep = () => continued.sys.quests.tracked()?.steps.find((entry) => !entry.done);
-  expect(resumedStep()?.at).toEqual(at);
-  expect(continued.sys.placeables.place('chest', 8, 22, -227, 0)).not.toBeNull();
-  continued.advance(0.5);
-  expect(resumedStep()?.at).toEqual({ x: 7.5, y: 22, z: -226.5 });
-  const before = continued.count('fence');
-  expect(continued.sys.inventory.held()?.id).not.toBe('fence');
-  expect(continued.interact()).toBe('Place 1 Fence');
-  continued.interact();
-  expect(continued.count('fence')).toBe(before - 1);
-  continued.advance(3);
-  expect(continued.sys.farms.get('moss')?.living).toBe(true);
-  expect(resumedStep()?.id).toBe('rooms');
-  expect(resumedStep()?.cue).toContain('Pen ready. Leave it on Give');
+/** A stage with the quest open at the step before `step`, every earlier step done by its own flags. */
+function openAt(quest: string, step: string) {
+  const s = stage({ story: false });
+  s.run(0.05);
+  s.game.systems.quests.skipTo(quest as never);
+  s.run(0.05);
+  const def = QUESTS.find((q) => q.id === quest)!;
+  for (const before of def.steps) {
+    if (before.id === step) break;
+    for (const effect of satisfy(before.done)) apply(s.game, effect);
+    s.run(0.6);
+  }
+  return s;
+}
 
-  expect(p.take('fence')).toBe(true);
-  const build = p.sys.build;
-  build.setActive(true);
-  p.advance(0.5);
-  expect(step()?.cue).toBe('Left-click the outlined spot once.');
-  build.point({ x: 8, y: 21, z: -227, nx: 0, ny: 1, nz: 0 });
-  expect(build.press()).toBe(true);
-  expect(build.release()).toBe(1);
-  p.advance(3);
-  expect(p.sys.farms.get('moss')?.living).toBe(true);
+test('each farm step of the campaign is finished by its farm flags and by nothing else', () => {
+  for (const row of FARM_STEPS) {
+    const name = `${row.quest}.${row.step}`;
+    const s = openAt(row.quest, row.step);
+    expect(s.game.flags.get(`quest.${row.quest}.step`), name).toBe(row.step);
+    // What used to finish it, and the farm flags that are not enough: the step stays open.
+    for (const flag of row.old) s.game.flags.set(flag, true);
+    s.run(0.6);
+    expect(s.game.flags.get(`quest.${row.quest}.step`), `${name} after its old flags`).toBe(row.step);
+    // A count one short of what it asks leaves it open too.
+    const entries = Object.entries(row.done);
+    for (const [flag, value] of entries) s.game.flags.set(flag, typeof value === 'number' ? value - 1 : false);
+    s.run(0.6);
+    expect(s.game.flags.get(`quest.${row.quest}.step`), `${name} one short`).toBe(row.step);
+    // Every flag but the last is not enough either.
+    for (const [flag, value] of entries.slice(0, -1)) s.game.flags.set(flag, value);
+    s.run(0.6);
+    expect(s.game.flags.get(`quest.${row.quest}.step`), `${name} with all but one`).toBe(row.step);
+    const [lastFlag, lastValue] = entries.at(-1)!;
+    s.game.flags.set(lastFlag, lastValue);
+    s.run(0.6);
+    expect(s.game.flags.get(`quest.${row.quest}.step`), `${name} done`).not.toBe(row.step);
+    expect(s.events('quest.step').some((e) => (e as { quest: string; step: string }).step === row.step && (e as { quest: string }).quest === row.quest), name).toBe(true);
+  }
 });
 
-test('the pen quest points back to a misplaced pond fence when the bag is out of Fence', () => {
+test('Bramble\'s furrow is a new step of Three roofs, after the yard', () => {
+  const roofs = QUESTS.find((q) => q.id === 'roofs')!;
+  const ids = roofs.steps.map((step) => step.id);
+  expect(ids.indexOf('furrow')).toBe(ids.indexOf('yard') + 1);
+});
+
+test('no written line of the quests or the farm panel says Mossling pen', async () => {
+  const { FARMS } = await import('../content/farms.ts');
+  const words = JSON.stringify([QUESTS, FARMS]);
+  expect(words).not.toMatch(/mossling pen/i);
+  expect(FARMS.find((farm) => farm.id === 'moss')!.name).toBe('Mossling stones');
+  const pen = QUESTS.find((q) => q.id === 'kitchen')!.steps.find((step) => step.id === 'pen')!;
+  expect(pen.text).toBe('Make a wet, shaded stone, and pick up the moss a Mossling leaves on it');
+  // The line after it: the first farm pays for its own better build.
+  expect(pen.hint).toContain('collector chest: 2 moss fiber');
+});
+
+test('skipping past a farm step leaves its flags, and the farm built, as getting its good would', () => {
+  const s = stage({ story: false });
+  s.run(0.05);
+  s.game.systems.quests.skipTo('greywood');
+  expect(s.game.flags.get('farm.moss.got')).toBe(1);
+  expect(s.game.flags.is('farm.moss.built')).toBe(true);
+  expect(s.game.flags.is('farm.seen.mossling')).toBe(true);
+  s.game.systems.quests.skipTo('count');
+  expect(s.game.flags.get('farm.copper.got')).toBe(3);
+  expect(s.game.flags.is('farm.copper.built')).toBe(true);
+  expect(s.game.flags.is('farm.quill.built')).toBe(true);
+  // A step that asks only for goods made leaves no `got`, and so no `built`: the hedge.
+  expect(s.game.flags.get('farm.seed.made')).toBe(1);
+});
+
+test('making an item sets crafted.<item> once, and the sensors step waits for both makes', () => {
+  const s = openAt('lights', 'sensors');
+  s.game.events.emit('item.crafted', { id: 'sensor', count: 1, station: 'workbench' });
+  s.run(0.6);
+  expect(s.game.flags.is('crafted.sensor')).toBe(true);
+  expect(s.game.flags.get('quest.lights.step')).toBe('sensors');
+  s.game.events.emit('item.crafted', { id: 'switch_lamp', count: 1, station: 'workbench' });
+  s.run(0.6);
+  expect(s.game.flags.get('quest.lights.step')).toBe('ring');
+  // The ring counts lamps on the tracker.
+  s.game.flags.set('farm.lamps', 4);
+  s.run(0.6);
+  const ring = s.game.systems.quests.tracked()!.steps.find((step) => step.id === 'ring')!;
+  expect([ring.have, ring.need]).toEqual([4, 6]);
+});
+
+test('the bait step counts the copper got on the tracker', () => {
+  const s = openAt('copper', 'bait');
+  s.game.flags.set('farm.copper.got', 2);
+  s.run(0.6);
+  const bait = () => s.game.systems.quests.tracked()!.steps.find((step) => step.id === 'bait')!;
+  expect([bait().have, bait().need, bait().done]).toEqual([2, 3, false]);
+  s.game.flags.set('farm.copper.got', 3);
+  s.run(0.6);
+  expect([bait().have, bait().need, bait().done]).toEqual([3, 3, true]);
+});
+
+// ------------------------------------------------------------------------------------------ the Mossling stone's cue
+
+/** A land as the farms system will offer it, with tiles and goods the test sets. */
+function fakeLand() {
+  const tiles = new Map<string, LandTile>();
+  const goods: LandGood[] = [];
+  const land: Land & { all(): never[]; get(): undefined } = {
+    inside: () => true,
+    tile: (x, z) => tiles.get(`${x},${z}`) ?? { water: 'dry', light: 'sun', surface: 'grass', moss: 0 },
+    goods: () => goods,
+    all: () => [],
+    get: () => undefined,
+  };
+  const stone = (x: number, z: number, moss: number): void => void tiles.set(`${x},${z}`, { water: 'damp', light: 'none', surface: 'stone', moss });
+  return { land, goods, stone };
+}
+
+test('the Mossling step\'s cue follows the land: find a stone, wait for moss, pick up the tuft', () => {
+  const s = openAt('kitchen', 'pen');
+  const { land, goods, stone } = fakeLand();
+  s.game.systems.farms = land as never;
+  const pen = () => s.game.systems.quests.tracked()!.steps.find((step) => step.id === 'pen')!;
+  const [lx, lz] = FARM_PLAN.lesson.stone;
+  Object.assign(s.game.player.pos, { x: lx + 0.5, y: GROUND, z: lz + 3.5 });
+
+  s.run(0.6);
+  expect(pen().text).toBe('Make a wet, shaded stone, and pick up the moss a Mossling leaves on it');
+  expect(pen().cue).toBe('Mosslings want stone that is wet and out of the sun.');
+
+  // Moss on the wild stones by the pond is not the player's: the cue does not move.
+  for (const [x, z] of FARM_PLAN.wildStones) stone(x, z, 1);
+  goods.push({ item: 'moss_fiber', x: FARM_PLAN.wildStones[0][0], z: FARM_PLAN.wildStones[0][1], state: 'resting' });
+  s.run(0.6);
+  expect(pen().cue).toBe('Mosslings want stone that is wet and out of the sun.');
+
+  // The lesson stone made damp and dark: moss comes.
+  stone(lx, lz, 0.4);
+  s.game.events.emit('block.broken', { x: lx, y: GROUND - 1, z: lz + 1, id: 0, by: 'player' });
+  s.run(0.6);
+  expect(pen().cue).toBe('Moss is coming. Wait for a Mossling.');
+  expect([pen().at!.x, pen().at!.z]).toEqual([lx + 0.5, lz + 0.5]);
+
+  // A tuft on it: pick it up. One in the player's hand is not lying there.
+  goods.push({ item: 'moss_fiber', x: lx, z: lz, state: 'held' });
+  s.run(0.6);
+  expect(pen().cue).toBe('Moss is coming. Wait for a Mossling.');
+  goods.push({ item: 'moss_fiber', x: lx, z: lz, state: 'resting' });
+  s.run(0.6);
+  expect(pen().cue).toBe('Pick up the tuft.');
+  expect([pen().at!.x, pen().at!.z]).toEqual([lx + 0.5, lz + 0.5]);
+  expect(pen().done).toBe(false);
+
+  // Only the farms system's count finishes it.
+  s.game.flags.set('farm.moss.got', 1);
+  s.run(0.6);
+  expect(s.game.flags.get('quest.kitchen.step')).toBe('rooms');
+});
+
+test('without a land the Mossling step shows its own words and points at the lesson stone\'s place', () => {
+  const s = openAt('kitchen', 'pen');
+  s.run(0.6);
+  const pen = s.game.systems.quests.tracked()!.steps.find((step) => step.id === 'pen')!;
+  expect(pen.cue).toBeUndefined();
+  expect(pen.text).toBe('Make a wet, shaded stone, and pick up the moss a Mossling leaves on it');
+});
+
+test('in the real game a fence by the pond does nothing for the Mossling step, and there is no fence prompt', () => {
   const p = newPlay({ seed: 41 });
   p.sys.quests.skipTo('kitchen');
-  for (const flag of ['scene.18', 'step.kitchen.kitchen', 'step.kitchen.mosslings']) p.game.flags.set(flag, true);
+  for (const flag of ['scene.18', 'step.kitchen.kitchen', 'farm.seen.mossling']) p.game.flags.set(flag, true);
   p.teleport({ x: 10.5, z: -227.5 });
-  expect(p.sys.placeables.place('fence', 10, 22, -225, 0)).not.toBeNull();
-  p.advance(3);
-  const step = p.sys.quests.tracked()?.steps.find((entry) => !entry.done);
-  expect(step?.id).toBe('pen');
-  expect(step?.text).toBe('Pick up a pond fence in Build mode (G)');
-  expect(step?.at).toEqual({ x: 10.5, y: 22, z: -224.5 });
-  p.sys.build.setActive(true);
-  p.sys.build.point({ x: 10, y: 22, z: -225, nx: 0, ny: 0, nz: -1 });
-  expect(p.sys.build.press()).toBe(true);
-  expect(p.count('fence')).toBe(1);
+  p.sys.inventory.add('fence', 2);
   p.advance(0.5);
-  expect(p.interact()).toBe('Place 1 Fence');
-  p.advance(3);
-  expect(p.sys.farms.get('moss')?.living).toBe(true);
+  expect(p.sys.quests.tracked()?.steps.find((entry) => !entry.done)?.id).toBe('pen');
+  // The old pond prompt is gone.
+  expect(p.interact()).not.toBe('Place 1 Fence');
+  expect(p.sys.placeables.place('fence', 10, 22, -226, 0)).not.toBeNull();
+  expect(p.sys.placeables.place('fence', 8, 22, -227, 0)).not.toBeNull();
+  p.advance(5);
+  expect(p.sys.quests.tracked()?.steps.find((entry) => !entry.done)?.id).toBe('pen');
+  expect(p.game.flags.get('quest.kitchen.step')).toBe('pen');
 });

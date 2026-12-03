@@ -12,6 +12,25 @@ The camera starts south-east of the hero and looks north-west. So tall things st
 
 To move something, change its numbers in `content/region.ts`, then run `bun tools/play-region-map.mjs` and look at `.artifacts/play/region-map.png`.
 
+## The farms' plan
+
+`FARM_PLAN` in `content/region.ts` is where each farm of act 1 starts on the land (`docs/round-nov29/farming-campaign.md`
+1.9 and 2.3). The farms system seeds its board from it and brings its creatures in from it.
+
+| Part | Where | What it is |
+|---|---|---|
+| `lesson` | A stone at (10, -232) under its own oak, and the two tiles between it and the day-one trench | The Mossling lesson of quest 5: two digs make it damp. A block of stone. |
+| `wildStones` | (6, -231) and (7, -231), by the pool | Damp and shaded on the untouched land, so a Mossling sheds there from the first day, unearned |
+| `thistles` | Two patches in the grant's north-west, 6 apart | The thistlehog's run, place `thistles` |
+| `den` | Inside the dead garden's fence, its mouth facing south | The fox's den, place `fox.den`. The garden's spring (two blocks of water) keeps the bed beside it damp, so a hedge fruits there before the hoe. |
+| `reeds` | The pool's south bank | Where frogs and lanternflies come from, place `pond.reeds` |
+| `rootsnare` | Three tiles of tilled soil under a plank roof on four log posts, east of the grant | The Rootsnare's bed, place `rootsnare.bed`. Blocks, so the untouched land is roofed and its rope is earned only once the player lets the sun in. |
+| `comeFrom` | The pool's west bank, the woods west of the garden, the rise north of the pond | Where Mosslings, Burrowers and Gearlings walk in from |
+
+None of these places is on the map. `src/game/region/farm-plan.test.ts` checks each against the real land: the wild
+stones damp and shaded, the lesson stone dry and shaded, damp soil in sun within eight of the den, the bed dry and
+roofed.
+
 ## Greenhollow, the whole map
 
 The first part sits inside the plan of all of Greenhollow (`src/game/content/greenhollow.ts`, 800 by 600 blocks,

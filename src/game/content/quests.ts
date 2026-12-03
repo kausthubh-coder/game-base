@@ -11,7 +11,7 @@ import type { EventName, FlagValue } from '../api.sim.ts';
 import { FLAG } from './flags.ts';
 import { sceneOf } from './scenes.ts';
 import {
-  CHOICES, LEDGER_SECTIONS, type ChoiceId, type FightNumber, type ItemId, type NpcId, type PlaceRef, type QuestId, type SceneNumber,
+  CHOICES, LEDGER_SECTIONS, type ChoiceId, type FarmId, type FightNumber, type ItemId, type NpcId, type PlaceRef, type QuestId, type SceneNumber,
   type StepKind,
 } from './ids.ts';
 
@@ -110,8 +110,8 @@ export interface StepDef {
   pet?: string;
   /** Until the bag holds `bag`, the quest mark and the waypoint go to these people instead: whoever hands it over. */
   first?: { bag: ItemId; npc: NpcId[] };
-  /** What the tracker counts: items in the bag, known facts on a page, or a pet's trust. */
-  count?: { bag: ItemId | ItemId[]; need: number } | { page: string } | { trust: string; need: number };
+  /** What the tracker counts: items in the bag, known facts on a page, a pet's trust, or a number flag. */
+  count?: { bag: ItemId | ItemId[]; need: number } | { page: string } | { trust: string; need: number } | { flag: string; need: number };
   /**
    * The conversation that offers this step, in ./dialogue.ts: the story director starts it once the step is open
    * and the player is at its place, unless someone in `npc` is in the world to be talked to.
@@ -182,8 +182,19 @@ const choice = (id: string, choices: ChoiceId[], text: string, extra: Extra = {}
   return { id, kind: 'choice', text, done: flags.length === 1 ? flags[0] : { all: flags }, gate: true, ...extra };
 };
 
-/** A quest whose skip effects are what its steps' flags need, then `gives`. */
-const quest = (def: Omit<QuestDef, 'skip'>, gives: Effect[] = []): QuestDef => ({ ...def, skip: [...def.steps.flatMap((step) => satisfy(step.done)), ...gives] });
+/**
+ * A quest whose skip effects are what its steps' flags need, then `gives`. A step that asks for a farm's good to
+ * be got also leaves that farm's `built`, which the farms system sets from the first `got`.
+ */
+const quest = (def: Omit<QuestDef, 'skip'>, gives: Effect[] = []): QuestDef => {
+  const steps = def.steps.flatMap((step) => satisfy(step.done));
+  const built: Effect[] = [];
+  for (const effect of steps) {
+    const got = 'flag' in effect ? /^farm\.([a-z]+)\.got$/.exec(effect.flag) : null;
+    if (got) built.push({ flag: FLAG.farmBuilt(got[1] as FarmId) });
+  }
+  return { ...def, skip: [...steps, ...built, ...gives] };
+};
 const after = (...ids: QuestId[]): QuestDef['starts'] => ({ after: ids.length === 1 ? ids[0] : ids });
 /** The quests a quest waits for. */
 export const waitsFor = (def: QuestDef): readonly QuestId[] =>
@@ -204,38 +215,37 @@ const ledger = (n: number): Condition => {
   return { any: picks };
 };
 
+/** A count of a farm's earned goods: `made` or `got`. */
+const goods = (farm: FarmId, how: 'made' | 'got', need = 1): Condition =>
+  ({ flag: how === 'made' ? FLAG.farmMade(farm) : FLAG.farmGot(farm), atLeast: need });
+/** A step the farms system finishes by its counters (docs/round-nov29/farming-campaign.md 2.1). Only those flags finish it. */
+const farm = (id: string, kind: StepKind, text: string, done: Condition, extra: Extra = {}): StepDef =>
+  ({ id, kind, text, done, gate: true, ...extra });
+
 const grantday = stub('grantday'), ground = stub('ground'), kitchen = stub('kitchen');
 const bench = stub('bench'), copper = stub('copper'), count = stub('count'), echo = stub('echo'), pump = stub('pump');
-const uphill = stub('uphill'), gallery = stub('gallery'), lights = stub('lights'), seeds = stub('seeds');
+const gallery = stub('gallery'), seeds = stub('seeds');
 const itself = stub('itself'), roofs = stub('roofs'), keystones = stub('keystones'), green = stub('green');
 const pilgrimage = stub('pilgrimage');
 
-export const MOSS_PEN_DIRECTIONS = {
-  bench: {
-    text: 'Make and place a workbench',
-    hint: 'Open the Bag and choose By hand. Craft a Workbench with 4 planks, then set it down.',
-  },
-  craft: {
-    text: 'Craft Fence at your workbench',
-    cue: 'Press E at the bench. Fence costs 2 Planks and 1 Fiber.',
-    hint: 'Walk to the marked workbench and press E. Click Fence in Make. One craft makes four pieces. You only need one for the pen.',
-  },
-  place: {
-    text: 'Place one Fence at the gold outline',
-    hint: 'Follow the marker to the see-through fence on the grass. Select Fence in a quick slot, press G, then left-click the outlined spot once. You can also stand beside the outline and use Place 1 Fence.',
-  },
-  pond: {
-    text: 'Place one Fence by damp, shaded stones',
-    cue: 'Clear a patch of grass beside the pond if the outline is missing.',
-    hint: 'Mosslings need exposed stones in shade with water within two blocks. Set one Fence near those stones.',
-  },
-  recover: {
-    text: 'Pick up a pond fence in Build mode (G)',
-    hint: 'Press G and click a fence you placed to take it back. If it was your last build, Z undoes it. Then follow the pond marker.',
-  },
+/**
+ * The tracker's words for the Mossling step (`kitchen.pen`), by what the land shows now. src/game/quests/moss-stone.sim.ts
+ * picks one from the farms system's lens.
+ */
+export const MOSS_STONE_CUES = {
+  /** No stone the player made is damp and out of the light. */
+  find: 'Mosslings want stone that is wet and out of the sun.',
+  /** Moss is growing on such a stone. */
+  growing: 'Moss is coming. Wait for a Mossling.',
+  /** A tuft lies there. */
+  tuft: 'Pick up the tuft.',
 } as const;
 
-export const MOSS_PEN_READY = 'Pen ready. Leave it on Give and walk over the Moss fiber the Mosslings drop.';
+/**
+ * The narrow shape the old fence guide (src/game/views/world-moss-pen-guide.view.ts) still reads. No step shows
+ * this text, so the guide never draws. It goes when slice S6 deletes that view.
+ */
+export const MOSS_PEN_DIRECTIONS = { place: { text: '' } } as const;
 
 export const QUESTS: readonly QuestDef[] = [
   // ---------------------------------------------------------------------------- chapter 1: the Shut Door
@@ -266,7 +276,7 @@ export const QUESTS: readonly QuestDef[] = [
     starts: after('grantday'),
     steps: [
       scene('landing', 7, 'Step off the ferry', { at: 'landing', place: 'landing' }),
-      ground('ditch', 'do', 'Dig one block deep from the pond to the marked dry field', { at: 'plot', place: 'plot.field', hint: 'Start at the pond\'s east edge. Use your spade to dig a connected trench one block deep until water touches the gold-outlined dry field. Leave the tilled soil in place.' }),
+      farm('ditch', 'do', 'Dig one block deep from the pond to the marked dry field', { flag: FLAG.soilEarned, atLeast: 1 }, { at: 'plot', place: 'plot.field', hint: 'Start at the pond\'s east edge. Use your spade to dig a connected trench one block deep until water touches the gold-outlined dry field. Leave the tilled soil in place.' }),
       ground('brambles', 'do', 'Cut back the brambles', { at: 'plot', place: 'plot' }),
       ground('camp', 'do', 'Pitch your tent and light a fire before dark', { at: 'plot', place: 'camp' }),
       scene('door', 8, 'Push the stone door in your hill', { at: 'hall', place: 'shut.door' }),
@@ -322,8 +332,11 @@ export const QUESTS: readonly QuestDef[] = [
     steps: [
       scene('gate', 18, 'Meet Hobb and Dax at your gate', { at: 'plot', place: 'grant.stone' }),
       kitchen('kitchen', 'do', 'Build an oven and a table: a kitchen', { at: 'plot', place: 'grant.center' }),
-      kitchen('mosslings', 'watch', 'Watch the mosslings on the wet stones by your pond', { at: 'plot.pond', place: 'grant.rocks', hint: 'The field book draws their page: damp stone, shade, and they pay in moss.' }),
-      { id: 'pen', kind: 'do', text: 'Build a Mossling pen', done: { flag: FLAG.farmBuilt('moss') }, gate: true, at: 'plot', place: 'grant.rocks' },
+      farm('mosslings', 'watch', 'Watch the mosslings on the wet stones by your pond', { flag: FLAG.farmSeen('mossling') }, { at: 'plot.pond', place: 'grant.rocks', hint: 'The field book draws their page: damp stone, shade, and they pay in moss.' }),
+      farm('pen', 'do', 'Make a wet, shaded stone, and pick up the moss a Mossling leaves on it', goods('moss', 'got'), {
+        at: 'plot', place: 'moss.lesson',
+        hint: 'Any stone works if water stands beside it and nothing lights it. Your first moss pays for a collector chest: 2 moss fiber, and the stones fill it for you.',
+      }),
       // The settlement's card: "E" by Hobb, pick a room, and she follows you there (src/game/settlement, `lead`).
       choice('rooms', ['hobb', 'dax'], 'Walk Hobb to her room, then Dax to his', { at: 'plot', place: 'grant.center', hint: 'Press E by Hobb for her card, pick a room, and walk her to it.' }),
       kitchen('beds', 'do', 'Stuff two more beds with moss, under a roof', { at: 'plot', place: 'grant.center' }),
@@ -354,7 +367,7 @@ export const QUESTS: readonly QuestDef[] = [
     starts: after('greywood'),
     steps: [
       bench('jacket', 'do', 'Pad your jacket with shed pelts and moss at the workbench', { at: 'plot', place: 'grant.center', hint: 'One more heart.' }),
-      { id: 'posts', kind: 'do', text: 'Set posts along the thistlehog\'s thistles', done: { flag: FLAG.farmBuilt('quill') }, gate: true, at: 'plot', place: 'grant.center', hint: 'It scratches on any post it passes and sheds quills.' },
+      farm('posts', 'do', 'Set a post beside the thistlehog\'s path between two thistle patches, and pick up a quill', goods('quill', 'got'), { at: 'plot', place: 'thistles', hint: 'It scratches on any post it passes and sheds a quill at its foot.' }),
       bench('kit', 'do', 'Make your kit\'s first quill strip', { at: 'plot', place: 'grant.center', hint: 'What a creature fears at home, it fears in a fight.' }),
     ],
   }),
@@ -365,9 +378,12 @@ export const QUESTS: readonly QuestDef[] = [
     summary: 'Your fox has been burying things, and something under the ground wants the carrots more than you do.',
     starts: after('bench'),
     steps: [
-      copper('hedge', 'do', 'Plant a berry hedge by your fox\'s den', { at: 'plot', place: 'dead.garden' }),
-      copper('burrower', 'watch', 'Watch the carrots at night', { at: 'plot', place: 'grant.center', hint: 'It comes up at the darkest carrots it can reach, and never under a light.' }),
-      { id: 'bait', kind: 'do', text: 'Build a bait field that brings every burrower to yours', done: { flag: FLAG.farmBuilt('copper') }, gate: true, at: 'plot', place: 'grant.center' },
+      farm('hedge', 'do', 'Plant a berry hedge on wet ground by the fox\'s den', goods('seed', 'made'), { at: 'plot', place: 'fox.den', hint: 'A hedge fruits on damp soil in sun. The fox eats the berries and digs you a seed packet at its den.' }),
+      farm('burrower', 'watch', 'Plant a carrot from the fox\'s seeds and watch it after dark', { flag: FLAG.farmSeen('burrower') }, { at: 'plot', place: 'dead.garden', hint: 'It comes up at a carrot it can smell, on dark soil, and never under a light.' }),
+      farm('bait', 'do', 'Shut a carrot in with stone so the Burrower circles it, and pick up its copper', goods('copper', 'got', 3), {
+        at: 'plot', place: 'dead.garden', count: { flag: FLAG.farmGot('copper'), need: 3 },
+        hint: 'Ringed in stone, it cannot reach the carrot. It works round the ring instead and comes up again and again on the dark soil beside it.',
+      }),
       choice('take', ['burrowers'], 'Give or take: let the burrowers feed, or dig one out', { at: 'plot', place: 'grant.center', talk: 'choice.burrowers', hint: 'Taking is quick, and it shows.' }),
       copper('bind', 'do', 'Bind your tool in copper and pick its fitting', { at: 'plot', place: 'grant.center' }),
     ],
@@ -403,7 +419,7 @@ export const QUESTS: readonly QuestDef[] = [
       scene('stone', 24, 'Touch the dull stone under the mural', { at: 'hall.mural', place: 'hall.mural' }),
       { id: 'vaults', kind: 'talk', text: 'The Custodian marks three vaults on your map', done: { flag: 'vaults.marked' }, gate: true, at: 'hall', talk: 'talk.vaults', hint: 'Go in any order. Each keeper asks for gear, and each vault for something you carry in.' },
       echo('shrine', 'do', 'Restore the shrine on the hill of the lone oak', { at: 'shrine-oak', place: 'shrine-oak', hint: 'Pick one more heart, or more stamina.' }),
-      echo('bees', 'do', 'Set a bee box inside your field, among flowers', { at: 'plot', place: 'grant.center', hint: 'Plant wall to wall and they leave.' }),
+      farm('bees', 'do', 'Set a bee box within four tiles of three flowers, and pick up a comb', goods('bee', 'got'), { at: 'plot', place: 'grant.center', hint: 'Flowers beside a crop make it grow faster. Plant wall to wall and there are no flowers.' }),
       choice('dinner', ['dinner'], 'Dinner. Grant Gus his rested field, or Hobb her window', { at: 'plot', place: 'grant.center', hint: 'Build a dinner table. In the evening sit down to it: the one you grant gives ten hearts. A dinner comes every third evening.' }),
     ],
   }),
@@ -429,11 +445,11 @@ export const QUESTS: readonly QuestDef[] = [
     summary: 'Your own machine, built from what the Pump House taught you. It does the pump\'s job and takes nothing.',
     starts: after('pump'),
     steps: [
-      uphill('wheel', 'do', 'Set a waterwheel in your stream', { at: 'plot', place: 'grant.center', hint: 'On flat water it makes 4 power, and more where the water drops.' }),
-      uphill('pit', 'do', 'Turn the gearlings into an unlit pit', { at: 'plot', place: 'grant.center' }),
+      farm('wheel', 'do', 'Set a waterwheel in running water', { flag: FLAG.wheel }, { at: 'plot', place: 'grant.rocks', hint: 'On flat water it makes 4 power, and more where the water drops. Its noise calls gearlings off the hill.' }),
+      farm('pit', 'do', 'Lay stone where a gearling drops or runs into it, and pick up a gear spring', goods('spring', 'got'), { at: 'plot', place: 'grant.rocks', hint: 'A gearling rolls straight for the wheel. Turn it with a fence so it falls onto stone first.' }),
       choice('take', ['gearlings'], 'Give or take: push each gearling on, or break one', { at: 'plot', place: 'grant.center', talk: 'choice.gearlings', hint: 'A broken gearling does not come back.' }),
-      uphill('slick', 'do', 'Hang a lamp at your pond\'s edge for frog slick', { at: 'plot.pond', place: 'grant.rocks' }),
-      uphill('terrace', 'do', 'Water your terrace past what a pumped field gives', { at: 'plot', place: 'grant.center' }),
+      farm('slick', 'do', 'Dig a dead-end ditch, stand a lamp at its end, and pick up frog slick after dark', goods('pond', 'got'), { at: 'plot.pond', place: 'pond.reeds', hint: 'A frog sits where the water stops, and snaps up the lanternflies the lamp draws in.' }),
+      farm('terrace', 'do', 'Grow more wheat in a day than a pumped field gives', { flag: FLAG.farmPips('field'), atLeast: 2 }, { at: 'plot', place: 'grant.center' }),
       { id: 'ledger', kind: 'do', text: 'Fill a section of the queen\'s ledger', done: ledger(1), gate: true, at: 'town.hall', place: 'town.hall' },
       scene('maren', 27, 'Queen Maren walks your rows', { at: 'plot', place: 'grant.center' }),
     ],
@@ -458,10 +474,10 @@ export const QUESTS: readonly QuestDef[] = [
     summary: 'The Gallery\'s lamps switch themselves. Yours can too, and then a farm runs when nobody is there.',
     starts: after('gallery'),
     steps: [
-      lights('hatch', 'do', 'Settle the rootsnare under a roof with a hatch', { at: 'plot', place: 'grant.center' }),
-      lights('trap', 'do', 'Build a lamp trap over a collector chest', { at: 'plot', place: 'grant.center' }),
-      lights('sensors', 'do', 'Make sensors and switchable lamps', { at: 'plot', place: 'grant.center' }),
-      lights('ring', 'do', 'Ring your land with lamps, and leave the bait field dark', { at: 'plot', place: 'grant.center' }),
+      farm('hatch', 'do', 'Let the rootsnare sleep in the sun, and pick up the rope it drops when the light goes', goods('rope', 'got'), { at: 'plot', place: 'rootsnare.bed', hint: 'It grows vine while it sleeps in sunlight, and lets go when it wakes. A hatch gives it light and dark in turns.' }),
+      farm('trap', 'do', 'Stand a lamp where lanternflies pass, and pick up glow dust', goods('dust', 'got'), { at: 'plot', place: 'pond.reeds', hint: 'At night they leave the reeds for the nearest lamp, and drop dust under each lamp they circle.' }),
+      farm('sensors', 'do', 'Make sensors and switchable lamps', { all: [{ flag: FLAG.crafted('sensor') }, { flag: FLAG.crafted('switch_lamp') }] }, { at: 'plot', place: 'grant.center' }),
+      farm('ring', 'do', 'Ring your land with lamps, and leave the bait field dark', { all: [{ flag: FLAG.lamps, atLeast: 6 }, { flag: FLAG.farmLiving('copper') }] }, { at: 'plot', place: 'grant.center', count: { flag: FLAG.lamps, need: 6 } }),
       { id: 'holt', kind: 'watch', text: 'A lamplighter stops at your gate', done: { flag: FLAG.settler('holt') }, gate: true, at: 'plot', place: 'grant.stone' },
       { id: 'ledger', kind: 'do', text: 'Fill another section of the ledger', done: ledger(2), gate: true, at: 'town.hall', place: 'town.hall' },
     ],
@@ -487,10 +503,10 @@ export const QUESTS: readonly QuestDef[] = [
     summary: 'Everything the three vaults taught you, on one hillside. When it works, you can walk away from it.',
     starts: after('seeds', 'uphill', 'lights'),
     steps: [
-      itself('arms', 'do', 'Build harvester arms', { at: 'plot', place: 'grant.center' }),
+      farm('arms', 'do', 'Build harvester arms', { flag: FLAG.armCut, atLeast: 1 }, { at: 'plot', place: 'grant.center', hint: 'An arm cuts the ripe crop in front of it and sows again.' }),
       choice('gus', ['gus'], 'Gus\'s own field: give it an arm, or leave it to Gus', { at: 'plot', npc: ['gus'], talk: 'choice.gus', hint: 'Nobody tells you which is right.' }),
-      itself('chutes', 'do', 'Lay chutes down the terrace to a collector chest', { at: 'plot', place: 'grant.center' }),
-      itself('stand', 'do', 'Stand back while the terrace runs itself', { at: 'plot', place: 'grant.center' }),
+      itself('chutes', 'do', 'Carry your wheat to a chest with no hand on it', { at: 'plot', place: 'grant.center', hint: 'A gate, a chute or a person can carry it. The step is done when the field\'s wheat reaches a chest by itself.' }),
+      farm('stand', 'do', 'Leave one farm alone for a whole day', { flag: FLAG.farmsHandsfreeDay }, { at: 'plot', place: 'grant.center' }),
       { id: 'tansy', kind: 'watch', text: 'A beekeeper comes up the road', done: { flag: FLAG.settler('tansy') }, gate: true, at: 'plot', place: 'grant.stone', hint: 'Three bee boxes, and nothing on Take for three days.' },
       { id: 'ledger', kind: 'do', text: 'Fill the last section of the queen\'s ledger', done: ledger(4), gate: true, at: 'town.hall', place: 'town.hall' },
     ],
@@ -507,6 +523,10 @@ export const QUESTS: readonly QuestDef[] = [
       scene('gate', 30, 'Three lit windows. Under the hill, the first Gate wakes', { at: 'hall', place: 'hall.gate' }),
       fight('boar', 11, 'Go back to the boar with Wren', { scene: 31, at: 'boar', place: 'boar', hint: 'Your Heartstone is 5 now. Break his guard, and be kind to him.' }),
       roofs('yard', 'do', 'Build Wren a beast yard beside water', { at: 'plot', place: 'grant.center' }),
+      farm('furrow', 'do', 'Set Wren\'s two posts and let Bramble plough', { all: [{ flag: FLAG.churned, atLeast: 12 }, { flag: FLAG.farmMade('plough'), atLeast: 1 }] }, {
+        at: 'plot', place: 'grant.center', count: { flag: FLAG.churned, need: 12 },
+        hint: 'Wren walks between her posts and Bramble churns the ground behind her. Fresh ground wears his tusks, and he drops a tip at a post.',
+      }),
     ],
   }),
 

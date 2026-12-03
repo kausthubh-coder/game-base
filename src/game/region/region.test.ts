@@ -33,10 +33,13 @@ const PLACES = [
   'bakery', 'gus.field', 'carpenter', 'kennel', 'river.bank', 'ferry',
   'shut.door', 'hall.door', 'hall.heart', 'hall.custodian', 'hall.gate', 'hall.mural',
   'camp', 'camp.seat', 'camp.edge', 'camp.trees',
+  'moss.lesson', 'thistles', 'fox.den', 'pond.reeds', 'rootsnare.bed',
 ];
 const TOWN_PLACES = ['town.square', 'lodge', 'granary', 'bakery', 'gus.field', 'carpenter', 'kennel', 'river.bank', 'ferry'];
 /** Spots the act's quests name under an older place, and Saltgate where the south road leaves the map (index.sim.ts). */
 const SPOTS = ['plot.pond', 'plot.field', 'plot.stone', 'plot.camp', 'town.green', 'saltgate'];
+/** The farms' places (FARM_PLAN): kept off the map, each found by the quest that sends the player there. */
+const FARM_SPOTS = ['moss.lesson', 'thistles', 'fox.den', 'pond.reeds', 'rootsnare.bed'];
 /** The city's places round the old town (content/town/city.ts). */
 const CITY_PLACES = cityPlan().places.map((p) => p.name).filter((name) => !PLACES.includes(name));
 
@@ -77,7 +80,7 @@ describe('places', () => {
       expect(p.name).toBe(name);
       // The spots inside Ilara's Hall are kept off the map: nobody knows what is behind the door. Of the camp,
       // only the fire is on the map.
-      if (!name.startsWith('hall.') && !name.startsWith('camp.')) expect(p.label.length, name).toBeGreaterThan(0);
+      if (!name.startsWith('hall.') && !name.startsWith('camp.') && !FARM_SPOTS.includes(name)) expect(p.label.length, name).toBeGreaterThan(0);
       expect(standable(world, p.at.x, p.at.y, p.at.z), `${name} at ${p.at.x}, ${p.at.y}, ${p.at.z}`).toBe(true);
       // The feet are on the ground there, not on a roof or in a hole.
       expect(Number.isInteger(p.at.y)).toBe(true);
