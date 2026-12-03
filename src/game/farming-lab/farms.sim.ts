@@ -1,7 +1,7 @@
 // Farms are found by counting (farming-campaign.md, 1.8). A farm is a group of tiles where earned goods were made,
 // joining tiles within 3; goods the untouched land would have made anyway never count. It is living once it has
 // made goods in two different periods, and stays living until it has made nothing for one hold. Its pips come
-// from its best three periods in a row inside the pips window. Nothing in the rules marks a farm; a chest's place
+// from its best three periods in a row inside the pips span. Nothing in the rules marks a farm; a chest's place
 // never makes one.
 import { LAB_GRID, type Grid } from './board.sim.ts';
 import { FARMS, LAB_PROFILE, TASTE, steps, type Profile } from './numbers.sim.ts';
@@ -37,7 +37,7 @@ export interface Farm {
   perMinute: number;
   pips: number;
   handsFree: boolean;
-  /** Goods a minute made in the light and in the dark over the pips window, for a skip. */
+  /** Goods a minute made in the light and in the dark over the pips span, for a skip. */
   rates: { light: Partial<Record<Item, number>>; dark: Partial<Record<Item, number>> };
   /** The producer of its last good, and the chest or table that last took one with no hand, or -1. */
   by: string;
@@ -57,7 +57,7 @@ export function findFarms(s: LabState, profile: Profile = LAB_PROFILE, g: Grid =
   const now = s.tick,
     cur = periodOf(now);
   const hold = steps(profile.hold),
-    window = Math.max(3, Math.round(profile.pipsWindow / FARMS.period));
+    span = Math.max(3, Math.round(profile.pipsWindow / FARMS.period));
   // Tiles still in an unbroken run, in tile order.
   const tiles = Object.keys(s.tally)
     .map(Number)
@@ -79,8 +79,8 @@ export function findFarms(s: LabState, profile: Profile = LAB_PROFILE, g: Grid =
     const last = Math.max(...tallies.map((t) => t.last));
     // Living: goods in two different periods of one unbroken run.
     if (Math.min(...tallies.map((t) => t.begun)) >= periodOf(last)) continue;
-    // Goods by period across the group, inside the pips window.
-    const from = cur - window + 1;
+    // Goods by period across the group, inside the pips span.
+    const from = cur - span + 1;
     const byPeriod: Map<number, PeriodTally> = new Map();
     const byTile = new Map<number, number>();
     for (const [k, t] of tallies.entries())
@@ -104,17 +104,17 @@ export function findFarms(s: LabState, profile: Profile = LAB_PROFILE, g: Grid =
       if (item === 'carrot_seeds' || item === 'sunroot_seeds') return (t.made.carrot_seeds ?? 0) + (t.made.sunroot_seeds ?? 0);
       return t.made[item] ?? 0;
     };
-    // Seconds of the window that have passed: the current period is only partly gone.
+    // Seconds of the span that have passed: the current period is only partly gone.
     const intoCur = (now - cur * periodSteps) / periodSteps;
     const best = (item: Item) => {
       const row = TARGET_ROW[item] ?? '';
       if (profile.byDay.includes(row)) {
         let n = 0;
         for (let p = from; p <= cur; p++) n += madeIn(p, item);
-        const minutes = (window - 1 + intoCur) * (FARMS.period / 60);
+        const minutes = (span - 1 + intoCur) * (FARMS.period / 60);
         return { fiveMin: n, perMinute: n / Math.max(1e-9, minutes) };
       }
-      // The best three periods in a row inside the window, as goods in 5 minutes.
+      // The best three periods in a row inside the span, as goods in 5 minutes.
       let top = 0;
       for (let q = cur; q >= from + 2; q--) {
         const n = madeIn(q, item) + madeIn(q - 1, item) + madeIn(q - 2, item);
@@ -128,7 +128,7 @@ export function findFarms(s: LabState, profile: Profile = LAB_PROFILE, g: Grid =
     for (const t of byPeriod.values())
       for (const [item, c] of Object.entries(t.made) as [Item, number][]) totals.set(item, (totals.get(item) ?? 0) + c);
     const lastTally = tallies.find((t) => t.last === last)!;
-    // A living farm with nothing in the window keeps its last good, at no pips.
+    // A living farm with nothing in the span keeps its last good, at no pips.
     let good: Item = totals.size ? [...totals.keys()][0] : lastTally.item,
       pips = -1,
       perMinute = 0,
@@ -155,7 +155,7 @@ export function findFarms(s: LabState, profile: Profile = LAB_PROFILE, g: Grid =
       lastFree += p.free;
     }
     const handsFree = lastMade > 0 && lastFree / lastMade >= FARMS.handsFree;
-    // Rates in the light and the dark over the window, from when its run began.
+    // Rates in the light and the dark over the span, from when its run began.
     const begun = Math.max(from, Math.min(...tallies.map((t) => t.begun)));
     let darkSteps = 0,
       allSteps = 0;
@@ -209,7 +209,7 @@ export function madeAndGot(s: LabState, item: Item) {
 
 /** Events the farms and quests still look at. */
 const KEEP_PERIODS = 6;
-/** Drops events older than the quests look at, and registry counts older than the window or a hold. */
+/** Drops events older than the quests look at, and registry counts older than the span or a hold. */
 export function trimEvents(s: LabState, profile: Profile = LAB_PROFILE) {
   const keep = KEEP_PERIODS * periodSteps;
   let n = 0;

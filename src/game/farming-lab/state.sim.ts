@@ -121,7 +121,7 @@ export interface Tally {
   item: Item;
   by: Producer;
   chest: number;
-  /** Its periods inside the pips window, oldest first. */
+  /** Its periods inside the pips span, oldest first. */
   periods: PeriodTally[];
 }
 
