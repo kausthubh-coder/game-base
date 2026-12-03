@@ -659,6 +659,21 @@ export function createLabView(
         // Parts with no model of their own yet borrow the nearest one; Astra draws them later.
         const piece = PIECE_OF[tile.part];
         if (piece) put(pieces[piece], x, y + 0.06, z, 0.86, 0.86, 0.86, 0, tile.part === 'den' ? 0x6b4a30 : undefined);
+        // Storage parts (round/storage): plain placeholders until the lab's world draws them. A chute is a
+        // wooden trough with a dark lip at the end it carries toward; the storehouse a crate under a roof.
+        if (tile.part === 'chute') {
+          const f = lab.s.tiles[cell(x, z)].face,
+            ew = f % 2 === 0,
+            dx = f === 0 ? 1 : f === 2 ? -1 : 0,
+            dz = f === 1 ? 1 : f === 3 ? -1 : 0;
+          put(top, x, y + 0.2, z, ew ? 1 : 0.46, 0.12, ew ? 0.46 : 1, 0, 0x9a7347);
+          put(top, x, y + 0.27, z, ew ? 0.96 : 0.3, 0.03, ew ? 0.3 : 0.96, 0, 0x5f4229);
+          put(top, x + dx * 0.4, y + 0.3, z + dz * 0.4, ew ? 0.12 : 0.5, 0.06, ew ? 0.5 : 0.12, 0, 0x3f2b1b);
+        }
+        if (tile.part === 'storehouse') {
+          put(top, x, y + 0.42, z, 0.86, 0.76, 0.86, 0, 0xa0805a);
+          put(top, x, y + 0.88, z, 1.02, 0.16, 1.02, 0, 0x6c4a31);
+        }
         if (tile.part === 'lamp') flat(glow, x, y + 0.09, z, 5.2, 5.2);
         if (tile.part === 'bridge') put(top, x, y + 0.06, z, 1.0, 0.08, 0.7, 0, 0x9a7347);
         if (tile.part === 'gate') {
