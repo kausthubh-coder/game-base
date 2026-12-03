@@ -1,7 +1,7 @@
 // A bug a playtest found (docs/bugs/round-bridge-rail-collision.md): the timber bridge into Hollowmere draws
 // rails, but a hero who walked sideways across one fell off the plank deck into the Mere. The rails stop the
 // hero at the deck's edge on both sides, and the deck is still walked end to end, dry.
-import { groundHeight } from '../../features/world/index.ts';
+import { groundHeight } from '../../features/world/terrain.sim.ts';
 import { REGION } from '../content/region.ts';
 import { onPath } from '../region/land.sim.ts';
 import { WATER_Y } from '../region/greenhollow-land.sim.ts';
