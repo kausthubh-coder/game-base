@@ -101,6 +101,10 @@ bool pSkinUv;
 // A lamp turns to the color of its light. A coal keeps its own color and gives it off.
 const FRAGMENT_COLOR = /* glsl */ `
 #include <color_fragment>
+#ifdef USE_COLOR_ALPHA
+  // A one-third covered pixel mask lets sprites and other props share the normal opaque depth pass.
+  if (diffuseColor.a < 1.0 && paintDither() >= diffuseColor.a) discard;
+#endif
 vec3 pOwnColor = diffuseColor.rgb;
 diffuseColor.rgb = mix(diffuseColor.rgb, uPropGlow, vPropGlow.x * 0.7);
 `;
