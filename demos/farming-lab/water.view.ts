@@ -44,6 +44,9 @@ export function channel(scene: THREE.Scene, quality: QualityValues) {
         float fork=abs(abs(lane)-(.22-crest)*.32);
         float wake=(1.-smoothstep(.012,.044,fork))*smoothstep(-.30,-.17,crest)*(1.-smoothstep(.17,.24,crest));
         color=mix(color,ivory,max(.40*stroke,.83*wake)*min(1.,length(flow)));
+        // Still water lies darker and greener than a running stream, so the two differ even in a still.
+        float still=1.-min(1.,length(flow));
+        color=mix(color,deep*.6+vec3(.01,.06,.03),still*.55);
         float source=step(1.5,water.z);
         vec2 vent=fract(at+.5)-.5;
         float ring=1.-smoothstep(.009,.033,abs(length(vent)-(.05+.24*fract(time*.72))));

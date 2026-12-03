@@ -15,11 +15,12 @@ import { ALMANAC_BOOK } from '../content/almanac.ts';
 import type {
   Actor as GameActor, FarmsApi, FlagValue, FoundFarm, Game, LandCreature, LandGood, LandSound, LandTile, Stack,
 } from '../api.sim.ts';
+import { recordGot } from '../farming-lab/events.sim.ts';
 import { spotFree, take } from '../farming-lab/goods.sim.ts';
 import { labChests, type ChestPort } from '../farming-lab/chests.sim.ts';
 import type { Farm } from '../farming-lab/farms.sim.ts';
 import { BRAMBLE, CAMPAIGN_PROFILE, MOSSLING, THISTLEHOG, darkAt, steps } from '../farming-lab/numbers.sim.ts';
-import { ITEMS, type Actor, type Item, type LabEvent, type Species } from '../farming-lab/state.sim.ts';
+import { ITEMS, type Actor, type Good, type Item, type LabEvent, type Species } from '../farming-lab/state.sim.ts';
 import type { StoreApi } from '../machines/store.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import {
@@ -331,6 +332,24 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     for (let x = box.x0; x < box.x1; x++) for (let z = box.z0; z < box.z1; z++) touch(x, z);
   });
 
+  /**
+   * A wild good, one the untouched land would have given anyway, that lies unpicked for a game day crumbles: it is
+   * gone and nothing is earned. So the wild Mosslings by the pond do not sit on their tufts for ever and hold the
+   * meadow's cap of Mosslings from the stones a player builds.
+   */
+  const CRUMBLE = steps(CAMPAIGN_PROFILE.dayLength);
+  const wild = (g: Good) => g.at >= 0 && !g.held && made.get(g.made)?.earned === false;
+  function crumble(b: Board) {
+    const s = b.run.s;
+    let gone = false;
+    for (const g of s.goods)
+      if (wild(g) && g.t >= CRUMBLE) {
+        g.at = -1;
+        gone = true;
+      }
+    if (gone) s.goods = s.goods.filter((g) => g.at >= 0);
+  }
+
   // Skipped time (1.6): a sleep or a wait plays no steps. The board pays each hands-free farm its counted rate for
   // the skipped light and dark, straight into its chest, and the flags and events follow from what it paid.
   /** The time of day at the last step: where a skip starts. */
@@ -339,7 +358,10 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     const b = board;
     if (!b || seconds <= 0) return;
     const { light, dark } = splitSkip(lastTime, seconds);
+    // The skipped time ages the wild goods too, so a night slept counts toward their crumbling.
+    for (const g of b.run.s.goods) if (wild(g)) g.t += steps(seconds);
     b.skip(light, dark);
+    crumble(b);
     hear(b, b.drain());
     count(b);
     lastTime = game.clock.timeOfDay;
@@ -682,6 +704,22 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       const s = board.run.s;
       // Made by no producer: its `made` is no event, so a hand or a chest that gets it counts it for no farm.
       s.goods.push({ id: s.nextId++, at: i, item: item as Item, count, made: -1, t: 0, rolling: false, held: 0 });
+      listsAt = -1;
+      return true;
+    },
+    carry(id, chest) {
+      const port = store();
+      if (!board || !port) return false;
+      const b = board, s = b.run.s;
+      const g = s.goods.find((one) => one.id === id && one.at >= 0 && !one.held);
+      if (!g || port.room(chest) < g.count + (g.also ? 1 : 0)) return false;
+      port.put(chest, g.item as ItemId, g.count);
+      if (g.also) port.put(chest, g.also as ItemId, 1);
+      recordGot(b.run, g.made, g.item, g.count, 'chest', g.at, g.also);
+      g.at = -1;
+      s.goods = s.goods.filter((one) => one.at >= 0);
+      listsAt = -1;
+      hear(b, b.drain());
       return true;
     },
     store(x, z) {
@@ -733,6 +771,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       writeWater(b);
       draw(b);
       if (tick % EVERY === 1) {
+        crumble(b);
         count(b);
         calmed(b);
       }
