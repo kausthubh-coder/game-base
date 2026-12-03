@@ -1,7 +1,7 @@
 // Every scenario, in the order `bun tools/sim.ts scenarios` plays them. A test fails when a file in this
 // folder is missing from the list. This file must not be called index.sim.ts: src/game/systems.ts would
 // take the folder for a system.
-import { stoneByQuest8 } from '../machines/stone.sim.ts';
+import { stoneByQuest5, stoneByQuest8 } from '../machines/stone.sim.ts';
 import type { RunnableScenario } from '../play/scenario.sim.ts';
 import { befriendAPet } from './befriend-a-pet.sim.ts';
 import { buildStroke } from './build-stroke.sim.ts';
@@ -39,9 +39,8 @@ export const SCENARIOS: readonly RunnableScenario[] = [
   farmingLab,
   farmRoster,
   farmCampaign,
-  // The spade alone finds stone in wet ditches by quest 8 (machines/stone.sim.ts). Its quest-5 twin is left out
-  // until two calls are made: on the land the machines never mark a hole wet, and the lab's water never climbs
-  // out of a deepened tile, so the ditch past it runs dry (docs/round-nov29/fc-s2-wiring.md).
+  // The spade alone finds stone at the ends of wet ditches: one by quest 5, four by quest 8 (machines/stone.sim.ts).
+  stoneByQuest5,
   stoneByQuest8,
   wheatThreeNights,
   wheatSaveLoad,

@@ -6,7 +6,8 @@
 //   asked for 6 runs everything at two thirds.
 // - A lever or a sensor switches every part on its shaft. No fuel and no wear.
 // - The spade digs a hole. A hole with water beside it, level or higher, fills, and is a ditch. Digging the bed of a
-//   wet ditch deepens it once, and the spade turns up a stone.
+//   wet ditch deepens it once, and the spade turns up a stone. On the land only a ditch's end deepens, a wet tile
+//   whose water has nowhere to go: the board's water never climbs, so a deeper tile mid-ditch would dry the rest.
 // - On the land (the farms system's board, docs/round-nov29/farming-campaign.md 1.3) the board owns ditch water:
 //   this system still records each hole, but fills none there. A wheel turns where the board says water runs, a
 //   working sprinkler keeps its tiles damp through the board, and a pusher, a clapper and an arm shove, sound and
@@ -391,6 +392,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
 
   function drop(item: ItemId, count: number, at: Vec3): void {
     if (count <= 0) return;
+    // On the land a good is the board's when the board carries it: it floats, and a hand or a chest gets it.
+    if (onLand(Math.floor(at.x), Math.floor(at.z)) && land()?.drop?.(Math.floor(at.x), Math.floor(at.z), item, count)) return;
     const x = Math.floor(at.x) + 0.5, z = Math.floor(at.z) + 0.5;
     for (const good of loose) {
       if (good.item === item && good.x === x && good.z === z && Math.abs(good.y - at.y) < 0.5) {
@@ -552,6 +555,13 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     return world.getBlock(x, y, z) === WATER ? wet(holeAt.get(cellKey(x, y, z))) : wet(holeAt.get(cellKey(x, y + 1, z)));
   }
 
+  /** Off the land every wet ditch deepens; on it only a ditch's end, where the water has nowhere to go. */
+  function deepens(hole: Hole): boolean {
+    if (!onLand(hole.x, hole.z)) return true;
+    const board = land();
+    return board?.water?.(hole.x, hole.z) === true && board.flowing?.(hole.x, hole.z) === false && board.tile?.(hole.x, hole.z)?.surface !== 'spring';
+  }
+
   /** The spade digs the bed of a wet ditch, once: the ditch is a block deeper there, and the bed gives up a stone. */
   function deepen(hole: Hole): void {
     const bed = { x: hole.x, y: hole.y - 1, z: hole.z };
@@ -582,7 +592,7 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     if (!hit || held?.id !== 'spade' || game.player.busy) return false;
     const { x, y, z } = hit;
     const ditch = wetHoleAt(x, y, z);
-    if (ditch) {
+    if (ditch && deepens(ditch)) {
       deepen(ditch);
       return true;
     }
@@ -777,6 +787,9 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
 
   const system: SimSystem = {
     step(dt) {
+      // On the land a hole is wet where the board has water.
+      const board = land();
+      if (board) for (const hole of holes) if (onLand(hole.x, hole.z)) hole.wet = board.water?.(hole.x, hole.z) ?? false;
       if (!wired && sys.actions && sys.placeables?.onUse) {
         sys.actions.addHandler(dig);
         sys.actions.addHandler(setOnWater);
