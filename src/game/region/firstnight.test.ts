@@ -32,8 +32,16 @@ test('a spade connection waters the field and survives Continue without extra it
   expect(q.sys.machines.holes()).toEqual(p.sys.machines.holes());
   expect(q.count('spade')).toBe(1);
   expect(q.game.flags.is('step.ground.ditch')).toBe(true);
-  expect(q.use(17, 21, -229)).toBe(false);
-  expect(q.count('spade')).toBe(1);
+  // The spade deepens a wet ditch once for a stone (farming-campaign.md 3.2), and only once, Continue or not.
+  expect(q.use(17, 21, -229)).toBe(true);
+  expect(q.count('stone')).toBe(1);
+  const r = q.reload();
+  r.advance(1);
+  r.use(17, 20, -229);
+  expect(r.count('stone')).toBe(1);
+  expect(r.count('spade')).toBe(1);
+  r.advance(2);
+  expect(r.sys.machines.holes().every((h) => h.wet)).toBe(true);
 });
 
 test('the field has brambles a player can cut and the camp offers setup', () => {

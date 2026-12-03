@@ -18,10 +18,14 @@ test('the kinds are a workbench, a bed and a chest, each with its station, a fen
     ['fence', undefined, null],
   ]);
   // Every part sets down a placeable of its own name, which the machines view draws.
-  expect(placeables.defs().slice(4, -HOME_PLACEABLES.length).map((def) => [def.kind, def.drawnBy])).toEqual([
+  expect(placeables.defs().slice(4, 19).map((def) => [def.kind, def.drawnBy])).toEqual([
     'waterwheel', 'gear_shaft', 'lever', 'sprinkler', 'chute', 'collector_chest', 'pusher', 'sensor', 'switch_lamp',
     'harvester_arm', 'saw_arm', 'bee_box', 'post', 'clapper', 'hatch',
   ].map((kind) => [kind, 'machines']));
+  // The campaign's parts and the storage chests, which the stations view draws until they have their own models.
+  expect(placeables.defs().slice(19, -HOME_PLACEABLES.length).map((def) => def.kind)).toEqual([
+    'roof_panel', 'plank_bridge', 'floodgate', 'water_clock', 'job_post', 'big_chest', 'storehouse',
+  ]);
   // Then the settlement's buildings (content/people.ts), which src/game/settlement tests.
   expect(placeables.defs().slice(-HOME_PLACEABLES.length)).toEqual([...HOME_PLACEABLES]);
 });
@@ -180,4 +184,18 @@ test('save then load gives the same bag and the same stations', () => {
   expect(b.placeables.at(8, g, 5)).toBeNull();
   expect(b.interact.nearest()?.id).toBe('placeable:bed:3');
   expect(named(second, 'placeable.placed')).toEqual([{ kind: 'chest', x: 8, y: g, z: 5 }]);
+});
+
+test('a roof panel fills no cell, so the player and creatures pass under it, and the ground under it stays free', () => {
+  const s = makeStage();
+  const g = s.ground, { placeables } = s.kernel.game.systems;
+  const panel = placeables.place('roof_panel', 6, g, 6, 0);
+  expect(panel).not.toBeNull();
+  expect(s.world.getBlock(6, g, 6)).toBe(0);
+  expect(placeables.at(6, g, 6)?.kind).toBe('roof_panel');
+  // A chest fills its cell as before.
+  placeables.place('chest', 8, g, 6, 0);
+  expect(s.world.getBlock(8, g, 6)).toBe(blockId('barrier'));
+  placeables.remove(panel!.id);
+  expect(placeables.at(6, g, 6)).toBeNull();
 });

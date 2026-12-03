@@ -113,13 +113,14 @@ test('a sensor runs its shaft while it sees what it watches: a ripe crop in fron
   expect(t.stateOf(arm.id)).toBe('off');
 });
 
-test('the harvester arm cuts the ripe crop in front of it, plants again, and a collector chest takes in what it cut', () => {
+test('the harvester arm cuts the ripe crop in front of it, plants again, and a chest whose mouth is there takes it in', () => {
   const t = setup();
   t.stream();
   t.place('waterwheel', 1, 5);
   t.place('gear_shaft', 2, 5);
   const arm = t.place('harvester_arm', 3, 5, 1);
-  const chest = t.place('collector_chest', 5, 7);
+  // The chest faces west, so its mouth is the wheat's tile.
+  const chest = t.place('collector_chest', 5, 5, 3);
   // Wheat in front of the arm, beside water so it grows: a block of water let in at 4, 6.
   t.crops.till(4, t.floor, 5);
   t.crops.plant(4, t.floor, 5, 'wheat_seeds');
@@ -138,19 +139,40 @@ test('the harvester arm cuts the ripe crop in front of it, plants again, and a c
   expect(t.inventory.count('wheat')).toBe(2);
 });
 
-test('a good on the ground goes into a collector chest within three blocks, and a full chest is backed up', () => {
+test('a good on a chest\'s mouth goes in, a good beside it does not, and a full small chest is backed up at 40', () => {
   const t = setup();
-  const chest = t.place('collector_chest', 8, 8);
+  // Facing south: its mouth is the tile at z 9.
+  const chest = t.place('collector_chest', 8, 8, 2);
   t.wait(0.3);
-  t.machines.drop('copper', 5, { x: 10.5, y: t.ground, z: 11.5 });
-  t.machines.drop('copper', 1, { x: 12.5, y: t.ground, z: 8.5 });
+  t.machines.drop('copper', 5, { x: 8.5, y: t.ground, z: 9.5 });
+  t.machines.drop('copper', 1, { x: 9.5, y: t.ground, z: 8.5 });
+  t.machines.drop('copper', 1, { x: 8.5, y: t.ground, z: 7.5 });
   t.wait(0.3);
   expect(t.machines.chest(chest.id)).toEqual([{ id: 'copper', count: 5 }]);
-  expect(t.machines.loose().map((g) => [g.item, g.count])).toEqual([['copper', 1]]);
+  expect(t.machines.loose().map((g) => [g.item, g.count])).toEqual([['copper', 1], ['copper', 1]]);
   t.machines.drop('quill', 60, { x: 8.5, y: t.ground, z: 9.5 });
   t.wait(0.5);
   expect(t.stateOf(chest.id)).toBe('backed up');
-  expect(t.machines.loose().find((g) => g.item === 'quill')?.count).toBe(5);
+  expect(t.machines.store?.room(chest.id)).toBe(0);
+  // 35 went in; 25 wait on the mouth for room.
+  expect(t.machines.loose().find((g) => g.item === 'quill')?.count).toBe(25);
+});
+
+test('a big chest holds 400, and both chests are the storage module\'s', () => {
+  const t = setup();
+  const big = t.place('big_chest', 8, 8, 2);
+  const small = t.place('collector_chest', 10, 8, 2);
+  t.wait(0.1);
+  const store = t.machines.store!;
+  expect([store.holds(big.id), store.holds(small.id)]).toEqual([400, 40]);
+  expect(store.put(big.id, 'wheat', 500)).toBe(400);
+  expect(store.put(small.id, 'wheat', 50)).toBe(40);
+  expect(store.chestAt(8, 8)).toBe(big.id);
+  expect(store.chests().map((c) => [c.id, c.mouth, c.held, c.holds])).toEqual([
+    [big.id, { x: 8, z: 9 }, 400, 400], [small.id, { x: 10, z: 9 }, 40, 40],
+  ]);
+  expect(store.take(big.id, 'wheat', 10)).toBe(10);
+  expect(t.machines.chest(big.id)).toEqual([{ id: 'wheat', count: 390 }]);
 });
 
 test('the hero picks up a loose good by walking over it', () => {
@@ -164,7 +186,7 @@ test('the hero picks up a loose good by walking over it', () => {
   expect(t.machines.loose()).toEqual([]);
 });
 
-test('a chute carries a good along to a collector chest at its end', () => {
+test('a good dropped on a chute rides its line to the chest at its end', () => {
   const t = setup();
   // Three chutes facing east, and a chest past the end, more than three blocks from where the good starts.
   t.place('chute', 2, 12, 1);
@@ -173,9 +195,69 @@ test('a chute carries a good along to a collector chest at its end', () => {
   const chest = t.place('collector_chest', 5, 12);
   t.machines.drop('honey', 3, { x: 2.5, y: t.ground, z: 12.5 });
   t.wait(0.2);
-  expect(t.machines.loose()[0]).toMatchObject({ item: 'honey', x: 2.5 });
+  // The chute took it off the ground and carries it: nothing lies loose, nothing has arrived.
+  expect(t.machines.loose()).toEqual([]);
+  expect(t.machines.chest(chest.id)).toEqual([]);
   t.wait(2);
   expect(t.machines.chest(chest.id)).toEqual([{ id: 'honey', count: 3 }]);
+});
+
+test('a chute line carries from the chest behind it to the chest at its end, two a second, through its filter', () => {
+  const t = setup();
+  const store = t.machines.store!;
+  // A chest, a line of four chutes east, a chest at its end; and a second line north from the same chest.
+  const from = t.place('collector_chest', 2, 8);
+  for (let x = 3; x <= 6; x++) t.place('chute', x, 8, 1);
+  const wheatChest = t.place('collector_chest', 7, 8);
+  const north = t.place('chute', 2, 7, 0);
+  const rest = t.place('collector_chest', 2, 6);
+  t.wait(0.1);
+  expect(store.lines().map((l) => [l.from, l.to, l.tiles.length])).toEqual([[from.id, wheatChest.id, 4], [from.id, rest.id, 1]]);
+  const east = store.lines()[0];
+  expect(store.setFilter(east.tiles[2], { mode: 'only', goods: ['wheat'] })).toBe(true);
+  expect(store.setFilter(north.id, { mode: 'else' })).toBe(true);
+  store.put(from.id, 'wheat', 6);
+  store.put(from.id, 'quill', 2);
+  t.wait(5);
+  expect(t.machines.chest(wheatChest.id)).toEqual([{ id: 'wheat', count: 6 }]);
+  expect(t.machines.chest(rest.id)).toEqual([{ id: 'quill', count: 2 }]);
+  expect(t.machines.chest(from.id)).toEqual([]);
+  // A line with nothing at its end is broken, and its chutes say so.
+  const lone = t.place('chute', 10, 3, 1);
+  t.wait(0.3);
+  expect(store.lineOf(lone.id)?.status).toBe('broken');
+  expect(t.stateOf(lone.id)).toBe('starved');
+});
+
+test('a storehouse links the chests within 6 tiles and the chests chuted to them, and takes and deposits nearest first', () => {
+  const t = setup();
+  const store = t.machines.store!;
+  const house = t.place('storehouse', 4, 4);
+  const near = t.place('collector_chest', 6, 4);
+  const big = t.place('big_chest', 9, 4);
+  // Out of reach, but chuted from the big chest.
+  t.place('chute', 10, 4, 1);
+  t.place('chute', 11, 4, 1);
+  const far = t.place('collector_chest', 12, 4);
+  const lone = t.place('collector_chest', 13, 13);
+  t.wait(0.1);
+  store.put(near.id, 'copper', 3);
+  store.put(far.id, 'copper', 4);
+  store.put(lone.id, 'copper', 9);
+  const view = store.storehouse(house.id)!;
+  expect(view.chests).toEqual([near.id, big.id, far.id]);
+  expect(view.stacks).toEqual([{ good: 'copper', count: 7 }]);
+  expect([view.held, view.holds]).toEqual([7, 480]);
+  Object.assign(t.kernel.game.player.pos, { x: 4.5, z: 6.5 });
+  expect(store.takeOut(house.id, 'copper', 5)).toBe(5);
+  expect([store.count(near.id, 'copper'), store.count(far.id, 'copper'), t.inventory.count('copper')]).toEqual([0, 2, 5]);
+  // A deposit takes every good, and fills where copper already is first. Tools and blocks stay in the bag.
+  t.inventory.add('quill', 3);
+  t.inventory.add('spade', 1);
+  t.inventory.add('plank', 5);
+  expect(store.depositBag(house.id)).toBe(8);
+  expect([store.count(far.id, 'copper'), store.count(near.id, 'quill'), t.inventory.count('copper')]).toEqual([7, 3, 0]);
+  expect([t.inventory.count('spade'), t.inventory.count('plank')]).toEqual([1, 5]);
 });
 
 test('the spade digs a hole; beside water it fills, and a ditch that reaches tilled soil finishes the first day\'s step', () => {
@@ -227,7 +309,7 @@ test('save and load keep the levers, the sensors, the chests, the holes and the 
   const lever = t.place('lever', 2, 5);
   const chest = t.place('collector_chest', 9, 12);
   t.wait(0.3);
-  t.machines.drop('wax', 4, { x: 9.5, y: t.ground, z: 10.5 });
+  t.machines.drop('wax', 4, { x: 9.5, y: t.ground, z: 11.5 });
   t.machines.drop('quill', 2, { x: 3.5, y: t.ground, z: 12.5 });
   Object.assign(t.kernel.game.player.pos, { x: 3.5, z: 6.5 });
   t.actions.use(t.context('secondary', t.hit(2, t.ground, 5, 0, 0, 1), null));
@@ -313,4 +395,45 @@ test('primary spade refuses growing crops, protected ground and busy input; hand
   attempt(8);
   expect(t.world.getBlock(8, t.floor, 3)).toBe(0);
   expect(t.machines.hole(8, t.floor, 3)).toBeUndefined();
+});
+
+test('save and load keep every chest\'s goods, each line\'s filter and the goods inside a chute; an old save\'s chests load', () => {
+  const t = setup();
+  const store = t.machines.store!;
+  const from = t.place('big_chest', 2, 8);
+  for (let x = 3; x <= 8; x++) t.place('chute', x, 8, 1);
+  const to = t.place('collector_chest', 9, 8);
+  t.wait(0.1);
+  store.setFilter(store.lines()[0].id, { mode: 'only', goods: ['honey'] });
+  store.put(from.id, 'honey', 5);
+  store.put(from.id, 'wax', 7);
+  t.wait(0.6);
+  const inside = store.lines()[0].carrying;
+  expect(inside).toBeGreaterThan(0);
+  const save = JSON.parse(JSON.stringify(t.kernel.save()));
+  const again = makeStage(1, save);
+  installCrops(again.kernel);
+  install(again.kernel);
+  again.kernel.load(save);
+  again.wait(0.1);
+  const back = again.kernel.game.systems.machines.store!;
+  expect(back.lines()[0].filter).toEqual({ mode: 'only', goods: ['honey'] });
+  expect(back.count(from.id, 'wax')).toBe(7);
+  // Nothing is lost: what was inside the chute went on to the end chest on load, and the line carries on.
+  expect(back.count(from.id, 'honey') + back.count(to.id, 'honey') + back.lines()[0].carrying).toBe(5);
+  again.wait(5);
+  expect([back.count(from.id, 'honey'), back.count(to.id, 'honey'), back.count(to.id, 'wax')]).toEqual([0, 5, 0]);
+
+  // A save from before kept collector chests as `chests`. They load into the store.
+  const old = JSON.parse(JSON.stringify(t.kernel.save()));
+  const record = old.systems?.machines ?? old.machines;
+  delete record.store;
+  record.version = 1;
+  record.chests = [[to.id, [['quill', 12]]]];
+  const third = makeStage(1, old);
+  installCrops(third.kernel);
+  install(third.kernel);
+  third.kernel.load(old);
+  third.wait(0.1);
+  expect(third.kernel.game.systems.machines.chest(to.id)).toEqual([{ id: 'quill', count: 12 }]);
 });

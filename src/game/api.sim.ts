@@ -1057,8 +1057,17 @@ export interface PeopleApi {
 export interface GameEvents {
   'farm.built': { farm: FarmId };
   'farm.mode': { farm: FarmId; mode: FarmMode };
-  /** A farm made goods. `at` is where they dropped. */
-  'good.made': { farm: FarmId; item: ItemId; count: number; at: Vec3 };
+  /**
+   * A farm made goods. `at` is where they dropped. `earned` (docs/round-nov29/farming-campaign.md 5.1) is false
+   * for a good the untouched land would have made anyway, such as a wild Mossling on a pond stone. A sender that
+   * leaves it out means true.
+   */
+  'good.made': { farm: FarmId; item: ItemId; count: number; at: Vec3; earned?: boolean };
+  /**
+   * An earned good that a farm made reached the player's bag (`hand`) or a chest with no hand on it (`chest`).
+   * One event for each good, sent after the farms system has raised `farm.<id>.got`.
+   */
+  'good.got': { farm: FarmId; item: ItemId; count: number; by: 'hand' | 'chest'; at: Vec3 };
 }
 
 export interface Systems {
@@ -1095,7 +1104,124 @@ export interface FarmsApi {
   get(id: FarmId): FarmView | undefined;
   /** Give or Take. Take gives its goods at once and sends the creatures away three days. False for a farm that cannot. */
   setMode?(id: FarmId, mode: FarmMode): boolean;
+
+  // ---- the land (docs/round-nov29/farming-campaign.md 5.1). One board of tiles over the homestead, one tile a block
+  // column, on which the Farming Lab's rules run. Optional so a fake without them still fits; the real system has
+  // them all. Every x and z is a world block column. The same arrays come back on every call until the board changes.
+  /** True when the column is on the land. */
+  inside?(x: number, z: number): boolean;
+  /** The lens for one column, or null off the land. */
+  tile?(x: number, z: number): LandTile | null;
+  /** Every farm found by counting, best first. */
+  found?(): readonly FoundFarm[];
+  /** Each creature and working person on the board. */
+  creatures?(): readonly LandCreature[];
+  /** Each loose good on the board. */
+  goods?(): readonly LandGood[];
+  /** Each sound made in the last half second. */
+  sounds?(): readonly LandSound[];
+  /** The hand on a floodgate or a hatch: a gate opens for 3 s, a hatch shuts for 3 s. False when nothing is there. */
+  pull?(x: number, z: number): boolean;
+  /** Sets a water clock's beat, 6, 12 or 24 seconds. False when no clock stands there. */
+  setBeat?(x: number, z: number, seconds: number): boolean;
+  /** The hand shoves a Gearling standing here one tile the way given (0 east, 1 south, 2 west, 3 north). */
+  shove?(x: number, z: number, way: number): boolean;
+  /** For the machines system: does this ditch hold water, and does it run. False off the land. */
+  water?(x: number, z: number): boolean;
+  flowing?(x: number, z: number): boolean;
+  /**
+   * For the machines system: a working sprinkler, by its id, keeps these columns damp. An empty list stops it. Soil
+   * only: stone never grows moss from a sprinkler.
+   */
+  dampen?(id: string, tiles: readonly { x: number; z: number }[]): void;
+  /** For the machines system: a clapper's sound, heard by creatures within `radius` tiles. */
+  sound?(x: number, z: number, radius: number): void;
+  /** For the machines system: an arm cuts the crop in this column. Returns what it gave, which reaches the board as a good. */
+  cut?(x: number, z: number): readonly Stack[] | null;
 }
+
+/** What one column of the land shows through the lens. */
+export interface LandTile {
+  x: number;
+  z: number;
+  /** The board's height of the column: its top solid block, or where a ditch's water stands. */
+  h: number;
+  surface: 'grass' | 'soil' | 'stone' | 'ditch' | 'spring';
+  /** `wet` holds water, `damp` is beside water (or kept damp by a can, rain or a sprinkler), `dry` is neither. */
+  water: 'dry' | 'damp' | 'wet';
+  light: 'sun' | 'lamp' | 'none';
+  /** The column the water here runs toward, or null when it is still or dry. */
+  flow: { x: number; z: number } | null;
+  /** 0 to 1: moss growing on stone, 1 grown. */
+  moss: number;
+  /** Tilled soil only, else 'none'. */
+  soil: 'none' | 'plain' | 'churned' | 'stubble';
+  /** The placed thing the board read here, and what grows here. 'none' for nothing. */
+  part: LandPart;
+  plant: 'none' | 'wheat' | 'thistle' | 'carrot' | 'flower' | 'hedge' | 'reeds';
+  /** A crop's stage: wheat 0 to 3 with 3 ripe; others 1 when grown. */
+  stage: number;
+}
+
+export type LandPart =
+  | 'none' | 'fence' | 'post' | 'bridge' | 'chest' | 'bigchest' | 'lamp' | 'beebox' | 'stove' | 'table' | 'gate'
+  | 'clock' | 'wheel' | 'den' | 'jobpost' | 'chute' | 'storehouse';
+
+/** A farm the board found by counting goods (1.8): never marked, never placed. */
+export interface FoundFarm {
+  /** Which of the eleven farm ids its main good belongs to, or null for a good no farm id makes (bread). */
+  id: FarmId | null;
+  /** The column where most of its goods were made. */
+  origin: { x: number; z: number };
+  good: ItemId;
+  perMinute: number;
+  pips: number;
+  living: boolean;
+  handsFree: boolean;
+}
+
+/** The seven states every creature shows. `startled` covers bolting, hiding and running off. */
+export type LandMood = 'seek' | 'go' | 'settle' | 'give' | 'rest' | 'startled' | 'blocked';
+
+export interface LandCreature {
+  /** The game actor that draws it: `land:<kind>:<n>`. */
+  id: string;
+  kind: string;
+  x: number;
+  z: number;
+  state: LandMood;
+  /** The one thing it lacks, in a few words, or empty. */
+  lacks: string;
+  /** Its body meter, 0 to 1: a Mossling's coat, a Thistlehog's quills, a Bramble's wear. */
+  meter: number;
+}
+
+export interface LandGood {
+  id: number;
+  item: ItemId;
+  count: number;
+  x: number;
+  z: number;
+  state: 'resting' | 'rolling' | 'floating' | 'queued' | 'held';
+}
+
+export interface LandSound {
+  x: number;
+  z: number;
+  radius: number;
+}
+
+/**
+ * The flags the farms system keeps (farming-campaign.md 2.1). Quest steps read them; nothing else writes them.
+ * `farm.<id>.made` and `.got` are counts, `.built`, `.living` are true or false, `.pips` a number. The quests system sets
+ * `crafted.<item>`.
+ */
+export type FarmFlag =
+  | `farm.${FarmId}.${'made' | 'got' | 'built' | 'living' | 'pips'}`
+  | `farm.seen.${string}`
+  | 'farm.living' | 'farm.pips' | 'farm.handsfree' | 'farm.handsfree.day' | 'farm.soil.earned' | 'farm.wheel'
+  | 'farm.churned' | 'farm.lamps' | 'farm.arm.cut'
+  | `crafted.${ItemId}`;
 
 // ======================================================================================== act 1: machines
 // The farms builder's section too. Shafts, power and the parts on them, ditches, and goods on the move.
