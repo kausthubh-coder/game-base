@@ -212,18 +212,29 @@ try {
   } else if (mode === 'controls') {
     await load('moss');
     await picture('desktop-start');
+    // Mossling stones is one authored stroke: a reload brings back the finished guide, with no step to click.
     await clickGold();
     await page.reload();
     await canvas.waitFor();
-    const reloaded = await instruction.innerText();
+    const mossReloaded = await instruction.innerText();
+    assert.match(mossReloaded, /^Watch the moss fiber come/, 'the finished Mossling guide comes back');
+    // Wheat field has two steps, so it checks a guide that is part done.
+    await load('wheat');
     await clickGold();
-    const afterRepeatedDig = await page.locator('#feedback').innerText();
+    // The feedback names the tool just used, not the next step's (docs/bugs/farming-lab-guide-confirms-next-tool.md).
+    const afterDig = await page.locator('#feedback').innerText();
+    assert.equal(afterDig, 'Dig.', 'the feedback names the tool that dug');
+    await page.reload();
+    await canvas.waitFor();
+    const reloaded = await instruction.innerText();
+    assert.match(reloaded, /use Sow wheat .*\(1 to go\)/, 'a reload carries on at the Sow wheat step');
     await picture('guide-after-reload');
     await click('Look');
     // The guide names the step's tool even while Look is picked (fixed in 11f60867).
-    await instruction.filter({ hasText: 'use Dig' }).waitFor();
+    await instruction.filter({ hasText: 'use Sow wheat' }).waitFor();
     await clickGold();
     const wrongTool = await instruction.innerText();
+    assert.match(wrongTool, /use Sow wheat .*\(1 to go\)/, 'Look on the gold tile leaves the step up');
     await picture('guide-wrong-tool');
     const beforeCancel = await page.locator('#counts').innerText();
     await click('V3');
@@ -232,6 +243,9 @@ try {
     await click('V3');
     await click('Load it');
     await page.locator('[data-build="V3"][aria-pressed="true"]').waitFor();
+    // At V3 the closing line names no better build to load.
+    const v3Guide = await instruction.innerText();
+    assert.equal(v3Guide, 'Watch the wheat come. This is its best build.', 'V3 names no build left to load');
     await click('Mound');
     await page.locator('#scene').focus();
     await page.keyboard.press('Enter');
@@ -270,6 +284,27 @@ try {
     await clickGold();
     await instruction.filter({ hasText: 'Watch the' }).waitFor();
     const phoneGuide = await instruction.innerText();
+    // The first fiber that lies still is the gold tile, to pick up (docs/bugs/farming-lab-moss-pickup-hint.md).
+    await click('4×');
+    await instruction.filter({ hasText: 'Use Pick up on the gold tile' }).waitFor({ timeout: 60000 });
+    await click('4×');
+    const phonePickupHint = await instruction.innerText();
+    await picture('phone-moss-pickup-hint');
+    await page.getByRole('button', { name: 'Pick up', exact: true }).tap();
+    await clickGold();
+    await page.locator('#counts').filter({ hasText: /[1-9]\d* in the bag/ }).waitFor();
+    await instruction.filter({ hasText: 'Load V2 or V3' }).waitFor();
+    const phoneAfterPickup = await instruction.innerText();
+    await picture('phone-moss-picked-up');
+    // At phone width too, Dig on the wheat ditch says Dig (the bug's own repro).
+    await load('wheat');
+    await page.locator('#restart').tap();
+    await page.getByRole('button', { name: 'Load it' }).tap();
+    await instruction.filter({ hasText: '(2 to go)' }).waitFor();
+    await clickGold();
+    const phoneWheatDig = await page.locator('#feedback').innerText();
+    assert.equal(phoneWheatDig, 'Dig.', 'the feedback names the tool that dug, at 390 px');
+    await picture('phone-wheat-dig');
     const phone = await page.evaluate(() => ({
       viewport: innerWidth, scrollWidth: document.documentElement.scrollWidth,
       scrollHeight: document.documentElement.scrollHeight,
@@ -287,8 +322,8 @@ try {
       speedBottom: document.querySelector('#speed').getBoundingClientRect().bottom,
     }));
     save('controls', {
-      reloaded, afterRepeatedDig, wrongTool, beforeCancel, afterCancel, afterV3Reload,
-      phoneGuide, phone, narrow, overlappingTags, brambleRates, brambleCount, errors,
+      mossReloaded, afterDig, reloaded, v3Guide, wrongTool, beforeCancel, afterCancel, afterV3Reload,
+      phoneGuide, phonePickupHint, phoneAfterPickup, phoneWheatDig, phone, narrow, overlappingTags, brambleRates, brambleCount, errors,
     });
   } else {
     throw new Error('Unknown mode ' + mode);

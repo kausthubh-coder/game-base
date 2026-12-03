@@ -1,7 +1,7 @@
 // What the lab page's guide decides, with no page, so its tests run here: the steps of an unbuilt lesson's first
 // farm, which click plays a step, what the player should do once the guide is done, and whether a reload
 // restores the saved meadow. The page (`demos/farming-lab/main.ui.ts`) only draws and clicks.
-import type { Run } from './state.sim.ts';
+import type { Item, Run } from './state.sim.ts';
 import type { Stroke } from './strokes.sim.ts';
 
 /** One guide step: an authored V1 stroke and the page tool that plays it. */
@@ -26,6 +26,23 @@ export function guidedStroke(step: GuideStep | undefined, tool: string, tile: nu
   return { stroke: own, step: false };
 }
 
+/**
+ * A click on the board while the guide is up: plays the stroke and says what was used. The feedback names the
+ * tool that played the stroke, read before the guide moves the player's hand on to the next step's tool.
+ */
+export function guidedClick(
+  step: GuideStep | undefined,
+  tool: { id: string; label: string },
+  tile: number,
+  own: Stroke | null,
+  play: (st: Stroke) => string,
+) {
+  const { stroke, step: guided } = guidedStroke(step, tool.id, tile, own);
+  if (!stroke) return null;
+  const why = play(stroke);
+  return { advanced: !why && guided, feedback: why || `${tool.label}.` };
+}
+
 /** The guide's instruction: the step's own tool, never the one in the player's hand. */
 export function guideText(step: GuideStep, left: number, labelOf: (tool: string) => string) {
   const n = step.stroke.tiles.length;
@@ -39,11 +56,20 @@ export interface Hint {
   tile: number;
 }
 
+/** Whether a loose good is one of the lesson's: the Burrower lesson counts both kinds of seed. */
+const ofLesson = (item: Item, good: string) => item === good || (good === 'carrot_seeds' && item === 'sunroot_seeds');
+
 /**
- * A wheat farm whose ripe crop waits on the player: behind a shut floodgate, pull the gate; otherwise cut it. A
- * water clock that knocks the gates does it by itself, so it needs no hint.
+ * What waits on the player once the guide is done. Until the first good is in the bag or a chest, a good of the
+ * lesson's that lies still on land is the gold tile, to pick up. A wheat farm whose ripe crop waits on the
+ * player: behind a shut floodgate, pull the gate; otherwise cut it. A water clock that knocks the gates does it
+ * by itself, so it needs no hint. `got` is the lesson's count in the bag or a chest.
  */
-export function waitHint(r: Run, good: string): Hint | null {
+export function waitHint(r: Run, good: string, got = 0, name = 'good'): Hint | null {
+  if (got === 0)
+    for (const g of r.s.goods)
+      if (g.at >= 0 && !g.held && !g.rolling && !r.land.water[g.at] && ofLesson(g.item, good))
+        return { text: `A ${name} is loose. Use Pick up on the gold tile to take it.`, tool: 'gather', tile: g.at };
   if (good !== 'wheat') return null;
   const { tiles } = r.s;
   let ripe = -1;
@@ -69,6 +95,53 @@ export function waitHint(r: Run, good: string): Hint | null {
 
 /** Sown in a ditch's furrow, where water from a gate carries the cut wheat away. */
 const furrowed = (r: Run, i: number) => r.s.tiles[i].surface === 'ditch';
+
+/** What to do once the farm is built and needs nothing: watch it, and load the builds that are still better. */
+export function watchText(name: string, build: string) {
+  const more = build === 'V3' ? 'This is its best build.' : build === 'V2' ? 'Load V3 to see the best build.' : 'Load V2 or V3 to see the better builds.';
+  return `Watch the ${name} come. ${more}`;
+}
+
+/** A screen box, in pixels. */
+export interface Box {
+  left: number;
+  right: number;
+  top: number;
+  bottom: number;
+}
+
+const overlaps = (a: Box, b: Box, gap: number) =>
+  a.right + gap > b.left && a.left < b.right + gap && a.bottom + gap > b.top && a.top < b.bottom + gap;
+
+/**
+ * How far to move each tag up or down so none covers the guide marker. A tag over it moves the short way out,
+ * then on past any tag it would land on, in the same direction; a tag that is clear stays. The marker is the next
+ * thing to click, so the tags give way to it, never the other way.
+ */
+export function clearOfMarker(tags: readonly Box[], marker: Box, gap = 2) {
+  const at = tags.map((t) => ({ ...t }));
+  const dy = tags.map(() => 0);
+  const shift = (b: Box, d: number) => {
+    b.top += d;
+    b.bottom += d;
+  };
+  for (let i = 0; i < at.length; i++) {
+    const b = at[i];
+    if (!overlaps(b, marker, 0)) continue;
+    const up = marker.top - gap - b.bottom,
+      down = marker.bottom + gap - b.top;
+    const goUp = -up <= down;
+    shift(b, goUp ? up : down);
+    // Each pass steps past one tag; a tag it passes is never met again in this direction.
+    for (let pass = 0; pass < at.length; pass++) {
+      const k = at.findIndex((o, j) => j !== i && overlaps(b, o, gap));
+      if (k < 0) break;
+      shift(b, goUp ? at[k].top - gap - b.bottom : at[k].bottom + gap - b.top);
+    }
+    dy[i] = b.top - tags[i].top;
+  }
+  return dy;
+}
 
 /** A saved meadow, as the page keeps it. */
 export interface SavedMeadow {

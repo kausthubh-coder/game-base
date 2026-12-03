@@ -4,14 +4,16 @@
 import { LIGHT_LAMP, LIGHT_SUN, WIDTH, DEPTH, cell, hasMoss, isChest, point, toward } from '../../src/game/farming-lab/board.sim.ts';
 import { findFarms } from '../../src/game/farming-lab/farms.sim.ts';
 import {
+  clearOfMarker,
   guideSteps,
   guideText,
-  guidedStroke,
+  guidedClick,
   restoreOnLoad,
   savedStep,
   waitHint,
   type GuideStep,
   type SavedMeadow,
+  watchText,
 } from '../../src/game/farming-lab/guide.sim.ts';
 import { capacity, stored } from '../../src/game/farming-lab/goods.sim.ts';
 import { createLab, type Lab } from '../../src/game/farming-lab/lab.sim.ts';
@@ -240,14 +242,14 @@ function pick(x: number, z: number) {
     return;
   }
   // With the guide's tool on its line, a click plays the whole authored stroke.
-  const { stroke: st, step } = guidedStroke(steps[stepAt], tool.id, cell(x, z), tool.stroke(cell(x, z)));
-  if (st) {
-    const why = lab.stroke(st);
-    if (!why && step) {
+  const click = guidedClick(steps[stepAt], tool, cell(x, z), tool.stroke(cell(x, z)), (st) => lab.stroke(st));
+  if (click) {
+    // The feedback names the tool just used; the guide then moves the hand on to the next step's tool.
+    $('feedback').textContent = click.feedback;
+    if (click.advanced) {
       stepAt++;
       follow();
     }
-    $('feedback').textContent = why || `${tool.label}.`;
     $('feedback').hidden = false;
     messageUntil = performance.now() + 1800;
     persist();
@@ -383,6 +385,17 @@ function tags() {
     tag(p.x, p.z, 2.4, `${goodName(f.good)}${rate} · ${pips}${f.handsFree ? ' · hands-free' : ''}`, 'farm');
   }
   placeRates(tagPool, firstChest, firstRate, n, rect);
+  // The gold arrow is the next thing to click: a tag over it moves the short way out.
+  const marker = view.guideBox();
+  if (marker) {
+    // A DOMRect's sides are getters, so copy them out.
+    const boxes = tagPool.slice(0, n).map((el) => {
+      const { left, right, top, bottom } = el.getBoundingClientRect();
+      return { left, right, top, bottom };
+    });
+    const dy = clearOfMarker(boxes, marker);
+    for (let k = 0; k < n; k++) if (dy[k]) tagPool[k].style.top = `${Number.parseFloat(tagPool[k].style.top) + dy[k]}px`;
+  }
   for (let k = n; k < tagPool.length; k++) tagPool[k].hidden = true;
 }
 
@@ -391,13 +404,14 @@ function hud() {
   $('objective').textContent = `${meadow.name}${build === 'none' ? '' : ` · ${build}`}`;
   const lesson = place in MEADOWS ? MEADOWS[place as keyof typeof MEADOWS] : null;
   const left = steps.length - stepAt;
-  hint = left > 0 || !lesson ? null : waitHint(lab.run, lesson.good);
+  const got = lesson ? counted(place as keyof typeof MEADOWS, lab.s.got) || 0 : 0;
+  hint = left > 0 || !lesson ? null : waitHint(lab.run, lesson.good, got, goodName(lesson.good).toLowerCase());
   $('instruction').textContent = left > 0
     ? guideText(steps[stepAt], left, labelOf)
     : hint
       ? hint.text
       : lesson
-      ? `Watch the ${goodName(lesson.good).toLowerCase()} come. Load V2 or V3 to see the better builds.`
+      ? watchText(goodName(lesson.good).toLowerCase(), build)
       : place === 'sorting'
         ? 'Two chutes sort the furrow’s chest: wheat to the big chest, the rest to the small one. Click a chute or the storehouse.'
         : 'Every creature and part on one hillside. Build what you like.';
@@ -428,8 +442,7 @@ function hud() {
   }
   $('conditions').textContent = states.join(' · ');
   if (lesson) {
-    const got = counted(place as keyof typeof MEADOWS, lab.s.got),
-      made = counted(place as keyof typeof MEADOWS, lab.s.made);
+    const made = counted(place as keyof typeof MEADOWS, lab.s.made);
     $('counts').textContent = `${goodName(lesson.good)} · ${made} made · ${got} in the bag or a chest · ${lab.s.strokes} strokes`;
   } else $('counts').textContent = `${lab.s.strokes} strokes`;
   const time = Math.floor(lab.s.tick * STEP);
