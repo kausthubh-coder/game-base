@@ -66,7 +66,7 @@ void main() {
   if (vKind < 0.5) {
     float across = abs(vUv.x);
     float core = smoothstep(0.2, 0.0, across);
-    float halo = pow(1.0 - across, 3.0) * 0.4;
+    float halo = pow(max(1.0 - across, 0.0), 3.0) * 0.4;
     color = vec3(0.78, 0.84, 1.0) * (core * 6.0 + halo * 2.0) * uBolt;
   } else if (vKind < 1.5) {
     // Bands by distance from the middle of the base: red outside, violet inside.
@@ -78,7 +78,9 @@ void main() {
     color = mix(spectrum, vec3(0.65), 0.4) * arc * smoothstep(0.0, 0.25, vUv.y) * uRainbow * 0.30;
   } else {
     float across = 1.0 - vUv.x * vUv.x;
-    float along = smoothstep(0.0, 0.12, vUv.y) * pow(1.0 - vUv.y, 0.8);
+    // Interpolated across a long quad, v can come out a hair over 1. pow() of a negative number is NaN, and a
+    // NaN pixel blends to black: dark dotted strokes across the ground at dawn. So the base is kept at 0 or over.
+    float along = smoothstep(0.0, 0.12, vUv.y) * pow(max(1.0 - vUv.y, 0.0), 0.8);
     float shimmer = 0.75 + 0.25 * sin(uTime * 0.6 + vSeed * 40.0);
     color = uShaftColor * across * across * along * shimmer * uShafts * 0.16;
   }

@@ -68,7 +68,8 @@ export function createShafts(look: ShaftLook, time: { value: number }): Shafts {
       varying float vOwn, vNear;
       void main() {
         float across = 1.0 - abs(vAt.x);
-        float a = across * across * smoothstep(0.0, 0.12, vAt.y) * pow(1.0 - vAt.y, 0.7);
+        // pow() of a negative number is NaN, which blends to a black pixel: v a hair over 1 must not reach it.
+        float a = across * across * smoothstep(0.0, 0.12, vAt.y) * pow(max(1.0 - vAt.y, 0.0), 0.7);
         // The leaves move, and the gap opens and closes a little.
         a *= 0.75 + 0.25 * sin(uTime * (0.35 + vOwn * 0.4) + vOwn * 40.0);
         gl_FragColor = vec4(uColor * a * uStrength * vNear, 1.0);
