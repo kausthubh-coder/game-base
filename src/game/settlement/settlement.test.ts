@@ -386,7 +386,8 @@ describe('the people on your land', () => {
     p.sys.inventory.add('sunroot_seeds', 20);
     for (let k = 0; k < 20; k++) {
       const x = g.x + 14 + (k % 10), z = g.z + 19 + Math.floor(k / 10);
-      p.world.setBlock(x, y, z, blockId('tilled_soil'));
+      p.world.setBlock(x, y, z, blockId('grass'));
+      expect(p.sys.crops.till(x, y, z)).toBe(true);
       expect(p.sys.crops.plant(x, y, z, 'sunroot_seeds')).toBe(true);
     }
     p.advance(3);
