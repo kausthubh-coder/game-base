@@ -186,3 +186,19 @@ These doors use the Lodge's E prompt, fade, walk-out mat and return pose. The fa
 doors register only in town layouts that contain their exterior models. Each room uses the existing
 keeper conversation and schedule. The painted Lodge stays available with `?interiors=2d`. The three
 new rooms use the grid drawing in that mode.
+
+## Town room checks
+
+The [capture sheet](../../.artifacts/rooms/index.html) links the outside, high, low and return pictures for
+each doorway. In the built game, E opened each door and each keeper's conversation. Walking south across
+the mat returned the player to the same world position and facing. In the rules harness, finishing Maren's
+scene 22 inside or on the porch granted twelve wheat seeds and completed the same queen step.
+
+| Room | Low draw calls | Low triangles |
+|---|---:|---:|
+| Queen's Granary | 5 | 20,529 |
+| Gus's farmhouse | 5 | 8,317 |
+| Wren's kennel cottage | 5 | 9,516 |
+
+Each count is the whole frame, including the hero and keeper. Five samples from the production build
+at 1440 × 900 on the Apple M4 Metal renderer gave the same totals for each room.
