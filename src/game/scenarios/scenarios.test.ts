@@ -14,9 +14,12 @@ import { SCENARIOS } from './all.sim.ts';
 const LONG = 60_000;
 
 describe('the scenarios', () => {
-  test('every scenario file in this folder is in the list of all.sim.ts, under its own name', () => {
+  test('every scenario file in this folder is in the list of all.sim.ts, under its own name, and no name twice', () => {
     const files = readdirSync(import.meta.dir).filter((file) => file.endsWith('.sim.ts') && file !== 'all.sim.ts').map((file) => file.replace('.sim.ts', ''));
-    expect(SCENARIOS.map((scenario) => scenario.name).sort()).toEqual(files.sort());
+    const names = SCENARIOS.map((scenario) => scenario.name);
+    // A system's own scenarios may live in its folder, such as machines/stone.sim.ts; every file here is listed.
+    for (const file of files) expect(names).toContain(file);
+    expect(new Set(names).size).toBe(names.length);
     expect(SCENARIOS.length).toBeGreaterThanOrEqual(6);
     // src/game/systems.ts installs any folder with an index.sim.ts as a system of the game.
     expect(readdirSync(import.meta.dir)).not.toContain('index.sim.ts');

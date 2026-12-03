@@ -177,7 +177,7 @@ test('each hint is sent once, the first time it matters, and never during a conv
   expectNext('slots');
   s.game.systems.quests.skipTo('ground');
   s.game.flags.set('scene.7', true);
-  s.game.flags.set('step.ground.ditch', true);
+  s.game.flags.set('farm.soil.earned', 1);
   expectNext('gather');
   s.bag.set('workbench', 1);
   expectNext('use');

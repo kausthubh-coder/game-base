@@ -6,7 +6,7 @@
 // builder below has a row.
 
 import type {
-  ChoiceId, FarmId, FightNumber, KeystoneNumber, LedgerSection, MemoryId, PersonId, QuestId,
+  ChoiceId, FarmId, FightNumber, ItemId, KeystoneNumber, LedgerSection, MemoryId, PersonId, QuestId,
   SceneNumber, ShrineId, VaultId,
 } from './ids.ts';
 import type { OrderId } from './goods.ts';
@@ -45,10 +45,37 @@ export const FLAG = {
   hearts: 'hearts',
   /** A settler's ask at the dinner table was granted. */
   dinner: (who: PersonId) => `dinner.${who}`,
-  // farms and machines (the farms builder)
+  // farms and machines (the farms builder). The counters that quest steps read are in
+  // docs/round-nov29/farming-campaign.md, table 2.1.
   farmBuilt: (farm: FarmId) => `farm.${farm}.built`,
   farmLiving: (farm: FarmId) => `farm.${farm}.living`,
   farmMode: (farm: FarmId) => `farm.${farm}.mode`,
+  /** Earned goods of this farm's kind that were made. */
+  farmMade: (farm: FarmId) => `farm.${farm}.made`,
+  /** Of those, the ones that then reached the bag or a chest. */
+  farmGot: (farm: FarmId) => `farm.${farm}.got`,
+  /** The pips of the best living farm of this kind. */
+  farmPips: (farm: FarmId) => `farm.${farm}.pips`,
+  /** The player stood within 6 tiles when a creature of this kind gave, earned or not. */
+  farmSeen: (creature: FarmCreature) => `farm.seen.${creature}`,
+  /** Living farms on the land, their pips added up, and how many are hands-free. */
+  farmsLiving: 'farm.living',
+  farmsPips: 'farm.pips',
+  farmsHandsfree: 'farm.handsfree',
+  /** One farm has been hands-free for a whole game day. */
+  farmsHandsfreeDay: 'farm.handsfree.day',
+  /** Soil tiles that are damp now and dry on the untouched land. */
+  soilEarned: 'farm.soil.earned',
+  /** A waterwheel on the land is turning. */
+  wheel: 'farm.wheel',
+  /** Tiles Bramble has churned. */
+  churned: 'farm.churned',
+  /** Lamps standing on the land. */
+  lamps: 'farm.lamps',
+  /** Crops a harvester arm has cut. */
+  armCut: 'farm.arm.cut',
+  /** The player has made this item at a bench or by hand. The quest system sets it from `item.crafted`. */
+  crafted: (item: ItemId) => `crafted.${item}`,
   // goods and coin (the goods builder)
   coin: 'coin',
   ledgerFilled: (section: LedgerSection) => `ledger.${section}.filled`,
@@ -73,6 +100,9 @@ export const FLAG = {
   landHealed: 'land.healed',
   landGreen: 'land.green',
 } as const;
+
+/** The creatures that give on the land, by the name `farm.seen.<creature>` uses. */
+export type FarmCreature = 'mossling' | 'thistlehog' | 'burrower' | 'fox' | 'bee' | 'gearling' | 'frog' | 'lanternfly' | 'rootsnare' | 'bramble';
 
 export type FlagOwner = 'quests' | 'opening' | 'dialogue' | 'fights' | 'settlement' | 'farms' | 'goods' | 'ruins' | 'hall' | 'world';
 
@@ -108,9 +138,23 @@ export const FLAGS: readonly FlagRow[] = [
   { name: 'heartstone', owner: 'settlement', value: 'a number from 0 to 6', means: 'The Heartstone\'s level, as `settlement.heartstone()` gives it, written each time it changes.' },
   { name: 'hearts', owner: 'settlement', value: 'a number', means: 'The hearts the settlers have given: 10 for a granted ask at dinner. Level 5 needs 60.' },
   { name: 'dinner.<id>', owner: 'settlement', value: 'true', means: 'This settler\'s ask at the dinner table was granted: Gus\'s rested field, Hobb\'s window, Wren\'s pen back on Give.' },
-  { name: 'farm.<id>.built', owner: 'farms', value: 'true', means: 'The farm has been built once.' },
-  { name: 'farm.<id>.living', owner: 'farms', value: 'true or false', means: 'The farm is on Give and running, so it counts for the Heartstone.' },
+  { name: 'farm.<id>.built', owner: 'farms', value: 'true', means: 'True from the first `got` of this farm\'s good: the player has made the farm work once.' },
+  { name: 'farm.<id>.living', owner: 'farms', value: 'true or false', means: 'The best farm of this kind is living: it made goods in two periods and has not gone a hold without any.' },
   { name: 'farm.<id>.mode', owner: 'farms', value: 'give or take', means: 'The farm\'s setting.' },
+  { name: 'farm.<id>.made', owner: 'farms', value: 'a number', means: 'Earned goods of this farm\'s kind that were made: goods the untouched land would not have given.' },
+  { name: 'farm.<id>.got', owner: 'farms', value: 'a number', means: 'Of the earned goods made, those that then reached the bag or a chest.' },
+  { name: 'farm.<id>.pips', owner: 'farms', value: '0 to 3', means: 'The pips of the best living farm of this kind.' },
+  { name: 'farm.seen.<creature>', owner: 'farms', value: 'true', means: 'The player stood within 6 tiles when a creature of this kind gave, earned or not. It also fills the field book page.' },
+  { name: 'farm.living', owner: 'farms', value: 'a number', means: 'Living farms on the land.' },
+  { name: 'farm.pips', owner: 'farms', value: 'a number', means: 'The pips of every living farm, added up.' },
+  { name: 'farm.handsfree', owner: 'farms', value: 'a number', means: 'Living farms whose goods reach a chest with no hand.' },
+  { name: 'farm.handsfree.day', owner: 'farms', value: 'true', means: 'One farm has been hands-free for a whole game day.' },
+  { name: 'farm.soil.earned', owner: 'farms', value: 'a number', means: 'Soil tiles that are damp now and dry on the untouched land.' },
+  { name: 'farm.wheel', owner: 'farms', value: 'true or false', means: 'A waterwheel on the land is turning.' },
+  { name: 'farm.churned', owner: 'farms', value: 'a number', means: 'Tiles Bramble has churned.' },
+  { name: 'farm.lamps', owner: 'farms', value: 'a number', means: 'Lamps standing on the land.' },
+  { name: 'farm.arm.cut', owner: 'farms', value: 'a number', means: 'Crops a harvester arm has cut.' },
+  { name: 'crafted.<item>', owner: 'quests', value: 'true', means: 'The player has made this item, at a bench or by hand.' },
   { name: 'coin', owner: 'goods', value: 'a number', means: 'The coin the player holds.' },
   { name: 'ledger.<section>.filled', owner: 'goods', value: 'true', means: 'A section of the queen\'s ledger is filled.' },
   { name: 'pump.running', owner: 'goods', value: 'true or false', means: 'The Order\'s pump is running in the player\'s field.' },

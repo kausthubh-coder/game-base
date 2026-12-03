@@ -25,14 +25,15 @@ test('a spade connection waters the field and survives Continue without extra it
   p.advance(0.5);
   for(let x=8;x<=17;x++) { p.teleport({x:x+.5,z:-227}); expect(p.use(x,21,-229)).toBe(true); }
   p.advance(2);
-  expect(p.game.flags.is('step.ground.ditch')).toBe(true);
+  // The trench waters the field: the land counts earned damp soil, which is what the step reads (farming-campaign.md 5.4).
+  expect(Number(p.game.flags.get('farm.soil.earned') ?? 0)).toBeGreaterThan(0);
   expect(p.sys.machines.holes().every((h) => h.wet)).toBe(true);
   const q = p.reload();
   q.advance(1);
   expect(q.sys.machines.holes()).toEqual(p.sys.machines.holes());
   expect(q.count('spade')).toBe(1);
-  expect(q.game.flags.is('step.ground.ditch')).toBe(true);
-  // The spade deepens a wet ditch once for a stone (farming-campaign.md 3.2), and only once, Continue or not.
+  expect(Number(q.game.flags.get('farm.soil.earned') ?? 0)).toBeGreaterThan(0);
+  // The spade deepens the trench's end once for a stone (farming-campaign.md 3.2), and only once, Continue or not.
   expect(q.use(17, 21, -229)).toBe(true);
   expect(q.count('stone')).toBe(1);
   const r = q.reload();

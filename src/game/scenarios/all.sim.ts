@@ -1,12 +1,14 @@
 // Every scenario, in the order `bun tools/sim.ts scenarios` plays them. A test fails when a file in this
 // folder is missing from the list. This file must not be called index.sim.ts: src/game/systems.ts would
 // take the folder for a system.
+import { stoneByQuest5, stoneByQuest8 } from '../machines/stone.sim.ts';
 import type { RunnableScenario } from '../play/scenario.sim.ts';
 import { befriendAPet } from './befriend-a-pet.sim.ts';
 import { bridgeRails } from './bridge-rails.sim.ts';
 import { buildStroke } from './build-stroke.sim.ts';
 import { calmByTheHeartstone } from './calm-by-the-heartstone.sim.ts';
 import { fellATree } from './fell-a-tree.sim.ts';
+import { farmCampaign } from './farm-campaign.sim.ts';
 import { farmRoster } from './farm-roster.sim.ts';
 import { farmingLab } from './farming-lab.sim.ts';
 import { fightsInTheWorld } from './fights-in-the-world.sim.ts';
@@ -29,7 +31,6 @@ import { settlementKitchen } from './settlement-kitchen.sim.ts';
 import { storyBlessing } from './story-blessing.sim.ts';
 import { storyDinner } from './story-dinner.sim.ts';
 import { storyVaults } from './story-vaults.sim.ts';
-import { threeFarms } from './three-farms.sim.ts';
 import { townIsProtected } from './town-is-protected.sim.ts';
 import { wheatSaveLoad } from './wheat-save-load.sim.ts';
 import { wheatThreeNights } from './wheat-three-nights.sim.ts';
@@ -38,6 +39,10 @@ import { workbenchCrafting } from './workbench-crafting.sim.ts';
 export const SCENARIOS: readonly RunnableScenario[] = [
   farmingLab,
   farmRoster,
+  farmCampaign,
+  // The spade alone finds stone at the ends of wet ditches: one by quest 5, four by quest 8 (machines/stone.sim.ts).
+  stoneByQuest5,
+  stoneByQuest8,
   wheatThreeNights,
   wheatSaveLoad,
   buildStroke,
@@ -54,7 +59,6 @@ export const SCENARIOS: readonly RunnableScenario[] = [
   storyBlessing,
   storyVaults,
   storyDinner,
-  threeFarms,
   fightsInTheWorld,
   greywoodArrival,
   calmByTheHeartstone,

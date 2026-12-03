@@ -6,8 +6,9 @@ import type { Vec3 } from '../../engine/types.ts';
 import type { EventName, Game, NpcId, QuestId, QuestStepView, QuestView, QuestsApi, SimSystem } from '../api.sim.ts';
 import type { Kernel } from '../kernel.sim.ts';
 import { distance2d } from '../move.sim.ts';
+import { FLAG } from '../content/flags.ts';
 import { QUESTS, waitsFor, type QuestDef, type StepDef } from '../content/quests.ts';
-import { joinMossPen, mossPenAftercare, mossPenDirections } from './moss-pen.sim.ts';
+import { mossStoneCue } from './moss-stone.sim.ts';
 import { apply, bagCount, holds, petOf, placeAt, questState, walk, type QuestState } from './rules.sim.ts';
 
 /** Seconds between two checks when nothing happened. */
@@ -67,6 +68,11 @@ export function createQuests(game: Game, defs: readonly QuestDef[] = QUESTS): Qu
       });
     });
   }
+
+  // `crafted.<item>`: what the player has ever made, for a step that asks for a make (lights.sensors).
+  events.on('item.crafted', ({ id }) => {
+    if (!flags.is(FLAG.crafted(id))) flags.set(FLAG.crafted(id), true);
+  });
 
   events.onAny((name) => {
     const list = waiting.get(name);
@@ -222,6 +228,9 @@ export function createQuests(game: Game, defs: readonly QuestDef[] = QUESTS): Qu
         const facts = game.systems.almanac?.page(count.page)?.facts ?? [];
         view.need = facts.length;
         view.have = done ? facts.length : facts.filter((fact) => fact.known).length;
+      } else if ('flag' in count) {
+        view.need = count.need;
+        view.have = done ? count.need : Math.min(count.need, Number(game.flags.get(count.flag)) || 0);
       } else {
         view.need = count.need;
         view.have = done ? count.need : Math.min(count.need, petOf(game, count.trust)?.trust ?? 0);
@@ -247,10 +256,7 @@ export function createQuests(game: Game, defs: readonly QuestDef[] = QUESTS): Qu
         steps: def.steps.map((step, i) => {
           const open = p.state === 'active' && i === p.step;
           const view = stepView(step, p.state === 'done' || i < p.step, open);
-          if (open && def.id === 'kitchen') {
-            if (step.id === 'pen') mossPenDirections(game, view);
-            else mossPenAftercare(game, view);
-          }
+          if (open && def.id === 'kitchen' && step.id === 'pen') mossStoneCue(game, view);
           return view;
         }),
       };
@@ -352,5 +358,4 @@ export function createQuests(game: Game, defs: readonly QuestDef[] = QUESTS): Qu
 export function install(kernel: Kernel): void {
   const quests = createQuests(kernel.game);
   kernel.add('quests', quests.api, quests.system);
-  joinMossPen(kernel.game);
 }

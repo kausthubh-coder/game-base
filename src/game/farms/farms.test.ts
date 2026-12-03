@@ -1,10 +1,11 @@
-// The farms on the real rules, on a small stage: the Build tab's three farms built out of blocks, parts and crops,
-// read off the ground, scored, and played by their creatures, with what they drop picked up off the ground.
+// The old reader's views on a small stage: the Build tab's farms built out of blocks, parts and crops, read off the
+// ground and scored, with the rate, tag and symptom the farm panel shows. The goods these rules dropped and the
+// built flags they set went with the land (docs/round-nov29/farming-campaign.md 2.4); the land's checks are in
+// land.test.ts. These go with legacy.sim.ts once nothing reads a FarmView's old fields.
 import { expect, test } from 'bun:test';
 import { blockId } from '../../content/blocks.ts';
 import { makeStage } from '../actions/stage.ts';
 import { install as installAlmanac } from '../almanac/index.sim.ts';
-import { FLAG } from '../content/flags.ts';
 import { install as installCrops } from '../crops/index.sim.ts';
 import { install as installMachines } from '../machines/index.sim.ts';
 import { install } from './index.sim.ts';
@@ -58,25 +59,6 @@ function gearlingPit(t: ReturnType<typeof setup>) {
   return wheel;
 }
 
-test('the gearling pit built as the Build tab draws it gives six springs a day, one at each gearling stopped', () => {
-  const t = setup();
-  gearlingPit(t);
-  t.away();
-  t.wait(2.5);
-  const pit = t.farms.get('spring');
-  expect(pit).toMatchObject({ built: true, mode: 'give', living: true, rate: 6, tag: '6 springs a day', sub: 'Power: 4 made, 1 used' });
-  expect(pit?.symptom).toBe('Every gearling goes through the pit, and walks home.');
-  expect(t.game.flags.is(FLAG.farmBuilt('spring'))).toBe(true);
-  expect(t.game.flags.is(FLAG.farmLiving('spring'))).toBe(true);
-  // One wave of six: each drops its spring the moment it stops in the dark pit.
-  t.wait(46);
-  expect(t.loose('gear_spring')).toBe(6);
-  expect(t.game.actors.get('farm:spring:0')?.sprite).toBe('gearling');
-  // A second wave the same day makes nothing more: six a day is the rate.
-  t.wait(60);
-  expect(t.loose('gear_spring')).toBe(6);
-});
-
 test('a pit with no pusher fills, and the tag says why; the fix is one line further', () => {
   const t = setup();
   for (let z = 1; z < 15; z++) t.world.setBlock(1, t.floor, z, WATER);
@@ -99,66 +81,6 @@ test('a lamp whose light reaches the pit lets a gearling walk on into the wheel,
   t.wait(40);
   expect(t.machines.jammed(wheel.id)).toBe(true);
   expect(t.machines.part(wheel.id)?.state).toBe('backed up');
-});
-
-test('the bait field: burrowers come up at night at dark carrots, and copper drops where they ate', () => {
-  const t = setup();
-  // Six carrots in the middle of the stage, nothing lit.
-  for (const [x, z] of [[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]]) {
-    t.crops.till(x, t.floor, z);
-    t.crops.plant(x, t.floor, z, 'carrot_seeds');
-  }
-  t.away();
-  t.wait(2.5);
-  const bait = t.farms.get('copper');
-  expect(bait).toMatchObject({ built: true, rate: 3, tag: '3 copper a day' });
-  expect(bait?.symptom).toBe('2 burrowers found nothing of yours.');
-  expect(bait?.fix).toBe('Eight come a night and you have 6 dark blocks. Plant 2 more, where they can reach.');
-  // By day nothing comes up.
-  t.wait(30);
-  expect(t.loose('copper')).toBe(0);
-  // At night they do. The night's last copper falls when it ends.
-  t.game.clock.timeOfDay = 0.8;
-  t.wait(62);
-  const ate = t.loose('copper');
-  expect(ate).toBeGreaterThanOrEqual(2);
-  expect(ate).toBeLessThanOrEqual(3);
-  t.game.clock.timeOfDay = 0.3;
-  t.wait(0.2);
-  expect(t.loose('copper')).toBe(3);
-  // Watching them filled their page.
-  expect(t.game.flags.is(FLAG.step('copper', 'burrower'))).toBe(false);
-  t.game.flags.set(FLAG.questStep('copper'), 'burrower');
-  Object.assign(t.game.player.pos, { x: 7.5, z: 10.5 });
-  t.game.clock.timeOfDay = 0.8;
-  t.wait(12);
-  expect(t.game.systems.almanac.page('burrower')?.facts.find((f) => f.id === 'comes')?.known).toBe(true);
-  expect(t.game.flags.is(FLAG.step('copper', 'burrower'))).toBe(true);
-});
-
-test('Take digs the burrows out for 4 copper each, and the field goes quiet for three days', () => {
-  const t = setup();
-  for (const [x, z] of [[6, 6], [7, 6], [8, 6], [6, 7], [7, 7], [8, 7]]) {
-    t.crops.till(x, t.floor, z);
-    t.crops.plant(x, t.floor, z, 'carrot_seeds');
-  }
-  t.away();
-  t.wait(2.5);
-  expect(t.farms.get('copper')?.take).toBe(24);
-  expect(t.farms.setMode?.('copper', 'take')).toBe(true);
-  expect(t.loose('copper')).toBe(24);
-  expect(t.game.flags.get(FLAG.choice('burrowers'))).toBe('take');
-  expect(t.game.flags.get(FLAG.farmMode('copper'))).toBe('take');
-  t.wait(2.5);
-  expect(t.farms.get('copper')).toMatchObject({ living: false, rate: 0, away: 3, tag: 'Quiet for 3 more days' });
-  // Taking again before they are back does nothing; a farm with no Take refuses.
-  expect(t.farms.setMode?.('copper', 'take')).toBe(false);
-  expect(t.farms.setMode?.('field', 'take')).toBe(false);
-  for (const day of [2, 3, 4]) t.game.events.emit('day.started', { day });
-  t.game.clock.day = 4;
-  t.farms.setMode?.('copper', 'give');
-  t.wait(2.5);
-  expect(t.farms.get('copper')).toMatchObject({ living: true, rate: 3, away: 0, mode: 'give' });
 });
 
 test('the terrace: wheat beside a ditch gives 2 a block, and sprinklers on a short shaft give less', () => {
@@ -211,81 +133,6 @@ test('Tansy at the hives: bees give half again', () => {
   expect(t.farms.get('bee')!.sub).toContain('Tansy keeps them');
 });
 
-/** Production events include goods already picked up or still on the ground. */
-function beeGoods(t: ReturnType<typeof setup>) {
-  const totals = { honey: 0, wax: 0 };
-  for (const event of t.heard) {
-    if (event.name !== 'good.made') continue;
-    const good = event.data as { farm: string; item: string; count: number };
-    if (good.farm === 'bee' && (good.item === 'honey' || good.item === 'wax')) totals[good.item] += good.count;
-  }
-  return totals;
-}
-
-function waitForBeeGoods(t: ReturnType<typeof setup>, count: number) {
-  for (let seconds = 0; seconds < 730; seconds++) {
-    const made = beeGoods(t);
-    if (made.honey + made.wax >= count) return;
-    t.wait(1);
-  }
-  throw new Error(`bees did not produce ${count} goods`);
-}
-
-function oneBeeBox() {
-  const t = setup();
-  t.place('bee_box', 7, 7);
-  t.away();
-  read(t);
-  expect(t.farms.get('bee')).toMatchObject({ living: true, rate: 4 });
-  return t;
-}
-
-test('steady bees give both honey and wax without changing the daily total', () => {
-  const t = oneBeeBox();
-  waitForBeeGoods(t, 4);
-  expect(beeGoods(t)).toEqual({ honey: 2, wax: 2 });
-  t.game.clock.timeOfDay = 0.731;
-  read(t);
-  expect(beeGoods(t)).toEqual({ honey: 2, wax: 2 });
-});
-
-test('bee dusk remainder has the same split as an unattended whole-day payout', () => {
-  const steady = oneBeeBox();
-  waitForBeeGoods(steady, 1);
-  expect(beeGoods(steady)).toEqual({ honey: 1, wax: 0 });
-  steady.game.clock.timeOfDay = 0.731;
-  read(steady);
-  const unattended = oneBeeBox();
-  unattended.game.clock.timeOfDay = 0.731;
-  read(unattended);
-  expect(beeGoods(steady)).toEqual({ honey: 2, wax: 2 });
-  expect(beeGoods(steady)).toEqual(beeGoods(unattended));
-});
-
-test('bee payout split survives Continue after an odd number of goods', () => {
-  const before = oneBeeBox();
-  waitForBeeGoods(before, 1);
-  const saved = before.kernel.save();
-  const continued = setup();
-  continued.kernel.load(saved);
-  waitForBeeGoods(continued, 1);
-  expect(beeGoods(continued)).toEqual({ honey: 0, wax: 1 });
-  continued.game.clock.timeOfDay = 0.731;
-  read(continued);
-  expect(beeGoods(continued)).toEqual({ honey: 1, wax: 2 });
-  expect(beeGoods(before)).toEqual({ honey: 1, wax: 0 });
-});
-
-test('taking bee comb keeps its own half honey and half wax payout', () => {
-  const t = oneBeeBox();
-  waitForBeeGoods(t, 1);
-  t.heard.length = 0;
-  expect(t.farms.setMode?.('bee', 'take')).toBe(true);
-  expect(beeGoods(t)).toEqual({ honey: 4, wax: 4 });
-  expect(t.farms.setMode?.('bee', 'take')).toBe(false);
-  expect(beeGoods(t)).toEqual({ honey: 4, wax: 4 });
-});
-
 test('Gus on his own field rests one row in four, so the bees stay by a field planted wall to wall', () => {
   const t = setup();
   t.place('bee_box', 7, 7);
@@ -324,20 +171,6 @@ test('Holt at the lamps: a switchable lamp nothing switches lights itself at dus
   t.game.clock.timeOfDay = 0.8;
   read(t);
   expect(lamp()).toBe('working');
-});
-
-test('the burrower dialogue choice applies the real Take once, including its quiet period', () => {
-  const t=setup();
-  for(const [x,z] of [[6,6],[7,6],[8,6],[6,7],[7,7],[8,7]]) {t.crops.till(x,t.floor,z);t.crops.plant(x,t.floor,z,'carrot_seeds');}
-  t.away();t.wait(2.5);
-  // This is the effect emitted by the authored dialogue, rather than the farm panel API.
-  t.game.flags.set(FLAG.choice('burrowers'),'take');
-  expect(t.farms.get('copper')).toMatchObject({mode:'take',living:false,away:3,rate:0});
-  expect(t.loose('copper')).toBe(24);
-  t.game.flags.set(FLAG.choice('burrowers'),'take');t.wait(2.5);
-  expect(t.loose('copper')).toBe(24);
-  t.game.flags.set(FLAG.choice('burrowers'),'give');
-  expect(t.farms.get('copper')).toMatchObject({mode:'give',living:false,away:3});
 });
 
 test('a player on the ground can open the gearling pit panel below its floating rate label', () => {

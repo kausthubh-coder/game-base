@@ -26,7 +26,7 @@ export const goodsPump: Scenario = {
     { do: 'check', what: 'the Heartstone knows', that: (p) => p.sys.settlement.next()?.pump === true },
     // The field makes four wheat: the pump adds eight on the ground beside it.
     { do: 'run', name: 'the field makes wheat', run: (p) => { const at = p.sys.goods.pump().at!; p.game.events.emit('good.made', { farm: 'field', item: 'wheat', count: 4, at }); } },
-    { do: 'check', what: 'two more for each', that: (p) => p.sys.machines.loose().filter((g) => g.item === 'wheat').reduce((n, g) => n + g.count, 0) === 4 * (PUMP.yield - 1) },
+    { do: 'check', what: 'two more for each', that: (p) => [...p.sys.machines.loose(), ...(p.sys.farms.goods?.() ?? [])].filter((g) => g.item === 'wheat').reduce((n, g) => n + g.count, 0) === 4 * (PUMP.yield - 1) },
     { do: 'run', name: 'pick up pump wheat', run: (p) => { p.sys.inventory.add('wheat', 12); } },
     { do: 'check', what: 'it is all pump wheat', that: (p) => p.sys.goods.pumpWheat() === 12 },
     { do: 'run', name: 'walk up to the pump', run: (p) => { const at = p.sys.goods.pump().at!; p.teleport({ x: at.x + 1, z: at.z }); } },

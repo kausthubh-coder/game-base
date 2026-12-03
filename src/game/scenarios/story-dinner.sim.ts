@@ -25,7 +25,9 @@ export const storyDinner: Scenario = {
     {
       do: 'run', name: 'the stone, the vaults, the shrine and the bees; Hobb, Dax and Gus at home',
       run: (p) => {
-        for (const flag of ['scene.24', 'vaults.marked', 'step.echo.shrine', 'step.echo.bees', 'scene.18', 'fight.5.won']) p.game.flags.set(flag, true);
+        for (const flag of ['scene.24', 'vaults.marked', 'step.echo.shrine', 'scene.18', 'fight.5.won']) p.game.flags.set(flag, true);
+        // The bees' step reads the farms system's count of combs got (docs/round-nov29/farming-campaign.md 2.2).
+        p.game.flags.set('farm.bee.got', 1);
       },
     },
     { do: 'wait', seconds: 2 },

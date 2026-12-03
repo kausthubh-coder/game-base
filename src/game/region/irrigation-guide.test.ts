@@ -35,32 +35,36 @@ test('the temporary guide names real source water and the complete authored dry 
   expect(ditch.hint).toContain('Leave the tilled soil in place.');
 });
 
-test('water alone keeps guidance; reaching the field ends it and survives Continue', () => {
+test('the trench to the dry field finishes the step when the land counts earned damp soil, and stays finished after Continue', () => {
   const p = ditchPlay();
   if (!p.count('spade')) p.sys.inventory.add('spade', 1);
   p.sys.inventory.selected = p.sys.inventory.slots.findIndex(s => s?.id === 'spade');
   const tools = p.count('spade');
+  // The guide stays while the trench is being dug.
   for (let x = 8; x <= 16; x++) {
     p.teleport({ x: x + .5, z: -227 });
     expect(p.use(x, 21, -229)).toBe(true);
   }
   p.advance(1);
-  expect(p.sys.machines.holes().every(h => h.wet)).toBe(true);
-  expect(p.game.flags.is('step.ground.ditch')).toBe(false);
+  expect(p.game.flags.get('quest.ground.step')).toBe('ditch');
   expect(irrigationGuide(p.game.flags)).not.toBeNull();
-  const q = p.reload(); q.advance(.1);
-  expect(irrigationGuide(q.game.flags)).not.toBeNull();
-  q.teleport({ x: 17.5, z: -227 });
-  expect(q.use(17, 21, -229)).toBe(true);
-  q.advance(.5);
-  expect(q.game.flags.is('step.ground.ditch')).toBe(true);
-  expect(irrigationGuide(q.game.flags)).toBeNull();
-  expect(q.count('spade')).toBe(tools);
+  // The last tile reaches the field: the farms system counts earned damp soil on the land (`farm.soil.earned`), and
+  // that alone finishes the step (farming-campaign.md 5.4).
+  p.teleport({ x: 17.5, z: -227 });
+  expect(p.use(17, 21, -229)).toBe(true);
+  p.advance(1.5);
+  expect(Number(p.game.flags.get('farm.soil.earned') ?? 0)).toBeGreaterThan(0);
+  expect(p.game.flags.get('quest.ground.step')).not.toBe('ditch');
+  expect(irrigationGuide(p.game.flags)).toBeNull();
+  expect(p.count('spade')).toBe(tools);
   for (let x = ARRIVAL_IRRIGATION.field.x0; x <= ARRIVAL_IRRIGATION.field.x1; x++)
     for (let z = ARRIVAL_IRRIGATION.field.z0; z <= ARRIVAL_IRRIGATION.field.z1; z++)
-      expect(q.world.getBlock(x, 21, z)).toBe(blockId('tilled_soil'));
-  const finished = q.reload(); finished.advance(.1);
+      expect(p.world.getBlock(x, 21, z)).toBe(blockId('tilled_soil'));
+  expect(p.world.getBlock(18,22,-229)).toBe(0);
+  expect(p.world.getBlock(17,22,-229)).toBe(0);
+  const finished = p.reload(); finished.advance(.1);
   expect(irrigationGuide(finished.game.flags)).toBeNull();
+  expect(finished.game.flags.get('quest.ground.step')).not.toBe('ditch');
 });
 
 test('no irrigation marks appear before the task or during later ground steps', () => {
