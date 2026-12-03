@@ -54,7 +54,7 @@ export const bridgeRails: Scenario = {
     { do: 'teleport', to: on(start - 2) },
     { do: 'walk', to: on(end + 2) },
   ],
-  expect(p) {
+  expect() {
     const along = walks.along!.along;
     const rail = road.half + 1;
     return [
