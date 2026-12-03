@@ -273,7 +273,9 @@ describe('the land', () => {
     const rates = boardOf(free).farms()[0].rates;
     const from = free.game.clock.timeOfDay, heard = free.heard.length;
     expect(free.sys.time.waitUntilDusk()).toBe(true);
-    const waited = (free.heard.slice(heard).find((e) => e.name === 'waited')?.data as { skipped: number }).skipped;
+    const event = free.heard.slice(heard).find((e) => e.name === 'waited');
+    if (!event) throw new Error('no wait was heard');
+    const waited = (event.data as { skipped: number }).skipped;
     // The stone's counted rates for the skipped light and dark, and every tuft got by the chest.
     const { light, dark } = splitSkip(from, waited);
     expect(light).toBeGreaterThan(dark);
