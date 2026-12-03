@@ -8,7 +8,7 @@ function sack(s: Shape, x: number, y: number, z: number) {
     RAMP.burlap, { sides: 14, square: 0.43, lump: 0.16 });
   s.cyl(x, y + 0.695, z, 0.113, 0.095, 0.064, 9, P.oakDark);
   s.sweep([[x, y + 0.744, z], [x + 0.032, y + 0.83, z], [x + 0.082, y + 0.91, z]],
-    [0.078, 0.125, 0.153], RAMP.burlap, { sides: 14, ribs: [6, 0.48], bore: 0.72, innerTone: P.wood });
+    [0.078, 0.125, 0.153], RAMP.burlap, { sides: 14, ribs: [6, 0.48], bore: [0.033, 0.051, 0.071], innerTone: P.wood });
   s.tube([[x + 0.07, y + 0.73, z + 0.06], [x + 0.22, y + 0.66, z + 0.15], [x + 0.21, y + 0.56, z + 0.29]],
     [0.018, 0.018, 0.012], 5, P.oakDark);
   for (const dx of [-0.035, 0.035])
