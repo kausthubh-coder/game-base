@@ -63,12 +63,20 @@ export function fieldGround(scene: THREE.Scene) {
           ground=grass;
           if(tile.x>.5) ground=tile.x<1.5?soil:tile.x<2.5?soil*vec3(.49,.52,.49):texture2D(rock,p*.37).rgb*.77;
           if(tile.z>.5) ground=soil*.60;
+          float edge=min(min(edges.x,edges.y),min(edges.z,edges.w));
+          // Damp: dark brown soil, dark wet turf, and a darker rim inside the tile so each damp tile
+          // reads on its own beside a dry one. Dry ground stays pale.
           vec3 wet=vec3(.095,.076,.042)+earth*vec3(.33,.25,.14);
-          ground=mix(ground,wet,max(damp,tile.y*(tile.x>.5?.74:.13)));
+          vec3 wetTurf=mix(vec3(.05,.085,.03),vec3(.15,.17,.06),turf.g*1.4);
+          if(tile.x<.5) wet=mix(wetTurf,wet,.35);
+          ground=mix(ground,wet,max(damp,tile.y*(tile.x>.5?.8:.62)));
+          float rim=tile.y*(1.-smoothstep(.05,.15,edge+.03*brush));
+          ground=mix(ground,wet*.5,rim*.75);
           float fleck=smoothstep(.49,.60,texture2D(rock,p*1.3).g);
           ground+=vec3(.13,.12,.08)*fleck*tile.y;
-          float edge=min(min(edges.x,edges.y),min(edges.z,edges.w));
-          ground*=mix(.90,1.,smoothstep(0.,.025,edge));
+          // A faint grid, about one pixel wide at any size, to count tiles by.
+          float px=fwidth(edge);
+          ground*=mix(.85,1.,smoothstep(px*.35,px*1.1+.004,edge));
         }else{
           vec2 face=vec2(world.x+world.z,world.y);
           float grain=texture2D(mud,face*vec2(.37,.8)).g;
