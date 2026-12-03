@@ -2,15 +2,15 @@
 // of seek, go, settle, give and rest, with startled and blocked cutting in. Each kind supplies its numbers and
 // its needs as small tests on a tile.
 import { STEP } from '../kernel.sim.ts';
-import { point, within, type Land, type Tile } from './board.sim.ts';
+import type { Land, Tile } from './board.sim.ts';
 import { PEOPLE, SPEED, steps } from './numbers.sim.ts';
-import { routeTo } from './route.sim.ts';
+import { anyNear, routeTo } from './route.sim.ts';
 import type { Actor, Mood, Run, Sound, Species } from './state.sim.ts';
 
 export const NEVER = 1 << 28;
 
 export function spawnActor(r: Run, kind: Species, at: number, fields: Partial<Actor> = {}): Actor {
-  const p = point(at);
+  const p = r.g.point(at);
   const a: Actor = {
     id: r.s.nextId++,
     kind,
@@ -43,10 +43,10 @@ export function setMood(a: Actor, mood: Mood, wait = 0) {
 }
 
 /** Puts an actor on a tile, or takes it off the board with -1. */
-export function place(a: Actor, at: number) {
+export function place(r: Run, a: Actor, at: number) {
   a.at = at;
   if (at >= 0) {
-    const p = point(at);
+    const p = r.g.point(at);
     a.x = p.x;
     a.z = p.z;
   }
@@ -65,9 +65,22 @@ export function walkable(tiles: readonly Tile[], land: Land, gait: Gait, from: n
   return true;
 }
 
-export function routeFor(r: Run, a: Actor, gait: Gait, goal: (i: number) => boolean) {
+const isList = (o: { at: number; n: number } | readonly number[]): o is readonly number[] => Array.isArray(o);
+
+/**
+ * The route to the nearest tile that meets `goal`. `only` names where the goal can be, when the goal itself
+ * limits it: the square `n` round a tile, or a list of tiles. When no tile there meets it, nothing is searched.
+ */
+export function routeFor(
+  r: Run,
+  a: Actor,
+  gait: Gait,
+  goal: (i: number) => boolean,
+  only?: { at: number; n: number } | readonly number[],
+) {
   if (a.at < 0) return null;
-  return routeTo(a.at, goal, (i, j) => walkable(r.s.tiles, r.land, gait, i, j));
+  if (only && !(isList(only) ? only.some((i) => goal(i)) : anyNear(r.g, only.at, only.n, goal))) return null;
+  return routeTo(r.g, a.at, goal, (i, j) => walkable(r.s.tiles, r.land, gait, i, j));
 }
 
 /** Walks the actor along its path. 'blocked' when the next tile can no longer be entered. */
@@ -77,7 +90,7 @@ export function walk(r: Run, a: Actor, speed: number, gait: Gait): 'moving' | 'a
   if (!walkable(r.s.tiles, r.land, gait, a.at, next)) return 'blocked';
   const wading = r.land.water[next] && r.s.tiles[next].part !== 'bridge';
   const stride = speed * STEP * (wading ? SPEED.wade : 1);
-  const p = point(next),
+  const p = r.g.point(next),
     dx = p.x - a.x,
     dz = p.z - a.z,
     d = Math.hypot(dx, dz);
@@ -98,7 +111,7 @@ export function walk(r: Run, a: Actor, speed: number, gait: Gait): 'moving' | 'a
 export function makeSound(r: Run, at: number, radius: number, by: string) {
   r.s.sounds.push({ at, radius, by });
 }
-export const hears = (a: Actor, s: Sound, reach = s.radius) => a.at >= 0 && within(a.at, s.at, reach);
+export const hears = (r: Run, a: Actor, s: Sound, reach = s.radius) => a.at >= 0 && r.g.within(a.at, s.at, reach);
 
 /** The shared loop, driven by a kind's numbers and tests. */
 export interface Loop {
@@ -113,6 +126,8 @@ export interface Loop {
   holds(r: Run, a: Actor): boolean;
   /** Gives a good; false when the spot is taken. */
   give(r: Run, a: Actor): boolean;
+  /** When set and false, the actor waits on its spot instead of giving when it has settled or rested. */
+  calm?(r: Run, a: Actor): boolean;
 }
 
 export function runLoop(r: Run, a: Actor, k: Loop) {
@@ -137,11 +152,11 @@ export function runLoop(r: Run, a: Actor, k: Loop) {
     }
     case 'settle':
       if (!k.holds(r, a)) return lost(a);
-      if (a.t >= k.settle) tryGive(r, a, k);
+      if (a.t >= k.settle && (!k.calm || k.calm(r, a))) tryGive(r, a, k);
       return;
     case 'rest':
       if (!k.holds(r, a)) return lost(a);
-      if (a.t >= k.rest) tryGive(r, a, k);
+      if (a.t >= k.rest && (!k.calm || k.calm(r, a))) tryGive(r, a, k);
       return;
     case 'blocked':
       if (!k.holds(r, a)) return lost(a);

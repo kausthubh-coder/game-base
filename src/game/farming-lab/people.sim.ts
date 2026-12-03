@@ -1,10 +1,9 @@
 // People as workers (section 3.6). A person works from the post the player sets, one job at a time, walking
 // real paths at 2.5 tiles a second, wading at half that, at half speed again when they have not eaten today.
 import { place, routeFor, setMood, walk } from './actors.sim.ts';
-import { SIZE, apart, isChest, neighbors, toward, within } from './board.sim.ts';
+import { isChest, markBusy } from './board.sim.ts';
 import { growingSown, ripe, stubbleAge } from './crops.sim.ts';
-import { capacity, give, giveInto, spotFree, storeOf, stored, storedOf } from './goods.sim.ts';
-import { add, remove } from '../storage/inventory.sim.ts';
+import { give, giveInto, spotFree, stored, storedOf } from './goods.sim.ts';
 import { BRAMBLE, PEOPLE, SPEED, steps } from './numbers.sim.ts';
 import { knock } from './parts.sim.ts';
 import { ITEMS, type Actor, type Item, type Run } from './state.sim.ts';
@@ -18,10 +17,10 @@ export const personSpeed = (a: Actor, base = SPEED.person) =>
 /** Bare soil, a dry furrow, or stubble, damp, within reach of the post. Never a furrow under water. */
 export function sowable(r: Run, post: number, i: number) {
   const t = r.s.tiles[i];
-  if (!within(post, i, PEOPLE.sowReach) || r.land.water[i] || !r.land.damp[i] || t.part !== 'none') return false;
+  if (!r.g.within(post, i, PEOPLE.sowReach) || r.land.water[i] || !r.land.damp[i] || t.part !== 'none') return false;
   if (t.surface !== 'soil' && t.surface !== 'ditch') return false;
   // Fresh stubble is left a while, so a beast walked over the field can churn it first.
-  return t.plant === 'none' || (t.plant === 'wheat' && !t.sown && t.stage < 3 && stubbleAge(t) >= steps(PEOPLE.stubbleRest));
+  return t.plant === 'none' || (t.plant === 'wheat' && !t.sown && t.stage < 3 && stubbleAge(t, r.cropScale) >= steps(PEOPLE.stubbleRest));
 }
 
 function sow(r: Run, a: Actor) {
@@ -29,7 +28,7 @@ function sow(r: Run, a: Actor) {
   switch (a.mood) {
     case 'seek': {
       if (a.t++ % 10 !== 0) return;
-      const found = routeFor(r, a, 'wader', (i) => sowable(r, post, i));
+      const found = routeFor(r, a, 'wader', (i) => sowable(r, post, i), { at: post, n: PEOPLE.sowReach });
       if (!found) return;
       a.target = found.goal;
       a.path = found.path;
@@ -49,6 +48,7 @@ function sow(r: Run, a: Actor) {
       Object.assign(r.s.tiles[a.target], { plant: 'wheat', stage: 0, grow: 0, sown: true });
       if (r.s.tiles[a.target].soil === 'stubble') r.s.tiles[a.target].soil = 'plain';
       if (r.s.tiles[a.target].surface === 'grass') r.s.tiles[a.target].surface = 'soil';
+      markBusy(r.land, a.target);
       setMood(a, 'seek');
       return;
     default:
@@ -70,7 +70,7 @@ export function stepPerson(r: Run, a: Actor) {
 
 // Hauling: from the chest at one post to the chest at another, 4 a trip.
 function standBy(r: Run, a: Actor, chest: number) {
-  return routeFor(r, a, 'wader', (i) => neighbors[i].includes(chest));
+  return routeFor(r, a, 'wader', (i) => r.g.neighbors[i].includes(chest));
 }
 function haul(r: Run, a: Actor) {
   const from = a.post ?? -1,
@@ -96,22 +96,22 @@ function haul(r: Run, a: Actor) {
       return;
     }
     case 'settle': {
-      const bin = storeOf(r, a.target);
+      const port = r.chests;
       if (a.target === from) {
         // Load up to 4.
         let room = PEOPLE.haulLoad;
-        for (const stack of [...bin.stacks]) {
-          const n = remove(bin, stack.good, room);
+        for (const stack of [...port.stacks(r, from)]) {
+          const n = port.take(r, from, stack.good, room);
           a.marks.push(...Array(n).fill(ITEM_INDEX[stack.good]));
           room -= n;
           if (!room) break;
         }
         a.n = a.marks.length;
       } else {
-        let room = capacity(r, to) - stored(r, to);
-        while (a.marks.length && room > 0) {
-          add(bin, ITEM_LIST[a.marks.pop()!], 1);
-          room--;
+        while (a.marks.length) {
+          const item = ITEM_LIST[a.marks[a.marks.length - 1]];
+          if (port.room(r, to, item) <= 0 || !port.put(r, to, item, 1)) break;
+          a.marks.pop();
         }
         a.n = a.marks.length;
       }
@@ -129,18 +129,19 @@ const ITEM_INDEX = Object.fromEntries(ITEM_LIST.map((k, i) => [k, i])) as Record
 function cook(r: Run, a: Actor) {
   const stove = a.post ?? -1;
   if (stove < 0 || r.s.tiles[stove].part !== 'stove') return;
-  const pantry = neighbors[stove].find((j) => isChest(r.s.tiles[j].part));
+  const { apart, toward } = r.g;
+  const pantry = r.g.neighbors[stove].find((j) => isChest(r.s.tiles[j].part));
   let table = -1;
-  for (let i = 0; i < SIZE; i++) if (r.s.tiles[i].part === 'table' && (table < 0 || apart(i, stove) < apart(table, stove))) table = i;
+  for (const i of r.land.busy) if (r.s.tiles[i].part === 'table' && (table < 0 || apart(i, stove) < apart(table, stove))) table = i;
   const wheat = pantry === undefined ? 0 : storedOf(r, pantry, 'wheat');
-  const full = table >= 0 ? stored(r, table) >= capacity(r, table) : !spotFree(r, toward(stove, r.s.tiles[stove].face));
+  const full = table >= 0 ? r.chests.room(r, table, 'bread') <= 0 : !spotFree(r, toward(stove, r.s.tiles[stove].face));
   if (wheat < PEOPLE.wheatPerLoaf || full) {
     if (a.mood !== (full ? 'blocked' : 'seek')) setMood(a, full ? 'blocked' : 'seek');
     return;
   }
   if (a.mood !== 'settle') setMood(a, 'settle');
   if (++a.t < steps(PEOPLE.bake) / ((a.fed ?? 0) > 0 ? 1 : PEOPLE.hungrySpeed)) return;
-  remove(storeOf(r, pantry!), 'wheat', PEOPLE.wheatPerLoaf);
+  r.chests.take(r, pantry!, 'wheat', PEOPLE.wheatPerLoaf);
   const earned = r.pristine.tiles[stove].part !== 'stove';
   if (table >= 0) giveInto(r, stove, 'bread', 1, 'hobb', earned, 'table', table);
   else give(r, toward(stove, r.s.tiles[stove].face), 'bread', 1, 'hobb', earned);
@@ -151,10 +152,12 @@ function cook(r: Run, a: Actor) {
 function tend(r: Run, a: Actor) {
   const post = a.post ?? a.home;
   if (a.since < steps(PEOPLE.tendEvery)) return;
-  for (let i = 0; i < SIZE; i++) {
-    if (r.s.tiles[i].part !== 'gate' || !within(i, post, PEOPLE.tendReach)) continue;
+  for (const i of r.land.busy) {
+    if (r.s.tiles[i].part !== 'gate' || !r.g.within(i, post, PEOPLE.tendReach)) continue;
     let ripeBelow = 0;
-    for (let j = 0; j < SIZE; j++) if (within(i, j, PEOPLE.tendReach) && ripe(r.s.tiles[j]) && !r.land.water[j] && r.s.tiles[j].surface === 'ditch') ripeBelow++;
+    r.g.square(i, PEOPLE.tendReach, (j) => {
+      if (ripe(r.s.tiles[j]) && !r.land.water[j] && r.s.tiles[j].surface === 'ditch') ripeBelow++;
+    });
     if (ripeBelow >= PEOPLE.tendRipe) {
       knock(r, i);
       a.since = 0;
@@ -168,9 +171,9 @@ function tend(r: Run, a: Actor) {
 /** A hungry person eats a loaf from the table, if there is one. */
 function eat(r: Run, a: Actor) {
   if ((a.fed ?? 1) > 0) return;
-  for (let i = 0; i < SIZE; i++) {
+  for (const i of r.land.busy) {
     if (r.s.tiles[i].part !== 'table' || !storedOf(r, i, 'bread')) continue;
-    remove(r.s.stores[i], 'bread', 1);
+    r.chests.take(r, i, 'bread', 1);
     a.fed = steps(PEOPLE.meal);
     return;
   }
@@ -181,7 +184,10 @@ function eat(r: Run, a: Actor) {
 // wears his tusks, and once the wear reaches 8 he leaves a tusk tip at the foot of the next post he passes.
 const wrenPosts = (r: Run) => {
   const posts: number[] = [];
-  for (let i = 0; i < SIZE && posts.length < 2; i++) if (r.s.tiles[i].part === 'post') posts.push(i);
+  for (const i of r.land.busy) {
+    if (posts.length >= 2) break;
+    if (r.s.tiles[i].part === 'post') posts.push(i);
+  }
   return posts;
 };
 function walkBeast(r: Run, a: Actor) {
@@ -192,6 +198,7 @@ function walkBeast(r: Run, a: Actor) {
   }
   if (a.mood === 'seek' || !a.path.length) {
     // Head for the post she is not beside.
+    const { apart } = r.g;
     const goal = apart(a.at, posts[0]) <= 1 ? posts[1] : apart(a.at, posts[1]) <= 1 ? posts[0] : a.target === posts[0] ? posts[0] : posts[1];
     const found = routeFor(r, a, 'shy', (i) => apart(i, goal) <= 1 && i !== goal);
     if (!found || !found.path.length) {
@@ -232,7 +239,7 @@ const soft = (r: Run, i: number) => {
 function brambleStep(r: Run, b: Actor, to: number) {
   const t = r.s.tiles[to];
   if (t.part !== 'none' && t.part !== 'bridge' && t.part !== 'jobpost') return;
-  place(b, to);
+  place(r, b, to);
   if (ripe(t)) thresh(r, to, 'bramble');
   if (t.plant === 'carrot') Object.assign(t, { plant: 'none', stage: 0 });
   if (t.brass) {
@@ -244,13 +251,14 @@ function brambleStep(r: Run, b: Actor, to: number) {
     if (t.surface === 'grass') t.surface = 'soil';
     t.soil = 'churned';
     t.churnAge = 0;
+    markBusy(r.land, to);
   }
   if (b.n >= BRAMBLE.wearPerTip) {
-    const post = wrenPosts(r).find((p) => within(p, to, 1));
+    const post = wrenPosts(r).find((p) => r.g.within(p, to, 1));
     if (post !== undefined) {
       // The tip falls at the post's foot, or, when something lies there, on the first free tile beside it.
       const earned = r.pristine.tiles[post].part !== 'post';
-      const fall = [to, ...neighbors[to]].find((j) => {
+      const fall = [to, ...r.g.neighbors[to]].find((j) => {
         const n = r.s.tiles[j];
         return j !== post && (n.part === 'none' || n.part === 'bridge') && Math.abs(n.h - t.h) <= 1 && spotFree(r, j);
       });

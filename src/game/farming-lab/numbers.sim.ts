@@ -89,6 +89,11 @@ export const MOSSLING = {
   restedForSound: 8,
   /** A startled, unrested Mossling is away at the pond this long. */
   pond: 20,
+  /**
+   * A Mossling sheds calmly, on settling or after its rest, only when it has heard no sound this long: one
+   * second more than the 12 s beat. Otherwise it keeps its tuft for the next sound (farming-campaign.md, 4.2).
+   */
+  quiet: 13,
   inMeadow: 6,
   arriveEvery: 10,
   rethink: 0.5,
@@ -180,28 +185,118 @@ export const HAND = {
   run: 300,
 };
 
-/** How farms are found by counting, section 7. */
 /**
- * `join` is 3, not the design's 2: the lamp pond's comb puts its frogs 3 apart (section 4.7), and check 23 wants
- * each V2 to register as one farm.
+ * How farms are found by counting (farming-campaign.md, 1.8). A period is 60 s. `join` is 3, not the design's 2:
+ * the lamp pond's comb puts its frogs 3 apart (section 4.7), and check 23 wants each V2 to register as one farm.
+ * A farm is hands-free when this share of the goods of its last period with any reached a chest with no hand.
  */
-export const FARMS = { period: 60, join: 3, livingPeriods: 3, pipShare: 0.6, handsFree: 0.8, seen: 6 };
+export const FARMS = { period: 60, join: 3, handsFree: 0.8, seen: 6 };
 
 /**
- * Section 4.13's targets: goods in the bag or a chest after 5 minutes, V1, V2, V3. Pips are read against them.
- * Check 5 holds the ratios, not these numbers.
+ * The reference builds' measured goods in 5 minutes with the standard hand, V1, V2, V3 (the scenario
+ * `farming-lab`, 2026-12-03). The tier table prints them beside what each build makes now. Check 5 holds the
+ * ratios, not these numbers.
  */
 export const TARGETS: Record<string, readonly [number, number, number]> = {
-  moss: [5, 12, 48],
-  wheat: [40, 80, 290],
-  thistle: [5, 15, 150],
-  bait: [5, 20, 110],
-  fox: [5, 50, 100],
-  gearling: [5, 110, 270],
-  pond: [5, 15, 50],
-  bees: [5, 100, 300],
-  trap: [5, 50, 100],
-  rootsnare: [5, 12, 50],
-  bramble: [2, 5, 9],
-  kitchen: [20, 75, 145],
+  moss: [5, 13, 50],
+  wheat: [40, 80, 207],
+  thistle: [5, 15, 78],
+  bait: [5, 19, 89],
+  fox: [5, 53, 105],
+  gearling: [2, 35, 159],
+  pond: [5, 15, 46],
+  bees: [5, 41, 234],
+  trap: [5, 50, 98],
+  rootsnare: [6, 11, 19],
+  bramble: [2, 4, 8],
+  kitchen: [20, 66, 103],
 };
+
+/**
+ * Pip lines: goods in 5 minutes, read as a farm's pips read them (its best three periods in a row), from which it
+ * earns 1, 2 and 3 pips. Each is 60 percent of what that reference build reads after 5 minutes with the standard
+ * hand, rounded up, and always above what the build below it reads, so each build earns exactly its own pips.
+ * A build made of several farms (bait's three rings, the bee boxes, the lamp trap) is read as their sum. The
+ * Gearling pit's V1 and Bramble's V1 and V2 make a good less often than once a hold, so they never read as
+ * living: their lines are 60 percent of their 5-minute counts (farming-campaign.md, 1.8; reported 2026-12-03).
+ */
+export const PIP_LINES: Record<string, readonly [number, number, number]> = {
+  // Reads: V1, V2, V3.
+  moss: [3, 8, 30], // 5, 13, 50
+  wheat: [36, 61, 131], // 60, 80, 218: a hand harvest each minute reads 60, the flush 80
+  thistle: [3, 9, 45], // 5, 15, 75
+  bait: [3, 12, 57], // 5, 20, 95
+  fox: [3, 26, 62], // 5, 43, 103
+  gearling: [2, 21, 102], // (2), 35, 170
+  pond: [3, 9, 30], // 5, 15, 50
+  bees: [3, 15, 143], // 5, 25, 238
+  trap: [3, 30, 60], // 5, 50, 100
+  rootsnare: [5, 9, 16], // 8, 15, 25
+  bramble: [2, 3, 5], // (2), (4), 8
+  kitchen: [12, 44, 74], // 20, 73, 103
+};
+
+/**
+ * The numbers the lab and the campaign read differently (farming-campaign.md, 1.4 and 1.8). Creature numbers are
+ * the same in both. Times are seconds.
+ */
+export interface Profile {
+  name: 'lab' | 'campaign';
+  /** Crop growth times are multiplied by this. A bee's gift to a crop is not. */
+  cropScale: number;
+  /** A root crop's growth: steps of this many seconds of damp sun. 0 steps: it is planted grown. */
+  rootStep: number;
+  rootSteps: number;
+  /** Seconds a living farm may make nothing before it stops living. */
+  hold: number;
+  /** Seconds back that a farm's best three periods in a row are looked for, and its rates for a skip read. */
+  pipsWindow: number;
+  /** Goods in 5 minutes from which a farm earns 1, 2 and 3 pips, by target row. A row in `byDay` counts goods
+   * made in the last game day instead. A good with no row is not a farm's good. */
+  pips: Record<string, readonly [number, number, number]>;
+  byDay: readonly string[];
+  /** Seconds in a game day: the campaign's clock (src/game/time, DAY_LENGTH). */
+  dayLength: number;
+  /** Night as fractions of the game day: from dusk to dawn. */
+  dusk: number;
+  dawn: number;
+}
+
+export const LAB_PROFILE: Profile = {
+  name: 'lab',
+  cropScale: 1,
+  rootStep: 0,
+  rootSteps: 0,
+  hold: 180,
+  pipsWindow: 180,
+  pips: PIP_LINES,
+  byDay: [],
+  dayLength: DIAL.cycleDay + DIAL.cycleNight,
+  dusk: DIAL.cycleDay / (DIAL.cycleDay + DIAL.cycleNight),
+  dawn: 0,
+};
+
+const DAY = 1200;
+export const CAMPAIGN_PROFILE: Profile = {
+  name: 'campaign',
+  // Taste call 2's default: 200 s of damp, sunlit time a wheat step, so wheat sown at dawn is ripe by dusk.
+  cropScale: 50,
+  // Carrot and sunroot: 4 steps of 300 s, two days of light.
+  rootStep: 300,
+  rootSteps: 4,
+  hold: 3 * DAY,
+  pipsWindow: DAY,
+  // Creature farms run in seconds, as in the lab; the kitchen is not a farm here, as bread feeds people.
+  pips: {
+    ...Object.fromEntries(Object.entries(PIP_LINES).filter(([k]) => k !== 'kitchen' && k !== 'wheat')),
+    // By the day: three sown tiles, the Order's pumped field, a terrace people or arms sow.
+    wheat: [5, 36, 120],
+  },
+  byDay: ['wheat'],
+  dayLength: DAY,
+  dusk: 0.73,
+  dawn: 0.23,
+};
+
+/** Night by the campaign's clock, from dusk to dawn. */
+export const darkAt = (timeOfDay: number, p: Profile = CAMPAIGN_PROFILE) => timeOfDay >= p.dusk || timeOfDay < p.dawn;

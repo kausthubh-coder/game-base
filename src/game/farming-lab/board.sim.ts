@@ -1,16 +1,9 @@
-// The lab board of section 3.1: 16 by 12 tiles that store height, surface, soil, cover, a part and a plant, and
-// the states worked out from them after every edit: water with its reach, flow, damp, light and still ends.
-// Moss is the one board state with a clock, stepped by `stepMoss`.
+// The lab board of section 3.1: tiles that store height, surface, soil, cover, a part and a plant, and the states
+// worked out from them after every edit: water with its reach, flow, damp, light and still ends. Moss is the one
+// board state with a clock, stepped by `stepMoss`. The board's size is a `Grid`: the lab's meadows are 16 by 12,
+// and the campaign's land is the same rules on a larger grid (docs/round-nov29/farming-campaign.md, 1.1).
 import { BOARD, LIGHT, MOSS, WATER, steps } from './numbers.sim.ts';
 
-export const WIDTH = BOARD.width;
-export const DEPTH = BOARD.depth;
-export const SIZE = WIDTH * DEPTH;
-export const inside = (x: number, z: number) =>
-  Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < WIDTH && z < DEPTH;
-export const cell = (x: number, z: number) => z * WIDTH + x;
-export const point = (i: number) => ({ x: i % WIDTH, z: Math.floor(i / WIDTH) });
-export type Point = ReturnType<typeof point>;
 /** East, south, west, north: the order every rule tries neighbours in, so a run is the same every time. */
 export const DIRS = [
   [1, 0],
@@ -18,28 +11,72 @@ export const DIRS = [
   [-1, 0],
   [0, -1],
 ] as const;
-/** The tile one step from `i` in direction `d`, or -1 off the board. */
-export function toward(i: number, d: number) {
-  const x = (i % WIDTH) + DIRS[d][0],
-    z = Math.floor(i / WIDTH) + DIRS[d][1];
-  return inside(x, z) ? cell(x, z) : -1;
+export interface Point {
+  x: number;
+  z: number;
 }
-export const neighbors: readonly number[][] = Array.from({ length: SIZE }, (_, i) =>
-  [0, 1, 2, 3].map((d) => toward(i, d)).filter((j) => j >= 0),
-);
-/** "Within n" everywhere in the lab: the square of tiles n steps round, as the lamp's pool is drawn. */
-export function within(a: number, b: number, n: number) {
-  return (
-    Math.abs((a % WIDTH) - (b % WIDTH)) <= n &&
-    Math.abs(Math.floor(a / WIDTH) - Math.floor(b / WIDTH)) <= n
-  );
+
+/** A board's size and the tile arithmetic on it. Tiles are numbered row by row, `z * width + x`. */
+export interface Grid {
+  readonly width: number;
+  readonly depth: number;
+  readonly size: number;
+  inside(x: number, z: number): boolean;
+  cell(x: number, z: number): number;
+  point(i: number): Point;
+  /** The tile one step from `i` in direction `d`, or -1 off the board. */
+  toward(i: number, d: number): number;
+  /** Each tile's neighbours on the board, east, south, west, north. */
+  readonly neighbors: readonly (readonly number[])[];
+  /** "Within n" everywhere in the lab: the square of tiles n steps round, as the lamp's pool is drawn. */
+  within(a: number, b: number, n: number): boolean;
+  apart(a: number, b: number): number;
+  /** Calls `f` on every tile of the square `n` round `i`, in tile order, so a scan of the square meets tiles in
+   * the same order as a scan of the whole board. */
+  square(i: number, n: number, f: (j: number) => void): void;
 }
-export function apart(a: number, b: number) {
-  return Math.max(
-    Math.abs((a % WIDTH) - (b % WIDTH)),
-    Math.abs(Math.floor(a / WIDTH) - Math.floor(b / WIDTH)),
-  );
+
+export function makeGrid(width: number, depth: number): Grid {
+  const size = width * depth;
+  const inside = (x: number, z: number) =>
+    Number.isInteger(x) && Number.isInteger(z) && x >= 0 && z >= 0 && x < width && z < depth;
+  const cell = (x: number, z: number) => z * width + x;
+  const point = (i: number): Point => ({ x: i % width, z: Math.floor(i / width) });
+  const toward = (i: number, d: number) => {
+    const x = (i % width) + DIRS[d][0],
+      z = Math.floor(i / width) + DIRS[d][1];
+    return inside(x, z) ? cell(x, z) : -1;
+  };
+  const neighbors: number[][] = Array.from({ length: size }, (_, i) => {
+    const out: number[] = [];
+    for (let d = 0; d < 4; d++) {
+      const j = toward(i, d);
+      if (j >= 0) out.push(j);
+    }
+    return out;
+  });
+  const within = (a: number, b: number, n: number) =>
+    Math.abs((a % width) - (b % width)) <= n && Math.abs(Math.floor(a / width) - Math.floor(b / width)) <= n;
+  const apart = (a: number, b: number) =>
+    Math.max(Math.abs((a % width) - (b % width)), Math.abs(Math.floor(a / width) - Math.floor(b / width)));
+  const square = (i: number, n: number, f: (j: number) => void) => {
+    const x = i % width,
+      z = Math.floor(i / width);
+    const x0 = Math.max(0, x - n),
+      x1 = Math.min(width - 1, x + n),
+      z1 = Math.min(depth - 1, z + n);
+    for (let zz = Math.max(0, z - n); zz <= z1; zz++) for (let xx = x0; xx <= x1; xx++) f(zz * width + xx);
+  };
+  return { width, depth, size, inside, cell, point, toward, neighbors, within, apart, square };
 }
+
+/** The lab's 16 by 12 board. The names below are its tile arithmetic, for the meadows, the page and the tests;
+ * the rules read the grid of the run they step. */
+export const LAB_GRID = makeGrid(BOARD.width, BOARD.depth);
+export const WIDTH = LAB_GRID.width;
+export const DEPTH = LAB_GRID.depth;
+export const SIZE = LAB_GRID.size;
+export const { inside, cell, point, toward, neighbors, within, apart } = LAB_GRID;
 
 export type Surface = 'grass' | 'soil' | 'stone' | 'ditch' | 'spring';
 export type SoilState = 'plain' | 'churned' | 'stubble';
@@ -117,30 +154,70 @@ export const LIGHT_NONE = 0,
 
 /** What the board works out from its tiles. Never saved: `derive` rebuilds it after a load. */
 export interface Land {
+  grid: Grid;
   water: Uint8Array;
   /** The tile a water tile flows toward, or -1 when it is still. */
-  flow: Int16Array;
+  flow: Int32Array;
   /** Steps along the water from its spring, and tiles of level water since the spring or the last drop. */
-  dist: Int16Array;
-  reach: Int16Array;
+  dist: Int32Array;
+  reach: Int32Array;
   damp: Uint8Array;
   shade: Uint8Array;
   lamp: Uint8Array;
   light: Uint8Array;
   night: boolean;
+  /**
+   * The tiles where a rule has something to do, in tile order: stone or moss, a plant, churned soil, a part or a
+   * hatch. The rules that would scan every tile scan these. A rule that makes a tile busy between two workings
+   * out calls `markBusy`; one that makes it idle may leave it listed, as a listed idle tile does nothing.
+   */
+  busy: number[];
+  /** The lamps and the water tiles, in tile order. */
+  lamps: number[];
+  wet: number[];
+  /** Scratch for the water's spread. */
+  queue: Int32Array;
 }
-export function emptyLand(): Land {
+export function emptyLand(grid: Grid = LAB_GRID): Land {
+  const n = grid.size;
   return {
-    water: new Uint8Array(SIZE),
-    flow: new Int16Array(SIZE),
-    dist: new Int16Array(SIZE),
-    reach: new Int16Array(SIZE),
-    damp: new Uint8Array(SIZE),
-    shade: new Uint8Array(SIZE),
-    lamp: new Uint8Array(SIZE),
-    light: new Uint8Array(SIZE),
+    grid,
+    water: new Uint8Array(n),
+    flow: new Int32Array(n),
+    dist: new Int32Array(n),
+    reach: new Int32Array(n),
+    damp: new Uint8Array(n),
+    shade: new Uint8Array(n),
+    lamp: new Uint8Array(n),
+    light: new Uint8Array(n),
     night: false,
+    busy: [],
+    lamps: [],
+    wet: [],
+    queue: new Int32Array(n * 12),
   };
+}
+
+/** A tile with something for a rule to do. */
+export const isBusy = (t: Tile) =>
+  t.surface === 'stone' ||
+  t.moss > 0 ||
+  t.dry > 0 ||
+  t.plant !== 'none' ||
+  t.soil === 'churned' ||
+  t.part !== 'none' ||
+  t.cover === 'hatch';
+/** Lists a tile a rule has just made busy, keeping the list in tile order. */
+export function markBusy(land: Land, i: number) {
+  const b = land.busy;
+  let lo = 0,
+    hi = b.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (b[mid] < i) lo = mid + 1;
+    else hi = mid;
+  }
+  if (b[lo] !== i) b.splice(lo, 0, i);
 }
 
 /** A collector chest of either size. */
@@ -151,10 +228,10 @@ export const hatchShut = (t: Tile) => t.cover === 'hatch' && (t.timer > 0 || t.s
 export const carriesWater = (t: Tile) =>
   (t.surface === 'ditch' || t.surface === 'spring') && (t.part !== 'gate' || gateOpen(t));
 
-const queue = new Int16Array(SIZE * 12);
 /** Rebuilds every worked-out state of the board in place. */
 export function derive(tiles: readonly Tile[], night: boolean, land: Land) {
-  const { water, flow, dist, reach, damp, shade, lamp, light } = land;
+  const { grid, water, flow, dist, reach, damp, shade, lamp, light, queue } = land;
+  const { size, neighbors } = grid;
   land.night = night;
   water.fill(0);
   flow.fill(-1);
@@ -164,7 +241,7 @@ export function derive(tiles: readonly Tile[], night: boolean, land: Land) {
   // reach each tile can get, so a tile any path can water is watered.
   let head = 0,
     tail = 0;
-  for (let i = 0; i < SIZE; i++)
+  for (let i = 0; i < size; i++)
     if (tiles[i].surface === 'spring') {
       reach[i] = 0;
       dist[i] = 0;
@@ -184,30 +261,40 @@ export function derive(tiles: readonly Tile[], night: boolean, land: Land) {
       if (tail < queue.length) queue[tail++] = j;
     }
   }
-  for (let i = 0; i < SIZE; i++) if (!water[i]) reach[i] = -1;
-  // Flow: toward a lower water neighbour first, else a level one farther from the spring.
-  for (let i = 0; i < SIZE; i++) {
-    if (!water[i]) continue;
-    let best = -1;
-    for (const j of neighbors[i]) {
-      if (!water[j] || tiles[j].h > tiles[i].h) continue;
-      if (tiles[j].h === tiles[i].h && dist[j] <= dist[i]) continue;
-      if (best < 0 || tiles[j].h < tiles[best].h) best = j;
-    }
-    flow[i] = best;
-  }
+  const { busy, lamps, wet } = land;
+  busy.length = 0;
+  lamps.length = 0;
+  wet.length = 0;
   shade.fill(0);
   lamp.fill(0);
-  for (let i = 0; i < SIZE; i++) {
+  // Flow: toward a lower water neighbour first, else a level one farther from the spring.
+  for (let i = 0; i < size; i++) {
     const t = tiles[i];
+    if (isBusy(t)) busy.push(i);
     if (t.cover === 'tree') {
       shade[i] = 1;
       for (const j of neighbors[i]) shade[j] = 1;
     } else if (t.cover === 'roof' || hatchShut(t)) shade[i] = 1;
-    if (t.part === 'lamp')
-      for (let j = 0; j < SIZE; j++) if (within(i, j, LIGHT.lampRadius)) lamp[j] = 1;
+    if (t.part === 'lamp') {
+      lamps.push(i);
+      grid.square(i, LIGHT.lampRadius, (j) => {
+        lamp[j] = 1;
+      });
+    }
+    if (!water[i]) {
+      reach[i] = -1;
+      continue;
+    }
+    wet.push(i);
+    let best = -1;
+    for (const j of neighbors[i]) {
+      if (!water[j] || tiles[j].h > t.h) continue;
+      if (tiles[j].h === t.h && dist[j] <= dist[i]) continue;
+      if (best < 0 || tiles[j].h < tiles[best].h) best = j;
+    }
+    flow[i] = best;
   }
-  for (let i = 0; i < SIZE; i++) {
+  for (let i = 0; i < size; i++) {
     light[i] = !night && !shade[i] ? LIGHT_SUN : lamp[i] ? LIGHT_LAMP : LIGHT_NONE;
     let d = water[i];
     if (!d)
@@ -230,7 +317,7 @@ const mossGrow = steps(MOSS.grow),
 export const hasMoss = (t: Tile) => t.moss >= mossGrow;
 /** Moss grows in 3 s where it can and is gone 2 s after it no longer can. */
 export function stepMoss(tiles: Tile[], land: Land) {
-  for (let i = 0; i < SIZE; i++) {
+  for (const i of land.busy) {
     const t = tiles[i];
     if (t.surface !== 'stone') {
       t.moss = 0;
