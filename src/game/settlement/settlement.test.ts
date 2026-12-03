@@ -187,7 +187,7 @@ describe('the people on your land', () => {
     expect(p.said).toContain('Hobb takes the kitchen.');
   });
 
-  test('Dax on the yard carries what lies loose on the land into the nearest collector chest, once an hour', () => {
+  test('on the land the old hourly carry is off: loose goods lie on the board for his hauling and the chests', () => {
     const p = at('kitchen');
     homestead(p);
     const chest = build(p, 'collector_chest', 20, 4);
@@ -200,8 +200,9 @@ describe('the people on your land', () => {
     expect(inChest()).toBe(0);
     p.game.flags.set('job.dax', 'yard');
     p.advance(p.sys.time.dayLength / 24 + 1);
-    expect(inChest()).toBe(3);
-    expect(p.sys.machines.loose().filter((good) => good.item === 'quill')).toEqual([]);
+    // Nothing teleports them into the chest. They lie on the land's board, as a hand, a chute or his hauling finds them.
+    expect(inChest()).toBe(0);
+    expect((p.sys.farms.goods?.() ?? []).filter((good) => good.item === 'quill').reduce((n, good) => n + good.count, 0)).toBe(3);
   });
 
   test('the Heartstone climbs with what lives on the land: a kitchen, three beds and a living farm make 2', () => {

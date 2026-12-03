@@ -442,10 +442,12 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
   }
 
   /**
-   * Dax on the yard: once an hour he carries what lies loose on your land into the nearest chest with room, however
-   * far it is.
+   * Dax on the yard, with no land: once an hour he carries what lies loose on your grant into the nearest chest with
+   * room, however far it is. The grant is all on the land, so with a land this never runs: there he hauls between
+   * job posts (the settlement's workers), and loose goods lie on the board.
    */
   function carryYard(dt: number): void {
+    if (land()) return;
     yard += dt;
     if (yard < (sys.time?.dayLength ?? 1200) / 24) return;
     yard = 0;
@@ -462,14 +464,6 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         if (good.count <= 0) break;
       }
       if (good.count <= 0) loose.splice(i, 1);
-    }
-    // On the land the loose goods are the board's: he carries those on the grant the same way.
-    const board = land();
-    if (!board?.goods || !board.carry) return;
-    for (const good of board.goods()) {
-      if (good.state === 'held' || good.x < grant.x || good.z < grant.z || good.x >= grant.x + grant.width || good.z >= grant.z + grant.depth) continue;
-      const byDistance = boxes.map((box) => ({ box, d: Math.abs(box.x - good.x) + Math.abs(box.z - good.z) })).sort((a, b) => a.d - b.d);
-      for (const { box } of byDistance) if (board.carry(good.id, box.id)) break;
     }
   }
 
