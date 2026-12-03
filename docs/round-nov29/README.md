@@ -95,3 +95,20 @@ ElevenLabs in this round: changed lines get new clips only after Kausthubh says 
 **Report** in this order: PASS, ISSUES or BLOCKED; what changed for a player, in plain words; the proof (commands
 and their output, screenshots with paths, commit SHAs); what you did not check; and any taste call you made, with
 the other option, so the coordinator can show him both.
+
+## For Kausthubh when he's back (defaults already built in)
+
+| # | Call | Default in the build | Other option |
+|---|---|---|---|
+| 1 | Farming design section 9: scaring a creature to make it give | Yes, with a price | Gentle only |
+| 2 | Farm speed | Creature farms in seconds, crops on the day clock | Everything in seconds, or everything by day |
+| 3 | Numbers on screen | Pictures plus one number and pips on the tag | Pictures only |
+| 4 | An untended first build stops counting | After three game days with no goods | Never stops |
+| 5 | Heartstone levels | 1 farm; 3 farms and 4 pips; wheat at 2 pips; 6 farms, 12 pips, 2 hands-free | Other numbers need new Custodian voice lines |
+| 6 | Bench prices | 10 goods a step | Cheaper or dearer |
+| 7 | Chest room | 40 or 400 goods of any mix | Minecraft-style slots (27 of up to 64) |
+| 8 | Storehouse reach | Chests within 6 tiles plus chests chuted to them | Only chuted chests, or a range he sets |
+| 9 | Lesson stone | Pond end of the day-one trench, with its own small oak | Field end |
+| 10 | Thistle patches | Inside the grant, north-west | Outside, so the whole plot stays free to build |
+| 11 | Wren's voiced dinner line "Your mossling pen's on Take" | Unchanged (a new clip costs ElevenLabs money) | Rewrite it and make one clip |
+| 12 | Hobb's line `hobb.hall.0` has no clip yet (from before this round) | Plays as text | Make the clip |
