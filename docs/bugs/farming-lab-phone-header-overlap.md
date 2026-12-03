@@ -18,3 +18,5 @@ The farm picker covers the title. The build buttons cover the second instruction
 Reproduce with `bun tools/slot.mjs --look -- bun tools/play-lab-lessons.mjs controls` against the served demo. Compare `narrow.speedBottom` with `narrow.sceneTop` in `.artifacts/test-lab/controls.json`.
 
 Pictures: `.artifacts/test-lab/phone-320.png` and `.artifacts/test-lab/phone-390.png`.
+
+Fixed in 11f60867. The header and workbench no longer shrink in the page's column, so the header grows to fit its wrapped controls: at 320 px the 4× button ends at 178 px and the field starts at 185 px. No unit test; checked in Chrome. Picture: `.artifacts/fc-s1/phone-320.png`.

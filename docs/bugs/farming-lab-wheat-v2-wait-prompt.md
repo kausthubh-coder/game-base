@@ -19,3 +19,5 @@ The crop is marked Ripe and the counter remains at 0 made. The chest is empty an
 Reproduce with `bun tools/slot.mjs --look -- bun tools/play-lab-lessons.mjs controls` against the served demo.
 
 Picture: `.artifacts/test-lab/wheat-v2-no-tag.png`.
+
+Fixed in 11f60867. Ripe wheat behind a shut floodgate says "Use Pull on the gold floodgate to flush it down to the chest" and moves the gold marker to the gate; ripe wheat on a bank says to cut it. Test: `waitHint` in `src/game/farming-lab/guide.test.ts`. Picture: `.artifacts/fc-s1/wheat-v2-pull-prompt.png`.

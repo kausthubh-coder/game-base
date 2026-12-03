@@ -19,3 +19,5 @@ The tile returns to its original height and the counter goes back to 0. The page
 Reproduce with `bun tools/slot.mjs --look -- bun tools/play-lab-lessons.mjs controls` against the served demo. Check `afterV3Reload` in `.artifacts/test-lab/controls.json`.
 
 Pictures: `.artifacts/test-lab/v3-edit-before-reload.png` and `.artifacts/test-lab/v3-edit-after-reload.png`.
+
+Fixed in 11f60867. A reload restores the saved meadow when the address names the same build as the save. Test: `restoreOnLoad` in `src/game/farming-lab/guide.test.ts`. Picture: `.artifacts/fc-s1/v3-edit-after-reload.png` (1 stroke after the reload).

@@ -19,3 +19,5 @@ The HUD shows 5 tusk tips made and collected. The only rate tag says Wheat, 55.3
 Reproduce with `bun tools/slot.mjs --look -- bun tools/play-lab-lessons.mjs controls` against the served demo. Check `brambleRates` and `brambleCount` in `.artifacts/test-lab/controls.json`.
 
 Picture: `.artifacts/test-lab/bramble-v3-tags.png`.
+
+Fixed in 604ecf00, by the registry rule that counts earned goods only: Bramble's furrow wheat is what the untouched land makes anyway. At 3:20 the tag reads "Tusk tip · 1.3/min · ●●● · hands-free". Test added in 11f60867: `Bramble V3 shows tusk tips` in `src/game/farming-lab/guide.test.ts`. Picture: `.artifacts/fc-s1/bramble-v3-tusk-tag.png`.

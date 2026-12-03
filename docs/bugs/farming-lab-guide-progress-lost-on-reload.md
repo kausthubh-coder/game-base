@@ -19,3 +19,5 @@ The first ditch restores, but the guide again says "2 to go" and points to that 
 Reproduce with `bun tools/slot.mjs --look -- bun tools/play-lab-lessons.mjs controls` against the served demo. Check `reloaded`, `afterRepeatedDig` and `beforeCancel` in `.artifacts/test-lab/controls.json`.
 
 Picture: `.artifacts/test-lab/guide-after-reload.png`.
+
+Fixed in 11f60867. The save keeps the guide step, and a reload carries on from it. Test: `savedStep` in `src/game/farming-lab/guide.test.ts`. Picture: `.artifacts/fc-s1/guide-progress-after-reload.png` (after the reload: Sow wheat, 1 to go, 1 stroke).

@@ -21,3 +21,5 @@ The guide makes one step for each tile in a multi-tile stroke. The page's tools 
 Reproduce with `bun tools/slot.mjs --look -- bun tools/play-lab-lessons.mjs roster wheat` against the served demo. Compare `results.wheat.v1.moves.length` and the on-screen counter with the two-stroke limit.
 
 Picture: `.artifacts/test-lab/wheat.png`.
+
+Fixed in 11f60867. A guide step is one authored stroke: a click with its tool on its line plays the whole line. Wheat field takes 2 strokes, and every V1 takes at most 2. Test: check 3 on the page in `src/game/farming-lab/guide.test.ts`. Picture: `.artifacts/fc-s1/guide-two-strokes.png`.
