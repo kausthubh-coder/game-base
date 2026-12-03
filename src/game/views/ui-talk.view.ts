@@ -414,10 +414,12 @@ export function install(view: GameView): void {
   cues.className = 'ui-talk-cues';
   cues.innerHTML = /* html */ `
     <button type="button" class="ui-talk-cue ui-talk-log-open" data-key="talk:log"><kbd>L</kbd> Log</button>
-    <span class="ui-talk-cue ui-talk-continue"><kbd>E</kbd> Continue</span>`;
+    <button type="button" class="ui-talk-cue ui-talk-continue" data-key="talk:continue" aria-label="Continue"><kbd>E</kbd> Continue</button>`;
   box.element.append(cues);
+  // A click on the cues stays here, so the box under them does not take it for a click on the line as well.
   cues.addEventListener('click', (event) => event.stopPropagation());
   cues.querySelector('.ui-talk-log-open')!.addEventListener('click', () => showLog(!logOpen));
+  cues.querySelector('.ui-talk-continue')!.addEventListener('click', () => advance());
 
   // ---- the log of what was said
   const logPanel = document.createElement('aside');

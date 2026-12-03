@@ -1,11 +1,12 @@
 // The interface check: builds the game, serves it on port 5332, opens it in headless Chrome and walks
 // the interface with real keys and clicks, helped by the debug door (window.__game). It saves a
 // screenshot of every screen to .artifacts/play/ui-*.png and fails on a console error or a failed check.
-//   bun tools/play-ui.mjs [--port 5332] [--no-build] [--quality low|medium|high] [--only desktop|phone|world|layout] [--repeat 1]
+//   bun tools/play-ui.mjs [--port 5332] [--no-build] [--quality low|medium|high] [--only desktop|phone|touch|world|layout] [--repeat 1]
 //
 // The pictures are 1440 by 900: the title, Settings, the first seconds of a new game with the HUD, a
 // hint, a toast, every panel, a conversation mid-line and at a choice, the map, pause and the end card.
-// Then the title, the HUD, the bag and a conversation at 390 by 844. `--only world` shoots the other
+// Then the title, the HUD, the bag and a conversation at 390 by 844, and a touch phone at the Lodge's door inside
+// (`--only touch`). `--only world` shoots the other
 // title, `?title=world`, where the camera drifts over the live world.
 //
 // It serves the checkout's shared build (tools/lib/build.mjs), which no other tool empties while it loads: a
@@ -87,8 +88,8 @@ const note = (text) => { notes.push(text); console.log(`note ${text}`); };
 const PIECES = ['.gb-hud-slots', '.gb-hud-minimap', '.gb-hud-sky', '.gb-hud-quest', '.gu-prompt', '.gu-toasts', '.gu-hint', '.gu-note', '.gb-dialogue-box'];
 
 /** Opens the game in a fresh browser profile at one size and returns what a walk needs. */
-async function open(browser, width, height, query = '') {
-  const context = await browser.newContext({ viewport: { width, height } });
+async function open(browser, width, height, query = '', touch = false) {
+  const context = await browser.newContext({ viewport: { width, height }, ...(touch ? { hasTouch: true, isMobile: true } : {}) });
   const page = await context.newPage();
   page.setDefaultTimeout(180000);
   page.on('console', (m) => { if (m.type() === 'error') errors.push(`${width}: ${m.text()}`); });
@@ -913,6 +914,41 @@ async function phone(browser) {
   await t.context.close();
 }
 
+/**
+ * A phone with touch controls, at the Lodge's door inside the room (docs/bugs/round-phone-lodge-prompt-overlap.md):
+ * the prompt over the quick slots lies clear of the stick and the buttons, and its keycap names the Talk button.
+ */
+async function touchRoom(browser) {
+  const t = await open(browser, 390, 844, '&hold=1', true);
+  const { page, game, shot, frames, clean } = t;
+  await game(async () => {
+    const g = window.__game;
+    g.newGame();
+    g.skipTo('blessing');
+    const door = window.__interiors.doorAt('lodge');
+    g.teleport(door.x, door.y, door.z + 0.55, 0);
+    await g.settle();
+  });
+  await page.waitForFunction(() => window.__game.state().prompt === 'Go into the Lodge' && !window.__game.state().player.busy);
+  await page.getByRole('button', { name: 'Talk', exact: true }).tap();
+  await page.waitForFunction(() => window.__interiors.inside() && !window.__interiors.fading());
+  await page.waitForFunction(() => window.__game.state().prompt === 'Go outside');
+  await frames(3);
+  await shot('ui-26-phone-touch-room-door.png');
+  const seen = await game(() => {
+    const box = (e) => { const r = e.getBoundingClientRect(); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom }; };
+    const prompt = document.querySelector('.gu-prompt');
+    const buttons = [...document.querySelectorAll('.ui-touch button')].filter((b) => b.checkVisibility()).map((b) => ({ name: b.textContent, ...box(b) }));
+    return { prompt: box(prompt), key: prompt.querySelector('kbd')?.textContent, buttons };
+  });
+  const P = seen.prompt;
+  const under = seen.buttons.filter((b) => P.left < b.right - 0.5 && b.left < P.right - 0.5 && P.top < b.bottom - 0.5 && b.top < P.bottom - 0.5).map((b) => b.name);
+  check('390 touch: the Lodge door prompt lies over no touch control', under.length === 0, `under ${under.join(', ')}; prompt ${JSON.stringify(P)}`);
+  check('390 touch: the prompt\'s keycap names the Talk button', seen.key === 'Talk', `keycap "${seen.key}"`);
+  await clean('at the Lodge door inside, on a touch screen');
+  await t.context.close();
+}
+
 /** The other title: the live world with the camera drifting behind the plate. */
 async function worldTitle(browser) {
   const t = await open(browser, 1440, 900, '&title=world');
@@ -941,7 +977,7 @@ try {
     headless: true,
     args: ['--autoplay-policy=no-user-gesture-required'],
   });
-  for (const [name, walk] of [['desktop', desktop], ['phone', phone], ['world', worldTitle]]) {
+  for (const [name, walk] of [['desktop', desktop], ['phone', phone], ['touch', touchRoom], ['world', worldTitle]]) {
     if (only && only !== name && !(only === 'layout' && name === 'desktop')) continue;
     try { for (let run = 0; run < Number(opt('repeat', 1)); run++) await walk(browser); }
     catch (error) { check(`${name}: the walk ran to its end`, false, error.stack ?? String(error)); }

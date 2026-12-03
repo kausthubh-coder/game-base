@@ -300,6 +300,8 @@ export function install(view: GameView): void {
   });
 
   // ---- skipping: hold anything for a second, or once this browser has seen the film, press once
+  /** A pointer is down on the film, and the click its release makes is to be dropped. */
+  let pointerDown = false, swallowClick = false;
   function press(): void {
     if (!running || ending) return;
     lastInput = now;
@@ -314,12 +316,22 @@ export function install(view: GameView): void {
     event.stopPropagation();
     end();
   });
-  box.addEventListener('pointerdown', (event) => {
-    if ((event.target as Element).closest('button')) return;
-    press();
-  });
-  window.addEventListener('pointerup', letGo);
-  window.addEventListener('pointercancel', letGo);
+  // A press anywhere on the film starts the hold, the pill too: its ring fills while the finger stays down, and
+  // the film ends when it is full. A short click on the pill still skips at once.
+  box.addEventListener('pointerdown', () => { pointerDown = true; press(); });
+  // A long press on a phone is the hold, not a menu for the page.
+  box.addEventListener('contextmenu', (event) => event.preventDefault());
+  window.addEventListener('pointerup', () => { pointerDown = false; letGo(); });
+  window.addEventListener('pointercancel', () => { pointerDown = false; letGo(); });
+  // A hold that skipped the film ends with the finger still down. Lifting it is not a click on what the room
+  // put under it, such as the conversation's Log button where the pill was.
+  window.addEventListener('pointerdown', () => { swallowClick = false; }, { capture: true });
+  window.addEventListener('click', (event) => {
+    if (!swallowClick) return;
+    swallowClick = false;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, { capture: true });
   box.addEventListener('pointermove', () => { lastInput = now; }, { passive: true });
 
   // Every key and the wheel are the film's. In the capture phase, so the pause menu and the game never see them.
@@ -350,7 +362,7 @@ export function install(view: GameView): void {
     if (held >= 0) {
       const p = clamp01((now - held) / HOLD);
       ring.style.strokeDashoffset = String(100 - p * 100);
-      if (p >= 1) { letGo(); end(); return; }
+      if (p >= 1) { swallowClick = pointerDown; letGo(); end(); return; }
     }
     // While the film loads the pill stays up: the wait may be long, and Skip ends it.
     skipButton.classList.toggle('on', now - lastInput < PILL || held >= 0 || hold.classList.contains('on'));

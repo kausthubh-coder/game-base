@@ -38,7 +38,7 @@ export const HINTS: readonly HintDef[] = [
       lock: 'Move with W, A, S and D. Click the world and the mouse turns the camera. Alt shows the cursor.',
     },
   },
-  { id: 'talk', text: 'Press E to talk to someone close by.', when: { npcNear: 5 } },
+  { id: 'talk', text: 'Press E to talk to someone close by.', touch: 'Tap Talk to talk to someone close by.', when: { npcNear: 5 } },
   { id: 'slots', text: 'Keys 1 to 9 pick a quick slot.', when: { bag: 'axe' } },
   { id: 'gather', text: 'Hold the left button on a tree or a block to gather it.', when: open('ground', 'brambles') },
   { id: 'door', text: 'Walk up to the stone door and press E.', when: open('ground', 'door') },
