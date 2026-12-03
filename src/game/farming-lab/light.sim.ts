@@ -4,22 +4,17 @@
 // end, on the bank nearest a lamp, and snaps any fly that passes within 2; 2 s later it leaves a slick.
 import { STEP } from '../kernel.sim.ts';
 import { setMood, spawnActor } from './actors.sim.ts';
-import { SIZE, apart, cell, neighbors, point, stillEnd, toward, within, type Land, type Tile } from './board.sim.ts';
+import { stillEnd, type Grid, type Land, type Tile } from './board.sim.ts';
 import { give, spotFree } from './goods.sim.ts';
 import { FROG, LANTERNFLY, SPEED, steps } from './numbers.sim.ts';
 import type { Actor, Run } from './state.sim.ts';
 
-const lamps = (tiles: readonly Tile[]) => {
-  const out: number[] = [];
-  for (let i = 0; i < SIZE; i++) if (tiles[i].part === 'lamp') out.push(i);
-  return out;
-};
 /** A lit lamp within reach of the reeds, by night. Asked of the untouched land too, for `earned`. */
-export const fliesCome = (tiles: readonly Tile[], land: Land, reeds: number) =>
-  land.night && lamps(tiles).some((l) => apart(l, reeds) <= LANTERNFLY.lampRange);
+export const fliesCome = (_tiles: readonly Tile[], land: Land, reeds: number) =>
+  land.night && land.lamps.some((l) => land.grid.apart(l, reeds) <= LANTERNFLY.lampRange);
 
-function fly(a: Actor, to: number) {
-  const p = point(to),
+function fly(g: Grid, a: Actor, to: number) {
+  const p = g.point(to),
     dx = p.x - a.x,
     dz = p.z - a.z,
     d = Math.hypot(dx, dz),
@@ -32,13 +27,14 @@ function fly(a: Actor, to: number) {
   }
   a.x += (stride * dx) / d;
   a.z += (stride * dz) / d;
-  a.at = cell(Math.round(a.x), Math.round(a.z));
+  a.at = g.cell(Math.round(a.x), Math.round(a.z));
   return false;
 }
 
 function nextLamp(r: Run, a: Actor, from: number, reach: number) {
+  const { apart } = r.g;
   let best = -1;
-  for (const l of lamps(r.s.tiles))
+  for (const l of r.land.lamps)
     if (!a.marks.includes(l) && apart(l, from) <= reach && (best < 0 || apart(l, from) < apart(best, from))) best = l;
   return best;
 }
@@ -66,14 +62,14 @@ export function stepLanternfly(r: Run, a: Actor) {
     }
     case 'go':
       if (r.s.tiles[a.target].part !== 'lamp') return setMood(a, 'seek');
-      if (fly(a, a.target)) setMood(a, 'settle');
+      if (fly(r.g, a, a.target)) setMood(a, 'settle');
       return;
     case 'settle': {
       // Circling the lamp; the dust falls in front of it.
       if (a.t < steps(LANTERNFLY.circle)) return;
       const lamp = a.target;
       a.marks.push(lamp);
-      const front = toward(lamp, r.s.tiles[lamp].face);
+      const front = r.g.toward(lamp, r.s.tiles[lamp].face);
       const earned = !fliesCome(r.pristine.tiles, r.pristine.night, home);
       if (front >= 0 && give(r, front, 'glow_dust', 1, 'lanternfly', earned)) a.n++;
       setMood(a, 'seek');
@@ -81,7 +77,7 @@ export function stepLanternfly(r: Run, a: Actor) {
     }
     case 'rest':
       // Going home to the reeds, where it is gone.
-      if (fly(a, home)) a.at = -1;
+      if (fly(r.g, a, home)) a.at = -1;
       return;
     default:
       setMood(a, 'seek');
@@ -104,10 +100,11 @@ export function flyArrivals(r: Run) {
 
 /** The bank tile beside a still end where its frog sits: land, nearest a lamp. */
 function frogBank(r: Run, end: number) {
-  const ls = lamps(r.s.tiles);
+  const ls = r.land.lamps,
+    { apart } = r.g;
   let best = -1,
     score = 1e9;
-  for (const j of neighbors[end]) {
+  for (const j of r.g.neighbors[end]) {
     const t = r.s.tiles[j];
     if (r.land.water[j] || t.part !== 'none') continue;
     const d = ls.length ? Math.min(...ls.map((l) => apart(l, j))) : 0;
@@ -147,8 +144,8 @@ export function stepFrog(r: Run, a: Actor) {
   if (a.mood !== 'seek') setMood(a, 'seek');
   for (const f of r.s.actors) {
     if (f.kind !== 'lanternfly' || f.at < 0) continue;
-    const fx = f.x - point(a.at).x,
-      fz = f.z - point(a.at).z;
+    const fx = f.x - r.g.point(a.at).x,
+      fz = f.z - r.g.point(a.at).z;
     if (Math.max(Math.abs(fx), Math.abs(fz)) > FROG.snap) continue;
     f.at = -1;
     a.since = 0;
@@ -161,9 +158,16 @@ export function stepFrog(r: Run, a: Actor) {
 export function frogArrivals(r: Run) {
   if (r.s.spawns.frog === undefined || r.s.tick % 20 !== 0) return;
   r.s.actors = r.s.actors.filter((a) => a.kind !== 'frog' || a.at >= 0);
-  for (let i = 0; i < SIZE; i++) {
+  // Every tile that is a still end now or kept a clock from being one, in tile order: on any other tile the
+  // rule below has nothing to do.
+  const ends = r.land.wet.filter((i) => stillEnd(r.s.tiles, r.land, i));
+  for (const key in r.s.clocks) if (/^frog\d+$/.test(key)) ends.push(Number(key.slice(4)));
+  ends.sort((a, b) => a - b);
+  for (let k = 0; k < ends.length; k++) {
+    const i = ends[k];
+    if (k > 0 && ends[k - 1] === i) continue;
     const key = `frog${i}`;
-    if (!stillEnd(r.s.tiles, r.land, i) || r.s.actors.some((a) => a.kind === 'frog' && within(a.home, i, FROG.shareEnds - 1))) {
+    if (!stillEnd(r.s.tiles, r.land, i) || r.s.actors.some((a) => a.kind === 'frog' && r.g.within(a.home, i, FROG.shareEnds - 1))) {
       delete r.s.clocks[key];
       continue;
     }

@@ -3,7 +3,7 @@
 // lets every length go as a vine rope where it lay. Awake, it grabs any loose good within 1 and holds it until
 // it sleeps again.
 import { setMood } from './actors.sim.ts';
-import { LIGHT_SUN, neighbors, toward, within, type Land, type Tile } from './board.sim.ts';
+import { LIGHT_SUN, type Grid, type Land, type Tile } from './board.sim.ts';
 import { give, spotFree } from './goods.sim.ts';
 import { ROOTSNARE, steps } from './numbers.sim.ts';
 import type { Actor, Run } from './state.sim.ts';
@@ -24,8 +24,8 @@ const freeVine = (r: Run, a: Actor, j: number) => {
 };
 
 /** The tile one step on from `vine`, away from the Rootsnare at `from`. */
-function beyond(from: number, vine: number) {
-  for (let d = 0; d < 4; d++) if (toward(from, d) === vine) return toward(vine, d);
+function beyond(g: Grid, from: number, vine: number) {
+  for (let d = 0; d < 4; d++) if (g.toward(from, d) === vine) return g.toward(vine, d);
   return -1;
 }
 
@@ -45,7 +45,7 @@ export function stepRootsnare(r: Run, a: Actor) {
     if (a.mood !== 'rest') setMood(a, 'rest');
     const every = steps(r.land.damp[a.at] ? ROOTSNARE.damp : ROOTSNARE.dry);
     if (a.t < every) return;
-    const j = neighbors[a.at].find((n) => freeVine(r, a, n));
+    const j = r.g.neighbors[a.at].find((n) => freeVine(r, a, n));
     if (j === undefined) return;
     a.marks.push(j);
     a.n = a.marks.length;
@@ -58,7 +58,7 @@ export function stepRootsnare(r: Run, a: Actor) {
   if (a.marks.length) {
     const earned = !sleeps(r.pristine.tiles, r.land.night ? r.pristine.night : r.pristine.day, a.at);
     for (const j of a.marks) {
-      const out = beyond(a.at, j);
+      const out = beyond(r.g, a.at, j);
       const t = out >= 0 ? r.s.tiles[out] : null;
       const lands = t && (t.part === 'none' || t.part === 'bridge') && Math.abs(t.h - r.s.tiles[j].h) <= 1 && spotFree(r, out);
       give(r, lands ? out : j, 'vine_rope', 1, 'rootsnare', earned);
@@ -69,7 +69,7 @@ export function stepRootsnare(r: Run, a: Actor) {
   } else if (a.mood !== 'seek') setMood(a, 'seek');
   a.k = 0;
   for (const g of r.s.goods)
-    if (!g.held && within(g.at, a.at, ROOTSNARE.grabReach) && g.item !== 'vine_rope') {
+    if (!g.held && r.g.within(g.at, a.at, ROOTSNARE.grabReach) && g.item !== 'vine_rope') {
       g.held = a.id;
       a.m = 1;
     }

@@ -1,7 +1,7 @@
 // The Mossling (section 3.4): it walks to the nearest free moss stone, settles, sheds, rests, and sheds again.
 // A stone is free when no good lies on it and no other Mossling works on it or the eight tiles round it.
 import { NEVER, place, routeFor, runLoop, setMood, spawnActor, type Loop } from './actors.sim.ts';
-import { SIZE, hasMoss, mossCan, within, type Land, type Tile } from './board.sim.ts';
+import { hasMoss, mossCan, type Land, type Tile } from './board.sim.ts';
 import { give, spotFree } from './goods.sim.ts';
 import { MOSSLING, SPEED, TASTE, steps } from './numbers.sim.ts';
 import type { Actor, Run } from './state.sim.ts';
@@ -19,7 +19,7 @@ const claimed = (r: Run, self: Actor, i: number) =>
       o.target >= 0 &&
       o.mood !== 'seek' &&
       o.mood !== 'startled' &&
-      within(o.target, i, 1),
+      r.g.within(o.target, i, 1),
   );
 const free = (r: Run, self: Actor | null, i: number) =>
   mosslingNeed(r.s.tiles, r.land, i) && spotFree(r, i) && !claimed(r, self as Actor, i);
@@ -36,7 +36,8 @@ const loop: Loop = {
   get rethink() {
     return steps(MOSSLING.rethink);
   },
-  seek: (r, a) => routeFor(r, a, 'shy', (i) => free(r, a, i)),
+  // Only stone can be free, and every stone is busy.
+  seek: (r, a) => routeFor(r, a, 'shy', (i) => free(r, a, i), r.land.busy),
   holds: (r, a) => a.target >= 0 && mosslingNeed(r.s.tiles, r.land, a.target),
   give: (r, a) =>
     give(r, a.target, 'moss_fiber', 1, 'mossling', !mossCan(r.pristine.tiles, pristineLand(r), a.target)) !==
@@ -54,14 +55,14 @@ export function stepMossling(r: Run, a: Actor) {
     // Away at the pond: back at the wood's edge when the time is up.
     if (++a.t >= a.wait) {
       const home = r.s.spawns.mossling ?? a.home;
-      place(a, home);
+      place(r, a, home);
       a.target = -1;
       setMood(a, 'seek');
     }
     return;
   }
   for (const sound of r.heard) {
-    if (!within(a.at, sound.at, sound.radius)) continue;
+    if (!r.g.within(a.at, sound.at, sound.radius)) continue;
     const onStone = a.mood === 'settle' || a.mood === 'rest' || a.mood === 'blocked' || a.mood === 'give';
     if (!onStone) continue;
     if (TASTE.soundStartles && a.since >= rested()) {
@@ -73,7 +74,7 @@ export function stepMossling(r: Run, a: Actor) {
     } else {
       // An unrested one runs off to the pond.
       a.target = -1;
-      place(a, -1);
+      place(r, a, -1);
       setMood(a, 'startled', away());
     }
     break;
@@ -93,7 +94,10 @@ export function mosslingArrivals(r: Run) {
   // Free and not about to be taken by a Mossling already looking.
   const seekers = r.s.actors.filter((a) => a.kind === 'mossling' && (a.mood === 'seek' || a.at < 0)).length;
   let freeStones = 0;
-  for (let i = 0; i < SIZE && freeStones <= seekers; i++) if (free(r, null, i)) freeStones++;
+  for (const i of r.land.busy) {
+    if (freeStones > seekers) break;
+    if (free(r, null, i)) freeStones++;
+  }
   if (freeStones <= seekers) return;
   spawnActor(r, 'mossling', source, { since: NEVER });
   r.s.clocks.mossling = arriveEvery();

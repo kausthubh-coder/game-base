@@ -4,7 +4,7 @@
 // spring jumps out and the strike is a sound. Flowing water carries it to the first still tile, where it climbs
 // out. If it reaches the wheel it jams it until it is shoved or carried off.
 import { makeSound, setMood, spawnActor } from './actors.sim.ts';
-import { SIZE, apart, point, toward } from './board.sim.ts';
+import type { Grid } from './board.sim.ts';
 import { give } from './goods.sim.ts';
 import { GEARLING, SOUND, SPEED, WATER, steps } from './numbers.sim.ts';
 import { wheelTurns } from './parts.sim.ts';
@@ -14,16 +14,17 @@ const rollStep = () => Math.max(1, steps(1 / SPEED.gearling)),
   floatStep = () => Math.max(1, steps(1 / WATER.floatSpeed));
 
 function nearestWheel(r: Run, from: number) {
+  const { apart } = r.g;
   let best = -1;
-  for (let i = 0; i < SIZE; i++)
-    if (wheelTurns(r, i) && apart(i, from) <= GEARLING.hearWheel && (best < 0 || apart(i, from) < apart(best, from)))
-      best = i;
+  r.g.square(from, GEARLING.hearWheel, (i) => {
+    if (r.s.tiles[i].part === 'wheel' && wheelTurns(r, i) && (best < 0 || apart(i, from) < apart(best, from))) best = i;
+  });
   return best;
 }
 
 /** What rolling from `from` one tile in direction `d` meets. */
 function ahead(r: Run, from: number, d: number, wheel: number) {
-  const j = toward(from, d);
+  const j = r.g.toward(from, d);
   if (j < 0) return 'wall';
   if (j === wheel) return 'wheel';
   const a = r.s.tiles[from],
@@ -36,9 +37,9 @@ function ahead(r: Run, from: number, d: number, wheel: number) {
 }
 
 /** The directions that bring it nearer the wheel, the longer way first. */
-function wanted(from: number, wheel: number) {
-  const p = point(from),
-    w = point(wheel);
+function wanted(g: Grid, from: number, wheel: number) {
+  const p = g.point(from),
+    w = g.point(wheel);
   const dx = w.x - p.x,
     dz = w.z - p.z;
   const xd = dx > 0 ? 0 : 2,
@@ -64,7 +65,7 @@ function strike(r: Run, a: Actor, at: number, stone: number) {
 function roll(r: Run, a: Actor, to: number) {
   const from = a.at;
   a.at = to;
-  const p = point(to);
+  const p = r.g.point(to);
   a.x = p.x;
   a.z = p.z;
   a.k++;
@@ -102,7 +103,7 @@ export function stepGearling(r: Run, a: Actor) {
         return;
       }
       a.at = f;
-      const p = point(f);
+      const p = r.g.point(f);
       a.x = p.x;
       a.z = p.z;
       return;
@@ -111,10 +112,10 @@ export function stepGearling(r: Run, a: Actor) {
     let out = -1,
       best = 1e9;
     for (let d = 0; d < 4; d++) {
-      const j = toward(a.at, d);
+      const j = r.g.toward(a.at, d);
       if (j < 0 || r.land.water[j] || Math.abs(r.s.tiles[j].h - r.s.tiles[a.at].h) > 1) continue;
       if (r.s.tiles[j].part !== 'none' && r.s.tiles[j].part !== 'bridge') continue;
-      const far = wheel >= 0 ? apart(j, wheel) + Math.abs(point(j).x - point(wheel).x) + Math.abs(point(j).z - point(wheel).z) : d;
+      const far = wheel >= 0 ? r.g.apart(j, wheel) + Math.abs(r.g.point(j).x - r.g.point(wheel).x) + Math.abs(r.g.point(j).z - r.g.point(wheel).z) : d;
       if (far < best) {
         best = far;
         out = j;
@@ -122,7 +123,7 @@ export function stepGearling(r: Run, a: Actor) {
     }
     if (out >= 0) {
       a.at = out;
-      const p = point(out);
+      const p = r.g.point(out);
       a.x = p.x;
       a.z = p.z;
       a.dir = -1;
@@ -141,7 +142,7 @@ export function stepGearling(r: Run, a: Actor) {
   a.target = wheel;
   // Keep rolling straight while that still heads for the wheel; else take the way that does; else roll on;
   // else turn right, then left, then back.
-  const want = wanted(a.at, wheel);
+  const want = wanted(r.g, a.at, wheel);
   const order: number[] = [];
   if (a.dir >= 0 && want.includes(a.dir)) order.push(a.dir);
   order.push(...want);
@@ -150,9 +151,9 @@ export function stepGearling(r: Run, a: Actor) {
   for (const d of order) {
     const what = ahead(r, a.at, d, wheel);
     if (what === 'wheel') {
-      const j = toward(a.at, d);
+      const j = r.g.toward(a.at, d);
       a.at = j;
-      const p = point(j);
+      const p = r.g.point(j);
       a.x = p.x;
       a.z = p.z;
       a.target = j;
@@ -161,14 +162,14 @@ export function stepGearling(r: Run, a: Actor) {
     }
     if (what === 'face') {
       // Runs into a stone face: a strike after 3 tiles straight, wound. Then it turns.
-      if (d === a.dir && a.k >= GEARLING.faceRun && a.n) strike(r, a, a.at, toward(a.at, d));
+      if (d === a.dir && a.k >= GEARLING.faceRun && a.n) strike(r, a, a.at, r.g.toward(a.at, d));
       a.k = 0;
       continue;
     }
     if (what === 'wall') continue;
     if (d !== a.dir) a.k = 0;
     a.dir = d;
-    roll(r, a, toward(a.at, d));
+    roll(r, a, r.g.toward(a.at, d));
     return;
   }
 }
@@ -178,7 +179,10 @@ export function gearlingArrivals(r: Run) {
   const source = r.s.spawns.gearling;
   if (source === undefined) return;
   let turning = false;
-  for (let i = 0; i < SIZE && !turning; i++) if (wheelTurns(r, i)) turning = true;
+  for (const i of r.land.busy) if (wheelTurns(r, i)) {
+    turning = true;
+    break;
+  }
   if (!turning) return;
   const left = (r.s.clocks.gearling ?? 0) - 1;
   r.s.clocks.gearling = Math.max(0, left);
