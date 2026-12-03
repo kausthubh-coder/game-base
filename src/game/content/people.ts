@@ -173,7 +173,7 @@ export const SETTLERS: readonly SettlerDef[] = [
     wish: { text: 'A post where he can see the gate and the road', rule: 'gate-post' },
     jobs: [
       { id: 'watch', name: 'The watch', text: 'Night visitors turn back at the fence. He comes when you call.', room: { kinds: ['watch_post'] }, roomName: 'the watch post' },
-      { id: 'yard', name: 'The yard', text: 'He carries goods between any two chests you mark, before you have chutes.', room: { kinds: ['chest'] }, roomName: 'a chest' },
+      { id: 'yard', name: 'The yard', text: 'He carries goods between two chests you mark with job posts, four a trip, before you have chutes.', room: { kinds: ['chest'] }, roomName: 'a chest' },
     ],
     choice: 'dax', road: 'A crate lid hung by the gate.',
     ask: { text: 'Lamps down the path. I can\'t watch what I can\'t see.', granted: 'Good. I\'ll walk it tonight.', other: 'Right. I\'ll walk it more.' },
@@ -343,13 +343,13 @@ export const HEART_LADDER: readonly HeartStep[] = [
   // The first step is the night's own: scene 14 has the Custodian explain the stone, so it says nothing more.
   { level: 1, asks: 'Water in a field, and a fire', reach: 'A grey fox', says: '' },
   { level: 2, asks: 'A kitchen, three beds and a living farm', reach: 'A thistlehog, a pack of foxes', says: 'A kitchen. Three beds. Something growing that wants to. Two.' },
-  { level: 3, asks: 'Three living farms, and everyone\'s needs met', reach: 'The lynx', says: 'Three farms living, and nobody on your land wanting. Three. The quick grey thing will come to your hand now.' },
-  { level: 4, asks: 'A wheel turning, and a terrace that out-yields a pumped field', reach: 'A rootsnare', says: 'A wheel nobody winds, and water going uphill. Four. She built one like it.' },
-  { level: 5, asks: 'Three households, six living farms, goods that move by themselves, and 60 hearts', reach: 'Bramble, the boar', says: 'Three roofs. Six farms. Goods walking on their own. Five. The boar can be reached. Go.' },
+  { level: 3, asks: 'Three living farms with 4 pips between them, and everyone\'s needs met', reach: 'The lynx', says: 'Three farms living, and nobody on your land wanting. Three. The quick grey thing will come to your hand now.' },
+  { level: 4, asks: 'A wheel turning, and a wheat field at 2 pips', reach: 'A rootsnare', says: 'A wheel nobody winds, and water going uphill. Four. She built one like it.' },
+  { level: 5, asks: 'Three households, six living farms with 12 pips between them, 2 hands-free farms, and 60 hearts', reach: 'Bramble, the boar', says: 'Three roofs. Six farms. Goods walking on their own. Five. The boar can be reached. Go.' },
   { level: 6, asks: 'The god of the land set free', reach: 'What lies past Greenhollow', says: 'Six. The land remembers what it was. So do I. A little.' },
 ];
 
-export const HEART_NOTE = 'Steps 1 to 5 come from what lives on your land: farms on Give, and people whose needs are met. A farm on Take does not count. The sixth comes when the Stag is free.';
+export const HEART_NOTE = 'Steps 1 to 5 come from what lives on your land: farms that keep making goods, their pips, and people whose needs are met. Goods taken from a farm earn no pips. The sixth comes when the Stag is free.';
 /** The Custodian, the first time the Order's pump holds the stone a step down. */
 export const PUMP_LINE = 'That pump. The stone reads one lower while it runs. I said nothing. Now I have.';
 

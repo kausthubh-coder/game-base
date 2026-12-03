@@ -5,7 +5,7 @@ import type { ItemId } from '../api.sim.ts';
 import { BUYERS, FURNITURE, LAND_RING, LEDGER, PRICES, PUMP, RUSH, SEED_SACK, TOWN_PUMPS, pumpsStanding } from '../content/goods.ts';
 import type { QuestId } from '../content/ids.ts';
 import { loadPlay, newPlay, type Play } from '../play/harness.sim.ts';
-import { mossPen } from '../scenarios/settlement-kitchen.sim.ts';
+import { lessonChests, mossLiving } from '../scenarios/settlement-kitchen.sim.ts';
 
 /** A new game at the start of a quest. */
 function at(quest: QuestId): Play {
@@ -173,18 +173,29 @@ describe('the queen\'s ledger', () => {
 });
 
 describe('the rush order', () => {
-  test('on market day the green asks for twice the moss pen\'s rate by nightfall, for sunroot seeds', () => {
+  test('on market day the green asks for twice the Mossling stone\'s daily rate by nightfall, for sunroot seeds', () => {
     const p = at('count');
-    p.teleport('grant.rocks');
-    mossPen(p);
-    p.advance(3);
-    const pen = p.sys.farms.get('moss')!;
-    expect(pen.built).toBe(true);
-    sleepTo(p, 7);
-    p.advance(1.1);
+    p.teleport({ x: 14.5, z: -222.5 });
+    // The stone with a chest at each mouth, so its goods reach a chest with no hand and a night's sleep pays it.
+    mossLiving(p);
+    lessonChests(p);
+    const stone = () => p.sys.farms.found!().find((f) => f.id === 'moss' && f.living);
+    expect(p.until(() => stone()?.handsFree === true, 180)).toBe(true);
+    const store = p.sys.machines.store!;
+    let daily = 0;
+    p.game.events.on('rush.posted', () => {
+      daily = (stone()?.perMinute ?? 0) * (p.sys.time.dayLength / 60);
+    });
+    // Each morning the hero empties the chests, so the stone never stops for want of room.
+    while (p.game.clock.day < 7) {
+      p.sys.time.sleep();
+      p.advance(1.1);
+      for (const chest of store.chests()) store.take(chest.id, 'moss_fiber', 400);
+    }
     const rush = p.sys.goods.rush()!;
     expect(rush.item).toBe('moss_fiber');
-    expect(rush.count).toBe(Math.max(RUSH.least, Math.round(Math.max(pen.rate, pen.best) * RUSH.times)));
+    expect(daily).toBeGreaterThan(0);
+    expect(rush.count).toBe(Math.max(RUSH.least, Math.round(daily * RUSH.times)));
     expect(p.sys.goods.meetRush()).toBe(false);
     give(p, 'moss_fiber', rush.count);
     const before = p.sys.goods.coin();
@@ -192,7 +203,7 @@ describe('the rush order', () => {
     expect(p.sys.goods.coin()).toBe(before + RUSH.coin);
     expect(p.count('sunroot_seeds')).toBe(RUSH.gift.count);
     expect(p.sys.goods.meetRush()).toBe(false);
-  });
+  }, 60_000);
 
   test('none is posted with no farm making a market good', () => {
     const p = at('count');

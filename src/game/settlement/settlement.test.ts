@@ -4,32 +4,67 @@ import { describe, expect, test } from 'bun:test';
 import type { Placed } from '../api.sim.ts';
 import { HEART_LADDER, HEARTS, LARDER_BRINGS, SETTLER } from '../content/people.ts';
 import { loadPlay, newPlay, type Play } from '../play/harness.sim.ts';
-import { mossPen } from '../scenarios/settlement-kitchen.sim.ts';
-import { NO_FACTS, heartLevel, landLevel, nextStep, type HeartFacts } from './ladder.sim.ts';
+import { blockId } from '../../content/blocks.ts';
+import { mossFarms, mossLiving } from '../scenarios/settlement-kitchen.sim.ts';
+import { LADDER, NO_FACTS, heartLevel, landLevel, nextStep, partsOf, type HeartFacts } from './ladder.sim.ts';
 
 describe('the ladder', () => {
   const at = (more: Partial<HeartFacts>): HeartFacts => ({ ...NO_FACTS, seen: true, ...more });
   const one = { water: true, fire: true };
-  const two = { ...one, kitchen: true, beds: 3, living: 1 };
-  const three = { ...two, living: 3, settlers: 2, met: 2 };
-  const four = { ...three, wheel: true, terrace: true };
-  const five = { ...four, households: 3, living: 6, moving: true, hearts: 60 };
+  const two = { ...one, kitchen: true, beds: 3, living: 1, pips: 1 };
+  const three = { ...two, living: 3, pips: 4, settlers: 2, met: 2 };
+  const four = { ...three, wheel: true, wheat: 2 };
+  const five = { ...four, households: 3, living: 6, pips: 12, handsFree: 2, hearts: 60 };
 
-  test('each step needs what chapter 30 asks, and every step below it', () => {
-    expect(landLevel(NO_FACTS)).toBe(0);
-    expect(landLevel(at({}))).toBe(0);
+  // docs/round-nov29/farming-campaign.md 3.1, one test a row.
+  test('row 1: water in a field, and a fire', () => {
     expect(landLevel(at(one))).toBe(1);
-    expect(landLevel(at({ ...two, beds: 2 }))).toBe(1);
+    expect(landLevel(at({ fire: true }))).toBe(0);
+    expect(landLevel(at({ water: true }))).toBe(0);
+    expect(partsOf(1, at(one)).map((p) => p.label)).toEqual(['Water in a field', 'A fire']);
+  });
+
+  test('row 2: a kitchen, three beds, and a living farm', () => {
     expect(landLevel(at(two))).toBe(2);
+    expect(landLevel(at({ ...two, beds: 2 }))).toBe(1);
+    expect(landLevel(at({ ...two, kitchen: false }))).toBe(1);
+    expect(landLevel(at({ ...two, living: 0 }))).toBe(1);
+  });
+
+  test('row 3: three living farms with 4 pips between them, and everyone\'s needs met', () => {
+    expect(landLevel(at(three))).toBe(3);
+    expect(landLevel(at({ ...three, pips: LADDER[3].pips - 1 }))).toBe(2);
+    expect(landLevel(at({ ...three, living: 2, pips: 9 }))).toBe(2);
     // Three living farms, but someone on the land still wants a lamp.
     expect(landLevel(at({ ...three, met: 1 }))).toBe(2);
-    expect(landLevel(at(three))).toBe(3);
+  });
+
+  test('row 4: a wheel turning, and a wheat field at 2 pips', () => {
     expect(landLevel(at(four))).toBe(4);
-    expect(landLevel(at({ ...five, hearts: 59 }))).toBe(4);
-    expect(landLevel(at(five))).toBe(5);
+    expect(landLevel(at({ ...four, wheat: 1 }))).toBe(3);
+    expect(landLevel(at({ ...four, wheel: false }))).toBe(3);
     // A wheel turning is no use without the kitchen and the beds under it.
     expect(landLevel(at({ ...four, kitchen: false }))).toBe(1);
+  });
+
+  test('row 5: three households, six living farms with 12 pips, 2 hands-free farms, and 60 hearts', () => {
+    expect(landLevel(at(five))).toBe(5);
+    for (const short of [{ households: 2 }, { living: 5 }, { pips: 11 }, { handsFree: 1 }, { hearts: 59 }]) {
+      expect({ short, level: landLevel(at({ ...five, ...short })) }).toEqual({ short, level: 4 });
+    }
+  });
+
+  test('row 6: the Stag set free', () => {
     expect(landLevel(at({ stag: true }))).toBe(6);
+    expect(landLevel(NO_FACTS)).toBe(0);
+    expect(landLevel(at({}))).toBe(0);
+  });
+
+  test('the asks keep the Custodian\'s recorded lines: three farms at 3, six farms and goods on their own at 5', () => {
+    expect(HEART_LADDER[2].asks).toContain('Three living farms with 4 pips');
+    expect(HEART_LADDER[2].says).toContain('Three farms living');
+    expect(HEART_LADDER[4].asks).toContain('six living farms with 12 pips between them, 2 hands-free farms');
+    expect(HEART_LADDER[4].says).toContain('Six farms. Goods walking on their own.');
   });
 
   test('the pump holds the stone a step down, so 5 cannot be reached while it runs', () => {
@@ -38,10 +73,12 @@ describe('the ladder', () => {
   });
 
   test('the next step says what it asks for and what it puts in reach', () => {
-    const next = nextStep(at({ ...two, living: 2, settlers: 2, met: 2 }))!;
+    const next = nextStep(at({ ...two, living: 2, pips: 3, settlers: 2, met: 2 }))!;
     expect(next.level).toBe(3);
     expect(next.reach).toBe(HEART_LADDER[2].reach);
-    expect(next.parts).toEqual([{ label: 'Living farms', have: 2, need: 3 }, { label: 'Everyone\'s needs met', have: 1, need: 1 }]);
+    expect(next.parts).toEqual([
+      { label: 'Living farms', have: 2, need: 3 }, { label: 'Pips', have: 3, need: 4 }, { label: 'Everyone\'s needs met', have: 1, need: 1 },
+    ]);
     expect(nextStep(at({ stag: true }))).toBeNull();
     expect(nextStep(NO_FACTS)).toBeNull();
   });
@@ -210,19 +247,32 @@ describe('the people on your land', () => {
     expect(p.sys.hall.heart().level).toBe(1);
     homestead(p);
     expect(p.sys.hall.heart().level).toBe(1);
-    mossPen(p);
-    expect(p.sys.farms.get('moss')).toMatchObject({ built: true, mode: 'give', living: true });
+    mossLiving(p);
+    expect(mossFarms(p)).toBe(1);
+    p.advance(1.5);
     expect(p.sys.hall.heart().level).toBe(2);
     expect(p.game.flags.get('heartstone')).toBe(2);
     expect(p.said).toContain(`The Custodian: ${HEART_LADDER[1].says}`);
-    // The next step asks for three living farms and everyone's needs met.
+    expect(p.sys.hall.heart().parts.find((part) => part.label === 'pip')!.count).toBeGreaterThan(0);
+    // The next step asks for three living farms, 4 pips between them, and everyone's needs met.
     expect(p.sys.settlement.next()).toMatchObject({ level: 3, reach: 'The lynx' });
-    // A farm on Take does not count.
-    expect(p.sys.farms.setMode!('moss', 'take')).toBe(true);
-    p.advance(3);
-    expect(p.sys.farms.get('moss')?.living).toBe(false);
+    expect(p.sys.settlement.next()!.parts.map((part) => part.label)).toEqual(['Living farms', 'Pips', 'Everyone\'s needs met']);
+  }, 60_000);
+
+  test('an untended first build stops counting after three game days, and the stone steps down', () => {
+    const p = at('kitchen');
+    homestead(p);
+    mossLiving(p);
+    p.advance(1.5);
+    expect(p.sys.hall.heart().level).toBe(2);
+    // Nobody picks up the tuft: the stone makes nothing more, and three nights later the farm is gone.
+    for (let night = 0; night < 4 && mossFarms(p) > 0; night++) {
+      p.sys.time.sleep();
+      p.advance(2);
+    }
+    expect(mossFarms(p)).toBe(0);
     expect(p.sys.hall.heart().level).toBe(1);
-  });
+  }, 60_000);
 
   test('glad settlers give a heart each morning, and one more each when Hobb keeps the kitchen; the kitchen feeds them from the larder', () => {
     const p = at('kitchen');
@@ -328,19 +378,24 @@ describe('the people on your land', () => {
     expect(p.game.flags.is('step.lights.holt')).toBe(true);
   });
 
-  test('Tansy comes for three bee boxes among flowers, with nothing on Take for three days, and keeps the hives', () => {
+  test('Tansy comes for three bee boxes among twenty flowers, with nothing on Take for three days, and keeps the hives', () => {
     const p = at('itself');
     for (const dx of [16, 18, 20]) build(p, 'bee_box', dx, 16);
+    // Twenty sunroot by the boxes: flowers, to the bees.
+    const g = p.sys.region.grant(), y = p.sys.region.place('grant.center').at.y - 1;
+    p.sys.inventory.add('sunroot_seeds', 20);
+    for (let k = 0; k < 20; k++) {
+      const x = g.x + 14 + (k % 10), z = g.z + 19 + Math.floor(k / 10);
+      p.world.setBlock(x, y, z, blockId('tilled_soil'));
+      expect(p.sys.crops.plant(x, y, z, 'sunroot_seeds')).toBe(true);
+    }
     p.advance(3);
-    expect(p.sys.farms.get('bee')).toMatchObject({ living: true, rate: 12 });
     // Nothing taken since the land was granted: from day 3 she comes.
     while (p.game.clock.day < 3) p.sys.time.sleep();
     p.advance(2);
     expect(p.sys.settlement.settlers()).toContain('tansy');
     expect(p.game.flags.get('job.tansy')).toBe('bees');
     expect(p.game.flags.is('step.itself.tansy')).toBe(true);
-    p.advance(3);
-    expect(p.sys.farms.get('bee')!.rate).toBe(18);
   });
 
   test('a save in the middle keeps who lives here, their jobs, the larder and tonight\'s dinner', () => {

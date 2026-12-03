@@ -13,6 +13,7 @@ import { CROWD_SPRITES, FACE_RANGE, PEOPLE, TALK_RANGE, WALK_RANGE, WALK_SPEED, 
 import type { Kernel } from '../kernel.sim.ts';
 import { distance2d, facingOf } from '../move.sim.ts';
 import { walkAlong } from '../nav/walk.sim.ts';
+import { landFigures } from '../settlement/workers.sim.ts';
 
 /** Somewhere to stand: a named place, and how far beside it. */
 interface Stop {
@@ -525,6 +526,31 @@ export function createPeople(game: Game, defs: readonly PersonDef[] = PEOPLE): P
     },
   };
 
+  /**
+   * A settler at work on the land (src/game/settlement/workers.sim.ts) is drawn as themselves where their worker on
+   * the land's board stands; the board's own copy of them is never drawn. True while they are at work.
+   */
+  function onTheLand(p: Person): boolean {
+    const figure = isSettler(p.def.id) ? landFigures(game)?.get(p.def.id) : undefined;
+    if (!figure) return false;
+    const copy = game.actors.get(figure.actor);
+    if (!copy) return false;
+    if (!figure.working || !copy.visible || p.talking || p.led) {
+      copy.visible = false;
+      return false;
+    }
+    copy.visible = false;
+    const pos = p.state.pos;
+    pos.x = copy.pos.x; pos.y = copy.pos.y; pos.z = copy.pos.z;
+    p.actor.facing = copy.facing;
+    p.actor.anim = copy.anim;
+    p.goal = null;
+    p.path = null;
+    p.plan = false;
+    p.at = null;
+    return true;
+  }
+
   const system: SimSystem = {
     step(dt) {
       if (!ready()) return;
@@ -533,6 +559,7 @@ export function createPeople(game: Game, defs: readonly PersonDef[] = PEOPLE): P
       presence();
       for (const p of people) {
         if (!p.present) continue;
+        if (onTheLand(p)) continue;
         // A conversation that ended without saying so must not freeze anyone.
         if (p.talking && talk && !talk.active) p.talking = false;
         if (!p.held) {
