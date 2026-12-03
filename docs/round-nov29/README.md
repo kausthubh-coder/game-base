@@ -59,7 +59,7 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | B1 | Fix the six bugs S4 found: phone Continue, bridge rail, breakfast marker, hold to skip, Lodge prompt, dotted lines | Opus | `round/fixes-1` | anything outside the farming slices | merged 468f737a: 5 of 6 fixed; breakfast marker patch waits for FC-S3 (`.artifacts/fixes-1/bug3-quests-place.patch`) |
 | F6 | The new poses, bubbles and meters in the lab; wet ground and a tile grid readable again | Opus | `round/lab-poses` | lab `*.view.ts` | merged cc585715, live on the lab link; peak 24 draws / 37,570 triangles at low |
 | FC-S8 | Farm parts as game models (part models first; ground and water after FC-S6) | Astra | `round/fc-s8` | `src/features/props/builders/farm/**` | part models merged bf24d3b2: 12 props, 24 states, 37 V3 parts at 9 draws / 7,086 triangles at low; ground and water wait on FC-S6 |
-| FC-S5 | Crops on the land | Opus | `round/fc-s5` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
+| FC-S5 | Crops on the land | Opus | `round/fc-s5` from `round/fc-s2` | farming-campaign.md 5.2 | done 7387581b: wheat on the land by day clock, stubble, flush, carrot/sunroot/hedge as lab crops, queen seed still grows; merges after FC-S2 |
 | FC-S6 | The farm view in the game: ground, goods, creatures, tags, lens, parts; farm panel fixed | Opus | `round/fc-s6` from `round/fc-s2` | farming-campaign.md 5.2 | wave 3c, started 12-03 |
 | FC-S7 | Workers on the land, the Heartstone on pips, old farm reader retired | Opus | `round/fc-s7` from `round/fc-s2` | farming-campaign.md 5.2 | done ffbdf965: ladder on pips, Dax hauls (check 20 on the land 1.67x), old reader left only in views and tools; merges after FC-S2 |
 | S5 | Blind check 25, lab roster and controls replay, kitchen guide marker | Sol | `round/test-lab-2` | `docs/bugs/farming-lab-*`, `.artifacts/test-lab-2/` | merged 679957f1: check 25 passes blind 14/15; three small lab bugs to B2 |
@@ -122,3 +122,5 @@ the other option, so the coordinator can show him both.
 | 13 | Tansy's hive bonus ("half again on the hives") | Gone with the old farm reader; Tansy comes for three bee boxes and twenty flowers | Bring a hive bonus back on the land |
 | 14 | When people work | 6:00 to 18:00, then home or to the table | Around the clock, as in the lab |
 | 15 | Where Hobb's loaves go | The larder, then the pantry chest | Left by the oven for the player |
+| 16 | Berry hedge on the land | Fruits after 10 s of damp sun, as in the lab | Slower, as before (2 days) |
+| 17 | Sowing over stubble | Allowed | Pull the stubble first |
