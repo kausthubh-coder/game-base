@@ -212,18 +212,29 @@ try {
   } else if (mode === 'controls') {
     await load('moss');
     await picture('desktop-start');
+    // Mossling stones is one authored stroke: a reload brings back the finished guide, with no step to click.
     await clickGold();
     await page.reload();
     await canvas.waitFor();
-    const reloaded = await instruction.innerText();
+    const mossReloaded = await instruction.innerText();
+    assert.match(mossReloaded, /^Watch the moss fiber come/, 'the finished Mossling guide comes back');
+    // Wheat field has two steps, so it checks a guide that is part done.
+    await load('wheat');
     await clickGold();
-    const afterRepeatedDig = await page.locator('#feedback').innerText();
+    // The feedback names the tool just used, not the next step's (docs/bugs/farming-lab-guide-confirms-next-tool.md).
+    const afterDig = await page.locator('#feedback').innerText();
+    assert.equal(afterDig, 'Dig.', 'the feedback names the tool that dug');
+    await page.reload();
+    await canvas.waitFor();
+    const reloaded = await instruction.innerText();
+    assert.match(reloaded, /use Sow wheat .*\(1 to go\)/, 'a reload carries on at the Sow wheat step');
     await picture('guide-after-reload');
     await click('Look');
     // The guide names the step's tool even while Look is picked (fixed in 11f60867).
-    await instruction.filter({ hasText: 'use Dig' }).waitFor();
+    await instruction.filter({ hasText: 'use Sow wheat' }).waitFor();
     await clickGold();
     const wrongTool = await instruction.innerText();
+    assert.match(wrongTool, /use Sow wheat .*\(1 to go\)/, 'Look on the gold tile leaves the step up');
     await picture('guide-wrong-tool');
     const beforeCancel = await page.locator('#counts').innerText();
     await click('V3');
@@ -270,6 +281,15 @@ try {
     await clickGold();
     await instruction.filter({ hasText: 'Watch the' }).waitFor();
     const phoneGuide = await instruction.innerText();
+    // At phone width too, Dig on the wheat ditch says Dig (the bug's own repro).
+    await load('wheat');
+    await page.locator('#restart').tap();
+    await page.getByRole('button', { name: 'Load it' }).tap();
+    await instruction.filter({ hasText: '(2 to go)' }).waitFor();
+    await clickGold();
+    const phoneWheatDig = await page.locator('#feedback').innerText();
+    assert.equal(phoneWheatDig, 'Dig.', 'the feedback names the tool that dug, at 390 px');
+    await picture('phone-wheat-dig');
     const phone = await page.evaluate(() => ({
       viewport: innerWidth, scrollWidth: document.documentElement.scrollWidth,
       scrollHeight: document.documentElement.scrollHeight,
@@ -287,8 +307,8 @@ try {
       speedBottom: document.querySelector('#speed').getBoundingClientRect().bottom,
     }));
     save('controls', {
-      reloaded, afterRepeatedDig, wrongTool, beforeCancel, afterCancel, afterV3Reload,
-      phoneGuide, phone, narrow, overlappingTags, brambleRates, brambleCount, errors,
+      mossReloaded, afterDig, reloaded, wrongTool, beforeCancel, afterCancel, afterV3Reload,
+      phoneGuide, phoneWheatDig, phone, narrow, overlappingTags, brambleRates, brambleCount, errors,
     });
   } else {
     throw new Error('Unknown mode ' + mode);
