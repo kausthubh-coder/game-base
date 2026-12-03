@@ -3,7 +3,8 @@
 import { place, routeFor, setMood, walk } from './actors.sim.ts';
 import { SIZE, apart, isChest, neighbors, toward, within } from './board.sim.ts';
 import { growingSown, ripe, stubbleAge } from './crops.sim.ts';
-import { capacity, give, giveInto, spotFree, storeOf, stored } from './goods.sim.ts';
+import { capacity, give, giveInto, spotFree, storeOf, stored, storedOf } from './goods.sim.ts';
+import { add, remove } from '../storage/inventory.sim.ts';
 import { BRAMBLE, PEOPLE, SPEED, steps } from './numbers.sim.ts';
 import { knock } from './parts.sim.ts';
 import { ITEMS, type Actor, type Item, type Run } from './state.sim.ts';
@@ -99,18 +100,17 @@ function haul(r: Run, a: Actor) {
       if (a.target === from) {
         // Load up to 4.
         let room = PEOPLE.haulLoad;
-        for (const k of Object.keys(bin) as Item[]) {
-          const n = Math.min(room, bin[k]);
-          if (!n) continue;
-          bin[k] -= n;
-          a.marks.push(...Array(n).fill(ITEM_INDEX[k]));
+        for (const stack of [...bin.stacks]) {
+          const n = remove(bin, stack.good, room);
+          a.marks.push(...Array(n).fill(ITEM_INDEX[stack.good]));
           room -= n;
+          if (!room) break;
         }
         a.n = a.marks.length;
       } else {
         let room = capacity(r, to) - stored(r, to);
         while (a.marks.length && room > 0) {
-          bin[ITEM_LIST[a.marks.pop()!]]++;
+          add(bin, ITEM_LIST[a.marks.pop()!], 1);
           room--;
         }
         a.n = a.marks.length;
@@ -132,7 +132,7 @@ function cook(r: Run, a: Actor) {
   const pantry = neighbors[stove].find((j) => isChest(r.s.tiles[j].part));
   let table = -1;
   for (let i = 0; i < SIZE; i++) if (r.s.tiles[i].part === 'table' && (table < 0 || apart(i, stove) < apart(table, stove))) table = i;
-  const wheat = pantry === undefined ? 0 : (r.s.stores[pantry]?.wheat ?? 0);
+  const wheat = pantry === undefined ? 0 : storedOf(r, pantry, 'wheat');
   const full = table >= 0 ? stored(r, table) >= capacity(r, table) : !spotFree(r, toward(stove, r.s.tiles[stove].face));
   if (wheat < PEOPLE.wheatPerLoaf || full) {
     if (a.mood !== (full ? 'blocked' : 'seek')) setMood(a, full ? 'blocked' : 'seek');
@@ -140,7 +140,7 @@ function cook(r: Run, a: Actor) {
   }
   if (a.mood !== 'settle') setMood(a, 'settle');
   if (++a.t < steps(PEOPLE.bake) / ((a.fed ?? 0) > 0 ? 1 : PEOPLE.hungrySpeed)) return;
-  storeOf(r, pantry!).wheat -= PEOPLE.wheatPerLoaf;
+  remove(storeOf(r, pantry!), 'wheat', PEOPLE.wheatPerLoaf);
   const earned = r.pristine.tiles[stove].part !== 'stove';
   if (table >= 0) giveInto(r, stove, 'bread', 1, 'hobb', earned, 'table', table);
   else give(r, toward(stove, r.s.tiles[stove].face), 'bread', 1, 'hobb', earned);
@@ -169,8 +169,8 @@ function tend(r: Run, a: Actor) {
 function eat(r: Run, a: Actor) {
   if ((a.fed ?? 1) > 0) return;
   for (let i = 0; i < SIZE; i++) {
-    if (r.s.tiles[i].part !== 'table' || !(r.s.stores[i]?.bread ?? 0)) continue;
-    r.s.stores[i].bread--;
+    if (r.s.tiles[i].part !== 'table' || !storedOf(r, i, 'bread')) continue;
+    remove(r.s.stores[i], 'bread', 1);
     a.fed = steps(PEOPLE.meal);
     return;
   }

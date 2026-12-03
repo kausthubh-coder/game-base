@@ -319,9 +319,7 @@ function hud() {
   if (t.part === 'clock') states.push(`Every ${t.set} s`);
   if (isChest(t.part) || t.part === 'table') {
     const bin = lab.s.stores[i];
-    states.push(
-      (bin && (Object.keys(bin) as Item[]).filter((k) => bin[k]).map((k) => `${bin[k]} ${goodName(k)}`).join(', ')) || 'Empty',
-    );
+    states.push((bin && bin.stacks.map((k) => `${k.count} ${goodName(k.good)}`).join(', ')) || 'Empty');
   }
   $('conditions').textContent = states.join(' · ');
   if (lesson) {

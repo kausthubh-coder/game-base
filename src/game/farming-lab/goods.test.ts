@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { cell, type Tile } from './board.sim.ts';
-import { give, goodAt, stored } from './goods.sim.ts';
+import { fillStore, give, goodAt, stored } from './goods.sim.ts';
 import { blankTiles, createRun, play, stepRun } from './lab.sim.ts';
 import { GOODS, steps } from './numbers.sim.ts';
 import type { Run } from './state.sim.ts';
@@ -94,7 +94,7 @@ describe('goods', () => {
       const { tiles, at } = stream(6);
       Object.assign(at(6, 4), { part, face: 1 } satisfies Partial<Tile>);
       const r = createRun(tiles);
-      r.s.stores[cell(6, 4)] = { ...r.s.bag, moss_fiber: holds - 1 };
+      fillStore(r, cell(6, 4), { moss_fiber: holds - 1 });
       give(r, cell(4, 5), 'moss_fiber', 1, 'mossling', true);
       give(r, cell(2, 5), 'moss_fiber', 1, 'mossling', true);
       run(r, 5);
@@ -108,7 +108,7 @@ describe('goods', () => {
     const { tiles, at } = stream(6);
     Object.assign(at(6, 4), { part: 'chest', face: 1 } satisfies Partial<Tile>);
     const r = createRun(tiles);
-    r.s.stores[cell(6, 4)] = { ...r.s.bag, moss_fiber: GOODS.chestHolds };
+    fillStore(r, cell(6, 4), { moss_fiber: GOODS.chestHolds });
     for (let k = 0; k < 3; k++) {
       give(r, cell(2, 5), 'moss_fiber', 1, 'mossling', true);
       run(r, 3);

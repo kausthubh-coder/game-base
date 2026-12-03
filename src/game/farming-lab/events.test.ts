@@ -5,7 +5,7 @@ import { createHand } from './hand.sim.ts';
 import { createLab, type Lab } from './lab.sim.ts';
 import { MEADOWS, type MeadowId, type Tier } from './meadows.sim.ts';
 import { FARMS, steps } from './numbers.sim.ts';
-import { emptyCounts } from './state.sim.ts';
+import { fillStore } from './goods.sim.ts';
 import { measure } from './tiers.sim.ts';
 
 /** Runs a lab with the standard hand for `seconds`. */
@@ -80,7 +80,7 @@ describe('farms by counting', () => {
   test('check 23: moving the chest makes no second farm, and with the water cut the farm is gone after one period', () => {
     const lab = createLab('moss', 'V2');
     tend(lab, 'V2', 200);
-    lab.s.stores[cell(9, 4)] = emptyCounts();
+    fillStore(lab.run, cell(9, 4), {});
     expect(lab.stroke({ tool: 'clear', tiles: [cell(9, 4)] })).toBe('');
     expect(lab.stroke({ tool: 'deepen', tiles: [cell(8, 5)] })).toBe('');
     expect(lab.stroke({ tool: 'part', part: 'chest', face: 3, tiles: [cell(8, 5)] })).toBe('');

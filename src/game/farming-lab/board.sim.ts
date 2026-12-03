@@ -59,7 +59,9 @@ export type Part =
   | 'clock'
   | 'wheel'
   | 'den'
-  | 'jobpost';
+  | 'jobpost'
+  | 'chute'
+  | 'storehouse';
 export type Plant = 'none' | 'wheat' | 'thistle' | 'carrot' | 'flower' | 'hedge' | 'reeds';
 
 export interface Tile {
@@ -68,7 +70,8 @@ export interface Tile {
   soil: SoilState;
   cover: Cover;
   part: Part;
-  /** The direction a chest, lamp, den, box or stove faces: its mouth or front is the tile that way. */
+  /** The direction a chest, lamp, den, box or stove faces: its mouth or front is the tile that way. A chute
+   * carries goods that way. */
   face: number;
   plant: Plant;
   /** Wheat: 0 to 3, 3 ripe. Thistle, hedge, flower, carrot: 1 when grown, in fruit or in nectar. */

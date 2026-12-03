@@ -3,7 +3,8 @@
 import { SIZE, isChest, toward, neighbors } from './board.sim.ts';
 import { recordGot, recordMade } from './events.sim.ts';
 import { GOODS, WATER, steps } from './numbers.sim.ts';
-import { emptyCounts, type Good, type GotBy, type Item, type Run, type Producer } from './state.sim.ts';
+import type { Good, GotBy, Item, Run, Producer } from './state.sim.ts';
+import { add, count, createInventory, total, type Inventory } from '../storage/inventory.sim.ts';
 
 const rollRest = steps(GOODS.rollRest),
   rollStep = steps(GOODS.rollStep),
@@ -53,22 +54,39 @@ export function giveInto(
   recordGot(r.s, made, item, count, into, into === 'hand' ? at : store);
 }
 
-export function storeOf(r: Run, i: number) {
-  return (r.s.stores[i] ??= emptyCounts());
+/** The storage inventory of the chest or table on tile `i`, made when first used. Its room follows the part. */
+export function storeOf(r: Run, i: number): Inventory<Item> {
+  const inv = (r.s.stores[i] ??= createInventory<Item>(0));
+  inv.capacity = capacity(r, i);
+  return inv;
 }
 export function stored(r: Run, i: number) {
   const c = r.s.stores[i];
-  if (!c) return 0;
-  let n = 0;
-  for (const k in c) n += c[k as Item];
-  return n;
+  return c ? total(c) : 0;
 }
+/** How many of one good the store on tile `i` holds. */
+export const storedOf = (r: Run, i: number, item: Item) => {
+  const c = r.s.stores[i];
+  return c ? count(c, item) : 0;
+};
 export function capacity(r: Run, i: number) {
   const t = r.s.tiles[i];
   return t.part === 'chest' ? GOODS.chestHolds : t.part === 'bigchest' ? GOODS.bigChestHolds : t.part === 'table' ? GOODS.tableHolds : 0;
 }
-function addTo(r: Run, i: number, item: Item, count: number) {
-  storeOf(r, i)[item] += count;
+/** Sets what a store holds, past its room if asked: for tests and reference builds. */
+export function fillStore(r: Run, i: number, goods: Partial<Record<Item, number>>) {
+  const inv = storeOf(r, i);
+  inv.stacks = [];
+  for (const [k, n] of Object.entries(goods) as [Item, number][]) if (n > 0) inv.stacks.push({ good: k, count: n });
+  return inv;
+}
+/** A good reaching a store is always put in: the rules check room before they hand it over. */
+function addTo(r: Run, i: number, item: Item, n: number) {
+  const inv = storeOf(r, i);
+  const keep = inv.capacity;
+  inv.capacity = Math.max(keep, total(inv) + n);
+  add(inv, item, n);
+  inv.capacity = keep;
 }
 
 /** A chest's mouth: the tile it faces, if that tile is level with the chest. */

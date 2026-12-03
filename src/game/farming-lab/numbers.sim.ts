@@ -1,6 +1,7 @@
 // Every number the Farming Lab's rules use, from section 3 of docs/round-nov29/farming-design.md. Tuning changes
 // only this file. Times are lab seconds; `steps()` turns them into kernel steps at 20 a second.
 import { STEP } from '../kernel.sim.ts';
+import { CHESTS } from '../storage/numbers.sim.ts';
 
 export const steps = (seconds: number) => Math.round(seconds / STEP);
 
@@ -44,12 +45,12 @@ export const GOODS = {
   /** Seconds a rolling good takes for each tile. */
   rollStep: 0.3,
   /** A collector chest holds 40 (section 3.2). */
-  chestHolds: 40,
+  chestHolds: CHESTS.small.holds as number,
   /**
    * The big chest (his call, 2026-11-30) holds 400, for builds that fill a chest in under five minutes. It costs
    * two collector chests and 4 moss fiber, and opens with the water clock at the bench (quest 7). A proposal.
    */
-  bigChestHolds: 400,
+  bigChestHolds: CHESTS.big.holds as number,
   /**
    * The design says 4 spots (section 3.4), but its kitchen V2 and V3 bake 75 and 145 loaves with nobody clearing
    * the table. Raised for the same reason as the chest; an open question for the designer.
