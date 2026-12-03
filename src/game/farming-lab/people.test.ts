@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { cell } from './board.sim.ts';
+import { fillStore, storedOf } from './goods.sim.ts';
 import { createLab } from './lab.sim.ts';
 import { steps } from './numbers.sim.ts';
 
@@ -12,7 +13,7 @@ function bread(field: [number, number]) {
   const dax = lab.s.actors.find((a) => a.kind === 'dax')!;
   dax.post = chest;
   for (let i = 0; i < steps(300); i++) {
-    lab.s.stores[chest] = { ...lab.s.bag, wheat: 40 };
+    fillStore(lab.run, chest, { wheat: 40 });
     lab.step();
   }
   return lab.s.made.bread;
@@ -42,12 +43,12 @@ describe('people', () => {
 
   test('Hobb bakes 2 wheat into a loaf in 2 s, and stops with no wheat', () => {
     const lab = createLab('kitchen', 'V2');
-    lab.s.stores[cell(5, 11)] = { ...lab.s.bag, wheat: 6 };
+    fillStore(lab.run, cell(5, 11), { wheat: 6 });
     lab.s.actors = lab.s.actors.filter((a) => a.kind === 'hobb');
     lab.step(steps(10));
     expect(lab.s.made.bread).toBe(3);
-    expect(lab.s.stores[cell(5, 11)].wheat).toBe(0);
-    expect(lab.s.stores[cell(3, 11)].bread).toBe(3);
+    expect(storedOf(lab.run, cell(5, 11), 'wheat')).toBe(0);
+    expect(storedOf(lab.run, cell(3, 11), 'bread')).toBe(3);
   });
 
   test('a person who has not eaten works at half speed, and a loaf on the table feeds them', () => {
@@ -59,10 +60,10 @@ describe('people', () => {
     const table = createLab('kitchen', 'V2', (g) => g.part(3, 11, 'table'));
     const d = table.s.actors.find((a) => a.kind === 'dax')!;
     d.fed = 0;
-    table.s.stores[cell(3, 11)] = { ...table.s.bag, bread: 1 };
+    fillStore(table.run, cell(3, 11), { bread: 1 });
     table.step(1);
     expect(d.fed).toBeGreaterThan(0);
-    expect(table.s.stores[cell(3, 11)].bread).toBe(0);
+    expect(storedOf(table.run, cell(3, 11), 'bread')).toBe(0);
   });
 
   test('Wren walks her route with Bramble behind; the fresh ground wears his tusks to a tip at a post', () => {

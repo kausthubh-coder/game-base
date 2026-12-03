@@ -12,6 +12,8 @@ import { counted } from '../../src/game/farming-lab/tiers.sim.ts';
 import { STEP } from '../../src/game/kernel.sim.ts';
 import { FONTS, TOKENS } from '../../src/game/uiview/theme.ts';
 import { createLabView } from './scene.view.ts';
+import { FILTER_LABEL, STATUS_LABEL, createStoragePanel } from './storage-panel.ui.ts';
+import { chuteLines, network } from '../../src/game/farming-lab/storage.sim.ts';
 import './lab.css';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -47,6 +49,20 @@ const TOOLS: ToolInfo[] = [
   { id: 'bridge', label: 'Bridge', hint: 'Walkers cross a ditch; water and goods pass under.', group: 'Paths', stroke: part('bridge') },
   { id: 'chest', label: 'Chest', hint: 'Takes goods at its mouth, the level tile it faces. Holds 40.', group: 'Moving', stroke: part('chest') },
   { id: 'bigchest', label: 'Big chest', hint: 'A chest that holds 400.', group: 'Moving', stroke: part('bigchest') },
+  {
+    id: 'chute',
+    label: 'Chute',
+    hint: 'Carries goods from the chest behind it to the chest at its end, 2 a second. On a chute it turns it. Click a chute to set its filter.',
+    group: 'Moving',
+    stroke: (i) => (lab.s.tiles[i].part === 'chute' ? { tool: 'turn', tiles: [i] } : { tool: 'part', part: 'chute', tiles: [i] }),
+  },
+  {
+    id: 'storehouse',
+    label: 'Storehouse',
+    hint: 'Links the chests within 6 tiles, and chests chuted to them, into one store. Click it to search, take and deposit.',
+    group: 'Moving',
+    stroke: part('storehouse'),
+  },
   { id: 'gate', label: 'Floodgate', hint: 'A gate in a ditch. A pull opens it for 3 s.', group: 'Moving', stroke: part('gate') },
   { id: 'clock', label: 'Water clock', hint: 'In flowing water it tips every 12 s, clacks, and knocks gates and hatches beside it.', group: 'Moving', stroke: part('clock', { period: 12 }) },
   { id: 'wheel', label: 'Waterwheel', hint: 'Turns in flowing water. Gearlings hear it.', group: 'Moving', stroke: part('wheel') },
@@ -63,8 +79,8 @@ const TOOLS: ToolInfo[] = [
   { id: 'inspect', label: 'Look', hint: 'Read a tile: water, light, surface, flow.', group: 'Hand', stroke: () => null },
 ];
 
-const places = [...(Object.keys(MEADOWS) as PlaceId[]), 'open' as PlaceId];
-const storageKey = 'game-base.farming-lab.v2';
+const places = [...(Object.keys(MEADOWS) as PlaceId[]), 'open', 'sorting'] as PlaceId[];
+const storageKey = 'game-base.farming-lab.v3';
 function read(key: string) {
   try {
     return localStorage.getItem(key);
@@ -111,6 +127,7 @@ function persist() {
   }
 }
 function open(which: PlaceId, tier: Tier | 'none', restore: boolean) {
+  panel.hide();
   place = which;
   build = tier;
   lab = createLab(which, tier);
@@ -194,6 +211,13 @@ choose(TOOLS[0]);
 
 function pick(x: number, z: number) {
   inspected = { x, z };
+  // A chute or the storehouse opens its panel, unless the tool turns or clears it.
+  const here = lab.s.tiles[cell(x, z)].part;
+  if ((here === 'chute' && tool.id !== 'chute' && tool.id !== 'clear') || (here === 'storehouse' && tool.id !== 'clear')) {
+    panel.show(cell(x, z));
+    nextRender = 0;
+    return;
+  }
   const st = tool.stroke(cell(x, z));
   if (st) {
     const why = lab.stroke(st);
@@ -209,6 +233,17 @@ function pick(x: number, z: number) {
   }
   nextRender = 0;
 }
+/** A stroke from a storage panel, reported as a tool's is. */
+function panelStroke(st: Stroke) {
+  const why = lab.stroke(st);
+  $('feedback').textContent = why || 'Done.';
+  $('feedback').hidden = false;
+  messageUntil = performance.now() + 1500;
+  persist();
+  panel.update();
+  nextRender = 0;
+}
+const panel = createStoragePanel(document.body, () => lab, panelStroke);
 const view = createLabView($('scene'), pick, (x, z) => {
   if (!focused) {
     inspected = { x, z };
@@ -283,6 +318,18 @@ function tags() {
     const p = point(i);
     tag(p.x, p.z, 1.1, `${stored(lab.run, i)}/${capacity(lab.run, i)}`, 'chest');
   }
+  // Each chute line's filter over its first tile, and the storehouse's linked chests.
+  for (const l of chuteLines(lab.run)) {
+    const c = lab.s.chutes[l.tiles[0]];
+    if (!c) continue;
+    const p = point(l.tiles[Math.floor(l.tiles.length / 2)]);
+    tag(p.x, p.z, 0.7, `${FILTER_LABEL(c.filter)}${c.status === 'full' || l.to < 0 ? ` · ${STATUS_LABEL[l.to < 0 ? 'broken' : c.status].toLowerCase()}` : ''}`, `chute ${c.filter.mode}`);
+  }
+  for (let i = 0; i < lab.s.tiles.length; i++) {
+    if (lab.s.tiles[i].part !== 'storehouse') continue;
+    const p = point(i), n = network(lab.run, i).length;
+    tag(p.x, p.z, 1.6, `Storehouse · ${n} chest${n === 1 ? '' : 's'}`, 'house');
+  }
   for (const f of findFarms(lab.s)) {
     const p = point(f.origin);
     const pips = '●'.repeat(f.pips) + '○'.repeat(3 - f.pips);
@@ -301,7 +348,9 @@ function hud() {
     ? `Build the first farm: use ${tool.label} on the gold tile (${left} to go).`
     : lesson
       ? `Watch the ${goodName(lesson.good).toLowerCase()} come. Load V2 or V3 to see the better builds.`
-      : 'Every creature and part on one hillside. Build what you like.';
+      : place === 'sorting'
+        ? 'Two chutes sort the furrow’s chest: wheat to the big chest, the rest to the small one. Click a chute or the storehouse.'
+        : 'Every creature and part on one hillside. Build what you like.';
   const { x, z } = inspected,
     i = cell(x, z),
     t = lab.s.tiles[i],
@@ -317,11 +366,15 @@ function hud() {
   if (hasMoss(t)) states.push('Moss');
   if (t.plant === 'wheat') states.push(t.stage >= 3 ? 'Ripe' : `Growing ${t.stage}/3`);
   if (t.part === 'clock') states.push(`Every ${t.set} s`);
+  if (t.part === 'chute') {
+    const line = chuteLines(lab.run).find((l) => l.tiles.includes(i)),
+      c = line && lab.s.chutes[line.tiles[0]];
+    states.push(c ? `${FILTER_LABEL(c.filter)} · ${STATUS_LABEL[line.to < 0 ? 'broken' : c.status]}` : 'No chest behind it');
+  }
+  if (t.part === 'storehouse') states.push(`${network(lab.run, i).length} chests linked`);
   if (isChest(t.part) || t.part === 'table') {
     const bin = lab.s.stores[i];
-    states.push(
-      (bin && (Object.keys(bin) as Item[]).filter((k) => bin[k]).map((k) => `${bin[k]} ${goodName(k)}`).join(', ')) || 'Empty',
-    );
+    states.push((bin && bin.stacks.map((k) => `${k.count} ${goodName(k.good)}`).join(', ')) || 'Empty');
   }
   $('conditions').textContent = states.join(' · ');
   if (lesson) {
@@ -337,6 +390,8 @@ function hud() {
 // Arrow keys move the inspected tile; Enter uses the tool there.
 const scene = $('scene');
 scene.addEventListener('keydown', (e) => {
+  // Keys typed in a storage panel are the panel's.
+  if ((e.target as HTMLElement).closest('#storage-panel')) return;
   const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
   const move = moves[e.key];
   if (move) {
@@ -369,6 +424,7 @@ function frame(now: number) {
     view.draw(lab, now / 1000, guide());
     if (now >= nextRender) {
       hud();
+      panel.update();
       nextRender = now + 100;
     }
     marker.hidden = !focused;
@@ -398,6 +454,8 @@ Object.assign(window, {
       return lab;
     },
     open: (id: PlaceId, tier: Tier | 'none' = 'none') => open(id, tier, false),
+    /** Opens the chute filter or storehouse panel of a tile, as a click does. */
+    panel: (x: number, z: number) => panel.show(cell(x, z)),
     fast(on: boolean) {
       fast = on;
     },

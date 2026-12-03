@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { cell } from './board.sim.ts';
-import { stored } from './goods.sim.ts';
+import { fillStore, stored } from './goods.sim.ts';
 import { createLab, type Lab } from './lab.sim.ts';
 import { line } from './meadows.sim.ts';
 import { GOODS, steps } from './numbers.sim.ts';
@@ -54,13 +54,13 @@ describe('the Mossling', () => {
   test('check 14: a full chest backs up to the stone, and both recover when it is emptied', () => {
     const lab = createLab('moss', 'V2');
     const chest = cell(9, 4);
-    lab.s.stores[chest] = { ...lab.s.bag, moss_fiber: GOODS.chestHolds };
+    fillStore(lab.run, chest, { moss_fiber: GOODS.chestHolds });
     lab.step(steps(90));
     expect(lab.s.goods.map((g) => g.at).sort()).toEqual([cell(8, 3), cell(8, 4)]);
     expect(mossling(lab).mood).toBe('blocked');
     const made = lab.s.made.moss_fiber;
     expect(lab.stroke({ tool: 'take', tiles: [chest] })).toBe('');
-    lab.s.stores[chest].moss_fiber = 0;
+    fillStore(lab.run, chest, {});
     lab.step(steps(30));
     expect(stored(lab.run, chest)).toBeGreaterThanOrEqual(2);
     expect(lab.s.made.moss_fiber).toBeGreaterThan(made);

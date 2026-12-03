@@ -346,3 +346,240 @@ dialog::backdrop {
     margin-left: 0;
   }
 }
+/* Storage (docs/round-nov29/storage.md): the chute and storehouse tags, and their two panels. Small paper panels in
+   a gold frame (docs/ui-look.md rule 2); gold is the picked filter and the primary action, navy (#4a5366) every
+   other pill, goods counts in night wells. */
+#tags .chute {
+  background: rgba(31, 36, 51, 0.86);
+  border: 1px solid var(--ui-glass-line);
+  transform: translate(-50%, 4px);
+}
+#tags .chute.only {
+  color: var(--ui-gold-bright);
+}
+#tags .house {
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  font-weight: 800;
+}
+.lab-panel {
+  position: fixed;
+  z-index: 5;
+  top: clamp(124px, 15vh, 156px);
+  right: clamp(12px, 2.5vw, 40px);
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100svh - clamp(124px, 15vh, 156px) - 190px);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px 14px;
+  border-radius: 14px;
+  background: var(--ui-paper);
+  color: var(--ui-ink);
+  box-shadow:
+    inset 0 0 0 1px var(--ui-paper),
+    inset 0 0 0 2px var(--ui-gold),
+    var(--ui-lift);
+  font: 650 14px var(--ui-font);
+  animation: lab-panel-in 160ms var(--ui-ease);
+}
+.lab-panel[hidden] {
+  display: none;
+}
+@keyframes lab-panel-in {
+  from {
+    transform: translateY(6px) scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lab-panel {
+    animation: none;
+  }
+}
+.lab-panel h2 {
+  font: 650 21px var(--ui-display);
+  text-align: center;
+  padding-bottom: 6px;
+  margin: 0 32px;
+  border-bottom: 1px solid var(--ui-gold);
+}
+.lab-panel h2::before,
+.lab-panel h2::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 9px 4px;
+  background: var(--ui-gold);
+  transform: rotate(45deg);
+}
+.lab-panel .sub {
+  text-align: center;
+  color: var(--ui-ink-2);
+  margin: 7px 0 10px;
+  font-size: 13px;
+}
+.lab-panel button {
+  border: 0;
+  background: #4a5366;
+  color: var(--ui-paper-light);
+  border-radius: 999px;
+  min-height: 34px;
+  padding: 4px 12px;
+  font: 700 13px var(--ui-font);
+  cursor: pointer;
+}
+.lab-panel button:hover:not(:disabled) {
+  box-shadow: 0 0 0 2px var(--ui-accent-soft);
+}
+.lab-panel button[aria-pressed="true"],
+.lab-panel button.primary {
+  background: var(--ui-gold);
+  color: var(--ui-ink);
+}
+.lab-panel button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.lab-panel .close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 32px;
+  min-height: 32px;
+  padding: 0;
+  font-size: 19px;
+  line-height: 1;
+  background: var(--ui-paper-light);
+  color: var(--ui-ink);
+  box-shadow: inset 0 0 0 1.5px var(--ui-gold);
+}
+.lab-panel .strip {
+  display: flex;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--ui-paper-2);
+}
+.lab-panel .strip button {
+  flex: 1 1 auto;
+  white-space: nowrap;
+  padding: 4px 9px;
+  background: transparent;
+  color: var(--ui-ink);
+}
+.lab-panel .strip button[aria-pressed="true"] {
+  background: #4a5366;
+  color: var(--ui-paper-light);
+}
+.lab-panel .body {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+.lab-panel .help {
+  margin: 9px 2px;
+  color: var(--ui-ink-2);
+  font-size: 13px;
+}
+.lab-panel .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  overflow: auto;
+}
+.lab-panel .tools {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.lab-panel input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  min-height: 36px;
+  border: 1px solid var(--ui-line-strong);
+  border-radius: 999px;
+  padding: 4px 14px;
+  background: var(--ui-paper-light);
+  color: var(--ui-ink);
+  font: 650 14px var(--ui-font);
+}
+.lab-panel input[type="search"]:focus-visible,
+.lab-panel button:focus-visible {
+  outline: 2px solid var(--ui-bronze);
+  outline-offset: 2px;
+}
+.lab-panel .tools .strip {
+  flex: none;
+}
+.lab-panel .goods {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  overflow: auto;
+  min-height: 0;
+}
+.lab-panel .goods li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 2px;
+  border-bottom: 1px solid var(--ui-line);
+}
+.lab-panel .goods li.empty {
+  justify-content: center;
+  color: var(--ui-ink-2);
+  padding: 14px 0;
+}
+.lab-panel .well {
+  min-width: 44px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 9px;
+  background: var(--ui-night);
+  box-shadow: inset 0 0 0 1px var(--ui-bronze);
+  color: var(--ui-paper-light);
+  font: 650 15px var(--ui-display);
+}
+.lab-panel .goods .name {
+  flex: 1;
+  font-weight: 750;
+}
+.lab-panel .goods button {
+  min-width: 38px;
+  padding: 4px 9px;
+}
+.lab-panel .foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ui-ink-2);
+  font-size: 12px;
+}
+.lab-panel .foot .bag {
+  margin: 0;
+}
+.lab-panel .foot .primary {
+  flex: none;
+  min-height: 38px;
+  padding: 4px 16px;
+}
+@media (max-width: 700px) {
+  .lab-panel {
+    top: auto;
+    right: 8px;
+    left: 8px;
+    bottom: 8px;
+    width: auto;
+    max-height: 62svh;
+  }
+  .lab-panel button,
+  .lab-panel input[type="search"] {
+    min-height: 44px;
+  }
+  .lab-panel .close {
+    width: 44px;
+  }
+}

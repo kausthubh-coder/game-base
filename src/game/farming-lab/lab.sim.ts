@@ -7,7 +7,9 @@ import { stepCrops } from './crops.sim.ts';
 import { trimEvents } from './farms.sim.ts';
 import { stepGoods } from './goods.sim.ts';
 import { stepParts } from './parts.sim.ts';
-import { Ground, PLACES, type PlaceId, type Tier } from './meadows.sim.ts';
+import { stepStorage } from './storage.sim.ts';
+import { newChute } from '../storage/chute.sim.ts';
+import { Ground, PLACES, type Meadow, type PlaceId, type Tier } from './meadows.sim.ts';
 import { blankTiles, isNight, newRun, newState, refresh, type Dial, type LabState, type Run, type Species } from './state.sim.ts';
 import { stroke, type Stroke } from './strokes.sim.ts';
 
@@ -31,6 +33,7 @@ export function stepRun(r: Run) {
   stepCreatures(r);
   if (r.dirty) refresh(r);
   stepGoods(r);
+  stepStorage(r);
   if (s.tick % 20 === 0) trimEvents(s);
 }
 
@@ -62,6 +65,7 @@ export function createLab(
   for (const [kind, [x, z]] of Object.entries(m.spawns ?? {}) as [Species, [number, number]][])
     r.s.spawns[kind] = cell(x, z);
   Object.assign(r.s.clocks, m.clocks);
+  for (const [x, z, filter] of (m as { chutes?: Meadow['chutes'] }).chutes ?? []) r.s.chutes[cell(x, z)] = newChute(filter);
   Object.assign(r.s.bag, (m as { bag?: object }).bag);
   if (build === 'V1') for (const st of m.v1) play(r, st);
   return wrap(r);
@@ -85,7 +89,7 @@ function wrap(r: Run) {
     },
     save: () => structuredClone(r.s),
     load(data: LabState) {
-      if (data.version !== 2 || data.tiles.length !== r.s.tiles.length) throw new Error('Unknown Farming Lab save.');
+      if (data.version !== 3 || data.tiles.length !== r.s.tiles.length) throw new Error('Unknown Farming Lab save.');
       r.s = structuredClone(data);
       r.heard = [];
       refresh(r);
