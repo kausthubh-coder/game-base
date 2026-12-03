@@ -1,5 +1,8 @@
 // Every crop, as data. The rates are handbook chapter 30's clock: a day is 20 minutes, wheat is ripe in one day and
 // gives 2 a block, carrots and sunroot in two. A new crop is a new row.
+//
+// These rates are the old rules, which run off the homestead's land. On the land the Farming Lab's rules grow crops
+// on the day clock (src/game/crops/README.md, "On the land"): wheat 200 s of damp sun a stage, roots 1,200 s.
 import type { CropDef } from '../api.sim.ts';
 
 export interface CropEntry extends CropDef {
