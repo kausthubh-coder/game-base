@@ -3,6 +3,7 @@
 // take the folder for a system.
 import type { RunnableScenario } from '../play/scenario.sim.ts';
 import { befriendAPet } from './befriend-a-pet.sim.ts';
+import { bridgeRails } from './bridge-rails.sim.ts';
 import { buildStroke } from './build-stroke.sim.ts';
 import { calmByTheHeartstone } from './calm-by-the-heartstone.sim.ts';
 import { fellATree } from './fell-a-tree.sim.ts';
@@ -44,6 +45,7 @@ export const SCENARIOS: readonly RunnableScenario[] = [
   fellATree,
   befriendAPet,
   townIsProtected,
+  bridgeRails,
   grantDay,
   // Act 1's settlement.
   settlementKitchen,
