@@ -6,19 +6,20 @@ import { blockId } from '../../content/blocks.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import { World, buildChunk } from '../../features/world/world.sim.ts';
 import { footprint } from '../content/placeables.ts';
-import { FARMLAND_CUT, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, isDark, type LandBounds } from '../content/farmland.ts';
+import { FARMLAND, LAND_CROP_SCALE, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, isDark, type LandBounds } from '../content/farmland.ts';
 import { FLAG } from '../content/flags.ts';
 import type { FarmId, ItemId } from '../content/ids.ts';
 import type {
   Actor as GameActor, FarmsApi, FoundFarm, Game, LandCreature, LandGood, LandSound, LandTile, Stack,
 } from '../api.sim.ts';
 import { take } from '../farming-lab/goods.sim.ts';
+import { labChests, type ChestPort } from '../farming-lab/chests.sim.ts';
 import type { Farm } from '../farming-lab/farms.sim.ts';
 import { BRAMBLE, MOSSLING, THISTLEHOG, steps } from '../farming-lab/numbers.sim.ts';
 import type { Actor, Item, LabEvent, Species } from '../farming-lab/state.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import {
-  armCut, blankBoard, boardSound, createBoard, goodState, lensOf, loadBoard, pristineLand, saveBoard, setUntouched,
+  armCut, blankBoard, boardSound, createBoard, gridOf, goodState, lensOf, loadBoard, pristineLand, saveBoard, setUntouched,
   type Board, type LandSave,
 } from './land.sim.ts';
 import { sampleColumn, type ColumnWorld, type PlacedHere } from './sampler.sim.ts';
@@ -120,7 +121,22 @@ function untouchedOf(seed: number, b: LandBounds): ColumnWorld {
   return w;
 }
 
-export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND_CUT): LandSystem {
+/**
+ * What the board needs of the game's chests: the storage module's chests as the machines system keeps them
+ * (`machines.store`, slice S4). Read by shape, so the farms build with or without it.
+ */
+export interface StorePort {
+  chestAt(x: number, z: number, y?: number): string | null;
+  room(chest: string): number;
+  count(chest: string, item: ItemId): number;
+  contents(chest: string): readonly { good: ItemId; count: number }[];
+  put(chest: string, item: ItemId, n: number): number;
+  take(chest: string, item: ItemId, n: number): number;
+  /** A chute tile in this column takes up to `n` of a good the board offers it, and says how many. */
+  offer?(x: number, z: number, item: ItemId, n: number): number;
+}
+
+export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): LandSystem {
   const { world, flags, events } = game;
   const sys = game.systems;
   let board: Board | null = null;
@@ -145,6 +161,59 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND_CUT):
   const soundLog: { x: number; z: number; radius: number; tick: number }[] = [];
   let found: FoundFarm[] = [];
   let farms: Farm[] = [];
+
+  // ------------------------------------------------------------------------------------ the chest port
+
+  const store = (): StorePort | undefined => (sys.machines as unknown as { store?: StorePort } | undefined)?.store;
+  /** The game's chest in a tile's column, or null when the game keeps none there (the lab's stores then hold it). */
+  const chestOf = (i: number): { port: StorePort; id: string } | null => {
+    const port = store();
+    const id = port && board ? port.chestAt(board.colX(i), board.colZ(i)) : null;
+    return port && id ? { port, id } : null;
+  };
+  const chests: ChestPort = {
+    room(r, i, item) {
+      const c = chestOf(i);
+      return c ? c.port.room(c.id) : labChests.room(r, i, item);
+    },
+    count(r, i, item) {
+      const c = chestOf(i);
+      if (!c) return labChests.count(r, i, item);
+      return item ? c.port.count(c.id, item as ItemId) : c.port.contents(c.id).reduce((n, st) => n + st.count, 0);
+    },
+    stacks(r, i) {
+      const c = chestOf(i);
+      return c ? (c.port.contents(c.id) as readonly { good: Item; count: number }[]) : labChests.stacks(r, i);
+    },
+    put(r, i, item, n) {
+      const c = chestOf(i);
+      return c ? c.port.put(c.id, item as ItemId, n) : labChests.put(r, i, item, n);
+    },
+    take(r, i, item, n) {
+      const c = chestOf(i);
+      return c ? c.port.take(c.id, item as ItemId, n) : labChests.take(r, i, item, n);
+    },
+  };
+
+  /** A loose good on a chute tile is offered to the chute; what it takes leaves the board as got by a chest. */
+  function offer(b: Board) {
+    const port = store();
+    if (!port?.offer) return;
+    const { s } = b.run;
+    let took = false;
+    for (const g of s.goods) {
+      if (g.held || g.at < 0 || s.tiles[g.at].part !== 'chute') continue;
+      const n = port.offer(b.colX(g.at), b.colZ(g.at), g.item as ItemId, g.count);
+      if (n < g.count) continue;
+      if (g.also) port.offer(b.colX(g.at), b.colZ(g.at), g.also as ItemId, 1);
+      // Got by a chest: the chute carries it there. The lab's take puts nothing anywhere for a tile with no store.
+      s.events.push({ kind: 'got', tick: s.tick, made: g.made, item: g.item, count: g.count, by: 'chest', at: g.at });
+      s.got[g.item] += g.count;
+      g.at = -1;
+      took = true;
+    }
+    if (took) s.goods = s.goods.filter((g) => g.at >= 0);
+  }
 
   // ------------------------------------------------------------------------------------ sampling
 
@@ -182,7 +251,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND_CUT):
   }
 
   function build(): Board {
-    const b0 = createBoard(bounds, blankBoard(gridOfBounds()), blankBoard(gridOfBounds()), isDark(game.clock.timeOfDay));
+    const g = gridOf(bounds);
+    const b0 = createBoard(bounds, blankBoard(g), blankBoard(g), isDark(game.clock.timeOfDay), { cropScale: LAND_CROP_SCALE, chests });
     const pristine = untouchedOf(world.seed, bounds);
     const untouched = blankBoard(b0.grid);
     untouchedH = new Int16Array(b0.grid.size);
@@ -200,7 +270,6 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND_CUT):
     b0.run.s.clocks.mossling = 1;
     return b0;
   }
-  const gridOfBounds = () => ({ x0: bounds.x0, z0: bounds.z0, width: bounds.x1 - bounds.x0 + 1, depth: bounds.z1 - bounds.z0 + 1, size: (bounds.x1 - bounds.x0 + 1) * (bounds.z1 - bounds.z0 + 1) });
 
   function resample() {
     const b = board;
@@ -553,8 +622,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND_CUT):
     },
     store(x, z) {
       const i = at(x, z);
-      const inv = i >= 0 && board ? board.run.s.stores[i] : undefined;
-      return inv ? inv.stacks.map((st) => ({ id: st.good as ItemId, count: st.count })) : null;
+      if (i < 0 || !board || !chests.count(board.run, i) && !board.run.s.stores[i] && !chestOf(i)) return null;
+      return chests.stacks(board.run, i).map((st) => ({ id: st.good as ItemId, count: st.count }));
     },
   };
 
@@ -593,6 +662,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND_CUT):
       while (soundLog.length && tick - soundLog[0].tick > steps(SOUND_SECONDS)) soundLog.shift();
       hear(b, list);
       pickUp(b);
+      offer(b);
       hear(b, b.drain());
       waterChanged(b);
       writeWater(b);

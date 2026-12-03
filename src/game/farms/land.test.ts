@@ -72,8 +72,11 @@ describe('the sampler', () => {
     expect(f.tile?.(5, -230)).toMatchObject({ surface: 'stone', water: 'damp', light: 'none' });
     expect(f.tile?.(18, -229)).toMatchObject({ surface: 'soil', water: 'dry' });
     expect(f.tile?.(12, -226)).toMatchObject({ surface: 'grass', light: 'sun' });
-    expect(f.inside?.(4, -235)).toBe(true);
-    expect(f.inside?.(3, -235)).toBe(false);
+    // The whole homestead, 128 by 48: from the dead garden in the west to past the arrival field.
+    expect(f.inside?.(-96, -256)).toBe(true);
+    expect(f.inside?.(31, -209)).toBe(true);
+    expect(f.inside?.(-97, -230)).toBe(false);
+    expect(f.inside?.(32, -230)).toBe(false);
   });
 
   test('a roof more than two blocks up is cover, a stone on the ground is a stone tile one higher', () => {

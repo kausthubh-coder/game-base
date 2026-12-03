@@ -11,7 +11,7 @@
 // land is living, and `farm.<id>.living` is written from the merged view.
 import { FLAG } from '../content/flags.ts';
 import { FARM_IDS, type FarmId } from '../content/ids.ts';
-import { FARMLAND_CUT, type LandBounds } from '../content/farmland.ts';
+import { FARMLAND, type LandBounds } from '../content/farmland.ts';
 import type { FarmView, FarmsApi, Game, SimSystem } from '../api.sim.ts';
 import type { Kernel } from '../kernel.sim.ts';
 import { createLandSystem, type LandSystem, type LandSystemSave } from './land-system.sim.ts';
@@ -31,7 +31,7 @@ const round1 = (n: number) => Math.round(n * 10) / 10;
 const LANDS = new WeakMap<Game, LandSystem>();
 export const landOf = (game: Game): LandSystem | undefined => LANDS.get(game);
 
-export function createFarms(game: Game, bounds: LandBounds = FARMLAND_CUT): { api: FarmsApi; system: SimSystem; land: LandSystem } {
+export function createFarms(game: Game, bounds: LandBounds = FARMLAND): { api: FarmsApi; system: SimSystem; land: LandSystem } {
   const legacy = createLegacyFarms(game);
   const land = createLandSystem(game, bounds);
   const { flags } = game;

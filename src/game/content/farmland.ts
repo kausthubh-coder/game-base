@@ -12,15 +12,18 @@ export interface LandBounds {
 
 /**
  * The whole homestead: the grant, the pond and its rocks, the arrival field, the camp and the dead garden. 128 by
- * 48 tiles. It runs at this size once the lab's rules are size-free (slice S1).
+ * 48 tiles, 6,144 in all.
  */
 export const FARMLAND: LandBounds = { x0: -96, z0: -256, x1: 31, z1: -209 };
 
 /**
- * A cut of the land that fits the lab's fixed 16 by 12 board: the pond, its rocks, the day-one trench's line and
- * the west end of the arrival field. The farms system runs on it until the rules are size-free.
+ * A small cut of the land, 16 by 12: the pond, its rocks, the day-one trench's line and the west end of the arrival
+ * field. For quick tests of one farm.
  */
 export const FARMLAND_CUT: LandBounds = { x0: 4, z0: -235, x1: 19, z1: -224 };
+
+/** Crop times on the land are the lab's times 50 (1.4): wheat sown at dawn is ripe by dusk. */
+export const LAND_CROP_SCALE = 50;
 
 /** Where each wild creature comes onto the land from (1.9), as world columns. */
 export const LAND_SPAWNS: Partial<Record<Species, { x: number; z: number }>> = {

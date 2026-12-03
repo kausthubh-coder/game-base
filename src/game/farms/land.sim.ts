@@ -3,10 +3,11 @@
 // truth for ditch water, moss, loose goods, creatures and crops on the land. This file knows no game: the farms
 // system (index.sim.ts) feeds it columns and reads its events.
 //
-// Until the lab's rules are size-free (slice S1), the board is the lab's fixed 16 by 12, and the land is a cut of
-// that size. `grid` is the one place that knows the size.
+// The board is any size (slice S1): its grid is made from the land's bounds, and `grid.lab` is the lab's grid of
+// the same size, which every rule reads.
 import { makeSound, spawnActor } from '../farming-lab/actors.sim.ts';
-import { DEPTH, LIGHT_LAMP, LIGHT_SUN, WIDTH, blankTile, emptyLand, derive, hasMoss, type Land, type Tile } from '../farming-lab/board.sim.ts';
+import { LIGHT_LAMP, LIGHT_SUN, blankTile, emptyLand, derive, hasMoss, makeGrid, type Grid as LabGrid, type Land, type Tile } from '../farming-lab/board.sim.ts';
+import type { ChestPort } from '../farming-lab/chests.sim.ts';
 import { cutWheat } from '../farming-lab/crops.sim.ts';
 import { findFarms, type Farm } from '../farming-lab/farms.sim.ts';
 import { give } from '../farming-lab/goods.sim.ts';
@@ -24,15 +25,15 @@ export interface Grid {
   width: number;
   depth: number;
   size: number;
+  /** The lab's grid of this size: neighbours, `within`, `cell`, `point`. */
+  lab: LabGrid;
 }
 
-/** The grid a land of these bounds runs on. Throws while the lab's board cannot be that size. */
+/** The grid a land of these bounds runs on. */
 export function gridOf(b: LandBounds): Grid {
   const width = b.x1 - b.x0 + 1,
     depth = b.z1 - b.z0 + 1;
-  if (width !== WIDTH || depth !== DEPTH)
-    throw new Error(`The lab's board is ${WIDTH} by ${DEPTH}; a ${width} by ${depth} land needs size-free rules (S1).`);
-  return { x0: b.x0, z0: b.z0, width, depth, size: width * depth };
+  return { x0: b.x0, z0: b.z0, width, depth, size: width * depth, lab: makeGrid(width, depth) };
 }
 
 export const SAMPLED_KEYS = ['h', 'surface', 'cover', 'part', 'face'] as const;
@@ -74,9 +75,22 @@ export interface Board {
   damp: Map<string, number[]>;
 }
 
-export function createBoard(bounds: LandBounds, tiles: Tile[], untouched: Tile[], night: boolean): Board {
+export interface BoardOptions {
+  /** Crop times are multiplied by this: 50 in the campaign (1.4). */
+  cropScale?: number;
+  /** How the rules reach a chest: the storage module in the game, the lab's own stores when left out. */
+  chests?: ChestPort;
+}
+
+export function createBoard(bounds: LandBounds, tiles: Tile[], untouched: Tile[], night: boolean, options: BoardOptions = {}): Board {
   const grid = gridOf(bounds);
-  const run = newRun(newState('land', tiles, night ? 'night' : 'day'), untouched);
+  // Night is whatever the game's clock said at the last step, kept as the lab's dial.
+  const run = newRun(newState('land', tiles, night ? 'night' : 'day'), untouched, {
+    grid: grid.lab,
+    isNight: (s) => s.dial === 'night',
+    cropScale: options.cropScale,
+    chests: options.chests,
+  });
   const damp = new Map<string, number[]>();
   // The last event already handed out, so each list is only what is new.
   let last: LabEvent | undefined;
@@ -198,8 +212,8 @@ export function boardSound(b: Board, i: number, radius: number) {
 export function setUntouched(b: Board, untouched: Tile[]) {
   const p = b.run.pristine;
   p.tiles = untouched;
-  p.day = emptyLand();
-  p.night = emptyLand();
+  p.day = emptyLand(b.run.g);
+  p.night = emptyLand(b.run.g);
   derive(untouched, false, p.day);
   derive(untouched, true, p.night);
 }
