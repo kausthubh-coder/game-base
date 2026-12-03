@@ -2,6 +2,7 @@
 // homestead: Dax hauling between two chests marked with job posts, Hobb baking from the pantry beside the oven,
 // the lab's check 20 on the land, and a fed person at full speed.
 import { describe, expect, test } from 'bun:test';
+import { blockId } from '../../content/blocks.ts';
 import { FLAG } from '../content/flags.ts';
 import type { Item } from '../farming-lab/state.sim.ts';
 import { landOf } from '../farms/index.sim.ts';
@@ -186,6 +187,32 @@ describe('people at work on the land', () => {
     q.advance(2);
     expect(boardOf(q).run.s.actors.filter((a) => a.kind === 'dax')).toHaveLength(1);
     expect(boardOf(q).run.s.actors.find((a) => a.kind === 'dax')).toMatchObject({ job: 'haul' });
+  }, 60_000);
+
+  test('Gus at the seed shed sows the damp soil round a job post no chest uses, as the lab\'s sower does', () => {
+    const p = settled({});
+    p.game.flags.set(FLAG.fightWon(5), true);
+    p.advance(1.5);
+    const save = p.save();
+    const data = save.game.systems.settlement as { settlers: { who: string; job: string | null }[] };
+    for (const rec of data.settlers) if (rec.who === 'gus') rec.job = 'shed';
+    const q = loadPlay(save);
+    q.game.clock.timeOfDay = 0.3;
+    // Tilled soil on the pond's east bank, damp from the spring beside it, set with the hero there.
+    q.teleport({ x: 10.5, z: -226.5 });
+    q.advance(0.5);
+    const soil = [-230, -229].map((z) => ({ x: 8, z }));
+    for (const c of soil) {
+      q.world.setBlock(c.x, 21, c.z, blockId('tilled_soil'));
+      q.game.events.emit('block.placed', { x: c.x, y: 21, z: c.z, id: blockId('tilled_soil'), by: 'player' });
+    }
+    expect(q.sys.placeables.place('job_post', 10, Y, -229, 0)).toBeTruthy();
+    q.teleport({ x: 14.5, z: -222.5 });
+    q.advance(2);
+    const b = boardOf(q);
+    expect(b.run.s.actors.find((a) => a.job === 'sow')).toMatchObject({ kind: 'dax', post: b.index(10, -229) });
+    expect(q.until(() => soil.every((c) => b.run.s.tiles[b.index(c.x, c.z)].sown), 30)).toBe(true);
+    expect(soil.every((c) => b.run.s.tiles[b.index(c.x, c.z)].plant === 'wheat')).toBe(true);
   }, 60_000);
 
   test('Wren and Bramble come with fight 11, and Wren walks Bramble between her two posts by day', () => {
