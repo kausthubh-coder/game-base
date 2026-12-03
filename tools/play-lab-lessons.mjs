@@ -2,7 +2,6 @@
 // bun tools/slot.mjs --look -- bun tools/play-lab-lessons.mjs [roster|readability|controls] [lesson ...]
 import assert from 'node:assert/strict';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { OrthographicCamera, Vector3 } from 'three';
 import sharp from 'sharp';
 import { STEP } from '../src/game/kernel.sim.ts';
 import { MEADOWS } from '../src/game/farming-lab/meadows.sim.ts';
@@ -12,7 +11,7 @@ import { launchChrome } from './lib/chrome.mjs';
 const [mode = 'roster', ...lessons] = process.argv.slice(2);
 const port = JSON.parse(readFileSync('.artifacts/checkout.json', 'utf8')).port;
 const url = process.env.LAB_URL ?? 'http://127.0.0.1:' + port + '/';
-const dir = '.artifacts/test-lab';
+const dir = process.env.LAB_ARTIFACTS ?? '.artifacts/test-lab';
 mkdirSync(dir, { recursive: true });
 const save = (name, data) => writeFileSync(dir + '/' + name + '.json', JSON.stringify(data, null, 2) + '\n');
 
@@ -124,7 +123,7 @@ try {
   if (mode === 'roster') {
     await load('moss');
     const roster = (await page.locator('#layout option').evaluateAll((options) =>
-      options.map((o) => [o.value, o.textContent]))).filter(([id]) => id !== 'open' && id !== 'bare');
+      options.map((o) => [o.value, o.textContent]))).filter(([id]) => Object.hasOwn(MEADOWS, id));
     assert.equal(roster.length, 12);
     const results = {};
     for (const [farm, name] of roster) {
@@ -184,22 +183,15 @@ try {
       });
       return { tick: s.tick, tiles, actors };
     }, targets);
-    const box = await canvas.boundingBox();
-    const halfHeight = Math.max(7, 10.6 / (box.width / box.height));
-    const halfWidth = halfHeight * box.width / box.height;
-    const camera = new OrthographicCamera(-halfWidth, halfWidth, halfHeight, -halfHeight, 0.1, 80);
-    camera.position.set(18, 15, 21.5);
-    camera.lookAt(7.5, 0, 5.5);
-    camera.updateMatrixWorld();
     const marks = [
       ...snapshot.tiles.map((t, i) => ({ ...t, label: String(i + 1), lift: 0.05 })),
       ...snapshot.actors.map((a, i) => ({ ...a, label: 'ABCDE'[i], lift: 0.34 })),
-    ].map(({ x, z, h, label, lift }) => {
-      const p = new Vector3(x, h * 0.35 + lift, z).project(camera);
-      return { label, left: (p.x + 1) * box.width / 2, top: (1 - p.y) * box.height / 2 };
-    });
+    ];
     await page.evaluate((marks) => {
-      for (const { label, left, top } of marks) {
+      const box = document.querySelector('#scene').getBoundingClientRect();
+      for (const { x, z, lift, label } of marks) {
+        const at = window.__lab.screenAt(x, z, lift);
+        const left = at.x - box.left, top = at.y - box.top;
         const mark = document.createElement('span');
         mark.textContent = label;
         mark.style.cssText = 'position:absolute;z-index:9;pointer-events:none;border:1px solid white;border-radius:50%;'
