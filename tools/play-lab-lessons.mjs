@@ -220,7 +220,8 @@ try {
     const afterRepeatedDig = await page.locator('#feedback').innerText();
     await picture('guide-after-reload');
     await click('Look');
-    await instruction.filter({ hasText: 'use Look' }).waitFor();
+    // The guide names the step's tool even while Look is picked (fixed in 11f60867).
+    await instruction.filter({ hasText: 'use Dig' }).waitFor();
     await clickGold();
     const wrongTool = await instruction.innerText();
     await picture('guide-wrong-tool');
@@ -263,10 +264,11 @@ try {
     await load('moss', 'V1');
     await page.locator('#restart').tap();
     await page.getByRole('button', { name: 'Load it' }).tap();
-    await instruction.filter({ hasText: '(2 to go)' }).waitFor();
+    // Mossling stones is one authored stroke since 11f60867: a click on the gold tile digs the whole line.
+    await instruction.filter({ hasText: '(1 to go)' }).waitFor();
     await picture('phone-390');
     await clickGold();
-    await instruction.filter({ hasText: '(1 to go)' }).waitFor();
+    await instruction.filter({ hasText: 'Watch the' }).waitFor();
     const phoneGuide = await instruction.innerText();
     const phone = await page.evaluate(() => ({
       viewport: innerWidth, scrollWidth: document.documentElement.scrollWidth,
