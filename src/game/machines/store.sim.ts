@@ -116,6 +116,8 @@ export interface StoreApi {
   stocked(item: ItemId): number;
   /** Takes up to `n` of a good from the chests of the storehouses near the player. Returns how many. */
   spend(item: ItemId, n: number): number;
+  /** Puts back goods `spend` took, when what they paid for could not be made. Returns how many went back. */
+  refund(item: ItemId, n: number): number;
 }
 
 export interface StoreSave {
@@ -466,6 +468,11 @@ export function createStore(game: Game): {
         for (const [id, inv] of inventories) if (invs.includes(inv)) changed(id);
       }
       return got;
+    },
+    refund(item, n) {
+      const put = deposit(payingChests(), item, n);
+      if (put) refreshViews();
+      return put;
     },
   };
 

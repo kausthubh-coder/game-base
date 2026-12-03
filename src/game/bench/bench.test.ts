@@ -134,3 +134,32 @@ test('each make costs what farming-campaign.md 3.2 says: a step ten goods of a f
   expect(line({ what: 'staff', tier: 4, fitting: 'honey_binding' })).toBe('3 tusk_tip, 6 vine_rope, 1 heartwood, 3 wax, 3 honey');
   expect(line({ what: 'armor', tier: 4 })).toBe('10 vine_rope, 1 heartwood');
 });
+
+test('the bench pays from the bag first, then from the chests of a storehouse near it', async () => {
+  const { install: installMachines } = await import('../machines/index.sim.ts');
+  const t = setup();
+  installMachines(t.kernel);
+  const { placeables, machines } = t.game.systems;
+  t.game.flags.set(FLAG.questStarted('copper'), true);
+  const house = placeables.place('storehouse', 8, t.ground, 5, 0)!;
+  const chest = placeables.place('big_chest', 10, t.ground, 5, 0)!;
+  const far = placeables.place('collector_chest', 3, t.ground, 14, 0)!;
+  t.kernel.step();
+  const store = machines.store!;
+  store.put(chest.id, 'copper', 3);
+  store.put(chest.id, 'quill', 9);
+  store.put(far.id, 'copper', 9);
+  t.give({ copper: 2, shed_pelt: 1 });
+  const quill = { what: 'sword', tier: 2, fitting: 'quill_edge' } as const;
+  expect(store.storehouse(house.id)?.chests).toEqual([chest.id]);
+  expect(t.bench.why(quill)).toBeNull();
+  expect(t.bench.make(quill)).toBe(true);
+  // 2 copper from the bag and 3 from the chest; the quills all from the chest. The far chest is not linked.
+  expect([t.inventory.count('copper'), store.count(chest.id, 'copper'), store.count(chest.id, 'quill'), store.count(far.id, 'copper')]).toEqual([0, 0, 4, 9]);
+  // A storehouse away from the player pays nothing.
+  store.put(chest.id, 'moss_fiber', 10);
+  t.give({ shed_pelt: 2 });
+  Object.assign(t.game.player.pos, { x: -9.5, z: 5.5 });
+  placeables.place('workbench', -10, t.ground, 6, 0);
+  expect(t.bench.why({ what: 'armor', tier: 2 })).toBe('It needs 10 moss fiber.');
+});

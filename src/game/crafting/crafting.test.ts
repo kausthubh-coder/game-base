@@ -150,3 +150,27 @@ test('the campaign\'s parts cost what farming-campaign.md 3.2 says, and each ope
   game.flags.set('settler.hobb', true);
   expect(open().sort()).toEqual(['big_chest', 'floodgate', 'job_post', 'storehouse', 'water_clock']);
 });
+
+test('the workbench pays from the bag first, then from a storehouse\'s chests, and gives them back when the bag is full', async () => {
+  const { makeStage } = await import('../actions/stage.ts');
+  const { install: installMachines } = await import('../machines/index.sim.ts');
+  const s = makeStage();
+  installMachines(s.kernel);
+  install(s.kernel);
+  const { crafting, placeables, machines, inventory } = s.kernel.game.systems;
+  placeables.place('workbench', 6, s.ground, 5, 0);
+  placeables.place('storehouse', 8, s.ground, 5, 0);
+  const chest = placeables.place('collector_chest', 9, s.ground, 7, 0)!;
+  s.kernel.step();
+  const store = machines.store!;
+  store.put(chest.id, 'plank', 30);
+  inventory.add('plank', 1);
+  expect(crafting.canMake('chest')).toBe(true);
+  expect(crafting.make('chest')).toBe(true);
+  expect([inventory.count('plank'), store.count(chest.id, 'plank'), inventory.count('chest')]).toEqual([0, 23, 1]);
+  // Fill the bag with things the store does not hold: a make that cannot fit puts everything back where it was.
+  for (let i = 0; i < 36; i++) inventory.add(i % 2 ? 'oak_log' : 'fiber', 99);
+  const before = [inventory.count('plank'), store.count(chest.id, 'plank')];
+  expect(crafting.make('roof_panel')).toBe(false);
+  expect([inventory.count('plank'), store.count(chest.id, 'plank')]).toEqual(before);
+});
