@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { QUALITY, levelOf } from '../../src/content/quality.ts';
+import { QUALITY, type Level } from '../../src/content/quality.ts';
 import { farmFenceEnd, farmPart, farmPartParts } from '../../src/features/props/builders/parts.ts';
 import { createPropMaterial } from '../../src/features/props/material.view.ts';
 import { loadSkins } from '../../src/features/props/skins.view.ts';
@@ -37,13 +37,13 @@ export function createLabView(
   host: HTMLElement,
   pick: (x: number, z: number) => void,
   hover: (x: number, z: number) => void,
+  level: Level,
 ) {
   const scene = new THREE.Scene(),
     camera = new THREE.OrthographicCamera(-7, 7, 5, -5, 0.1, 100);
   camera.position.set(17, 22, 21.4);
   camera.lookAt(7.5, 0.15, 5.5);
-  const level = levelOf(new URLSearchParams(location.search).get('quality')) ?? 'high',
-    quality = QUALITY[level];
+  const quality = QUALITY[level];
   const renderer = new THREE.WebGLRenderer({
     antialias: quality.msaa > 0,
     powerPreference: 'low-power',
@@ -647,6 +647,7 @@ export function createLabView(
       for (const m of materials) m.dispose();
       for (const t of textures) t.dispose();
       renderer.dispose();
+      renderer.forceContextLoss();
       canvas.remove();
     },
   };
