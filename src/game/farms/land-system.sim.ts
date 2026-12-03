@@ -1,0 +1,637 @@
+// The land in the game (docs/round-nov29/farming-campaign.md 1 and 5.4 S2): the farms system's half that keeps
+// the board (land.sim.ts) in step with the world, steps it with the kernel wherever the player is, hands the
+// player the goods they walk over, copies its creatures to game actors, writes ditch water back to the world, and
+// turns the board's events into `good.made`, `good.got`, `creature.gave` and the flags of section 2.1.
+import { blockId } from '../../content/blocks.ts';
+import type { Vec3 } from '../../engine/types.ts';
+import { World, buildChunk } from '../../features/world/world.sim.ts';
+import { footprint } from '../content/placeables.ts';
+import { FARMLAND_CUT, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, isDark, type LandBounds } from '../content/farmland.ts';
+import { FLAG } from '../content/flags.ts';
+import type { FarmId, ItemId } from '../content/ids.ts';
+import type {
+  Actor as GameActor, FarmsApi, FoundFarm, Game, LandCreature, LandGood, LandSound, LandTile, Stack,
+} from '../api.sim.ts';
+import { take } from '../farming-lab/goods.sim.ts';
+import type { Farm } from '../farming-lab/farms.sim.ts';
+import { BRAMBLE, MOSSLING, THISTLEHOG, steps } from '../farming-lab/numbers.sim.ts';
+import type { Actor, Item, LabEvent, Species } from '../farming-lab/state.sim.ts';
+import { FARM_FLAG } from './flags.sim.ts';
+import {
+  armCut, blankBoard, boardSound, createBoard, goodState, lensOf, loadBoard, pristineLand, saveBoard, setUntouched,
+  type Board, type LandSave,
+} from './land.sim.ts';
+import { sampleColumn, type ColumnWorld, type PlacedHere } from './sampler.sim.ts';
+
+/** Which farm id a good belongs to. Bread is no farm's. */
+export const FARM_OF_ITEM: Partial<Record<Item, FarmId>> = {
+  moss_fiber: 'moss',
+  quill: 'quill',
+  copper: 'copper',
+  carrot_seeds: 'seed',
+  sunroot_seeds: 'seed',
+  gear_spring: 'spring',
+  frog_slick: 'pond',
+  honey: 'bee',
+  wax: 'bee',
+  glow_dust: 'dust',
+  vine_rope: 'rope',
+  tusk_tip: 'plough',
+  wheat: 'field',
+};
+/** The sprite that draws each kind on the land. */
+const SPRITE: Partial<Record<Species, string>> = { bramble: 'boar-calmed' };
+/** What each kind lacks while it looks for work (the bubble's words). */
+const LACKS: Partial<Record<Species, string>> = {
+  mossling: 'wet stone out of the sun',
+  thistlehog: 'thistles',
+  burrower: 'a carrot',
+  fox: 'a hedge in fruit',
+  gearling: 'a turning wheel',
+  frog: 'a still ditch end',
+  lanternfly: 'a lamp',
+  bee: 'three flowers',
+  rootsnare: 'damp, then dry',
+  bramble: 'two posts',
+  wren: 'two posts',
+};
+
+const WATER = blockId('water');
+const AIR = 0;
+/** Steps between two readings of the farms and the flags: once a second. */
+const EVERY = 20;
+/** Seconds a sound stays in `sounds()`. */
+const SOUND_SECONDS = 0.5;
+/** Seconds in a game day, for `farm.handsfree.day`. */
+const DAY_SECONDS = 1200;
+
+interface MadeInfo {
+  farm: FarmId | null;
+  earned: boolean;
+}
+
+export interface LandSystemSave {
+  version: 1;
+  board: LandSave;
+  /** Each made event a loose good still points at: [made id, farm or '', earned]. */
+  made: [number, string, boolean][];
+  churned: number[];
+  armCut: number;
+  freeFor: [number, number][];
+  dampen: [string, number[]][];
+}
+
+export interface LandSystem {
+  api: Required<Omit<FarmsApi, 'all' | 'get' | 'setMode'>> & { store(x: number, z: number): readonly Stack[] | null };
+  step(dt: number): void;
+  save(): LandSystemSave | null;
+  load(data: unknown): void;
+  /** The board, once it has been sampled. For tests and the scenario. */
+  board(): Board | null;
+  /** The best living farm of an id on the board, for the merged FarmView. */
+  best(id: FarmId): FoundFarm | null;
+  /** Samples every column again: after a load, or for a test that changed the world by hand. */
+  resample(): void;
+}
+
+/** A world reader that makes unloaded chunks from the seed and the world's saved changes, so sampling never waits. */
+function readerOf(world: World): ColumnWorld & { clear(): void } {
+  let scratch: World | null = null;
+  const pick = (x: number, z: number): World => {
+    if (world.isLoaded(x, z)) return world;
+    scratch ??= new World(world.seed);
+    const cx = Math.floor(x) >> 4,
+      cz = Math.floor(z) >> 4;
+    if (!scratch.chunkAt(cx, cz)) scratch.adopt(cx, cz, buildChunk(world.seed, cx, cz, world.editsOf(cx, cz)));
+    return scratch;
+  };
+  return {
+    getBlock: (x, y, z) => pick(x, z).getBlock(x, y, z),
+    heightAt: (x, z) => pick(x, z).heightAt(x, z),
+    canopyAt: (x, y, z) => pick(x, z).canopyAt(x, y, z),
+    clear: () => void (scratch = null),
+  };
+}
+
+/** The untouched land: the same columns built from the seed with no saved changes (1.2). */
+function untouchedOf(seed: number, b: LandBounds): ColumnWorld {
+  const w = new World(seed);
+  for (let cx = b.x0 >> 4; cx <= b.x1 >> 4; cx++) for (let cz = b.z0 >> 4; cz <= b.z1 >> 4; cz++) w.adopt(cx, cz, buildChunk(seed, cx, cz, null));
+  return w;
+}
+
+export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND_CUT): LandSystem {
+  const { world, flags, events } = game;
+  const sys = game.systems;
+  let board: Board | null = null;
+  /** A save waiting for the first step, when the world and the other systems are ready. */
+  let pending: LandSystemSave | null = null;
+  const made = new Map<number, MadeInfo>();
+  const churned = new Set<number>();
+  let armCuts = 0;
+  /** Seconds each farm (by origin tile) has been hands-free without a break. */
+  const freeFor = new Map<number, number>();
+  /** Columns to sample again before the next step. */
+  const stale = new Set<number>();
+  /** Ditch columns whose water block waits for their chunk to load. */
+  const unwritten = new Set<number>();
+  let placedSig = '';
+  let placedAt = new Map<number, PlacedHere>();
+  let holeAt = new Map<number, number>();
+  let untouchedH: Int16Array | null = null;
+  let tick = 0;
+  /** The board's game actors, by lab actor id. */
+  const drawn = new Map<number, GameActor>();
+  const soundLog: { x: number; z: number; radius: number; tick: number }[] = [];
+  let found: FoundFarm[] = [];
+  let farms: Farm[] = [];
+
+  // ------------------------------------------------------------------------------------ sampling
+
+  function readPlaced(b: Board) {
+    const all = sys.placeables?.all() ?? [];
+    const defs = sys.placeables?.defs() ?? [];
+    const next = new Map<number, PlacedHere>();
+    for (const p of all) {
+      const def = defs.find((d) => d.kind === p.kind);
+      const [sx, sy, sz] = footprint(def?.size ?? [1, 1, 1], p.quarterTurns);
+      for (let dx = 0; dx < sx; dx++)
+        for (let dz = 0; dz < sz; dz++) {
+          const i = b.index(p.x + dx, p.z + dz);
+          if (i >= 0) next.set(i, { kind: p.kind, y: p.y, high: sy, quarterTurns: p.quarterTurns });
+        }
+    }
+    return next;
+  }
+  function readHoles(b: Board) {
+    const next = new Map<number, number>();
+    for (const h of sys.machines?.holes() ?? []) {
+      const i = b.index(h.x, h.z);
+      if (i >= 0 && (next.get(i) ?? Infinity) > h.y) next.set(i, h.y);
+    }
+    return next;
+  }
+  function sampleOne(b: Board, i: number, reader: ColumnWorld) {
+    const s = sampleColumn(reader, b.colX(i), b.colZ(i), {
+      holeY: holeAt.get(i) ?? null,
+      placed: placedAt.get(i) ?? null,
+      ref: untouchedH ? untouchedH[i] : null,
+    });
+    b.sample(i, s);
+    if (s.surface === 'ditch') unwritten.add(i);
+  }
+
+  function build(): Board {
+    const b0 = createBoard(bounds, blankBoard(gridOfBounds()), blankBoard(gridOfBounds()), isDark(game.clock.timeOfDay));
+    const pristine = untouchedOf(world.seed, bounds);
+    const untouched = blankBoard(b0.grid);
+    untouchedH = new Int16Array(b0.grid.size);
+    for (let i = 0; i < b0.grid.size; i++) {
+      const s = sampleColumn(pristine, b0.colX(i), b0.colZ(i), { holeY: null, placed: null, ref: null });
+      Object.assign(untouched[i], s);
+      untouchedH[i] = s.h;
+    }
+    setUntouched(b0, untouched);
+    for (const [kind, at] of Object.entries(LAND_SPAWNS) as [Species, { x: number; z: number }][]) {
+      const i = b0.index(at.x, at.z);
+      if (i >= 0) b0.run.s.spawns[kind] = i;
+    }
+    // The first Mossling comes onto the land at once.
+    b0.run.s.clocks.mossling = 1;
+    return b0;
+  }
+  const gridOfBounds = () => ({ x0: bounds.x0, z0: bounds.z0, width: bounds.x1 - bounds.x0 + 1, depth: bounds.z1 - bounds.z0 + 1, size: (bounds.x1 - bounds.x0 + 1) * (bounds.z1 - bounds.z0 + 1) });
+
+  function resample() {
+    const b = board;
+    if (!b) return;
+    placedAt = readPlaced(b);
+    holeAt = readHoles(b);
+    placedSig = signature();
+    const reader = readerOf(world);
+    for (let i = 0; i < b.grid.size; i++) sampleOne(b, i, reader);
+    reader.clear();
+    stale.clear();
+  }
+  const signature = () => (sys.placeables?.all() ?? []).map((p) => p.id).join('|');
+
+  function ready(): Board {
+    if (board) return board;
+    board = build();
+    if (pending) {
+      const same = loadBoard(board, pending.board, bounds);
+      restoreExtras(pending);
+      pending = null;
+      // The saved columns are the truth until something changes. A grown land samples its new columns.
+      placedAt = readPlaced(board);
+      holeAt = readHoles(board);
+      placedSig = signature();
+      if (!same) resample();
+      for (let i = 0; i < board.grid.size; i++) if (board.run.s.tiles[i].surface === 'ditch') unwritten.add(i);
+    } else resample();
+    return board;
+  }
+
+  const touch = (x: number, z: number) => {
+    if (!board) return;
+    const i = board.index(x, z);
+    if (i >= 0) stale.add(i);
+  };
+  events.on('block.placed', ({ x, z }) => touch(x, z));
+  events.on('block.broken', ({ x, z }) => touch(x, z));
+  events.on('placeable.placed', ({ x, z }) => {
+    if (board) placedSig = '';
+    touch(x, z);
+  });
+  events.on('tree.felled', ({ box }) => {
+    for (let x = box.x0; x < box.x1; x++) for (let z = box.z0; z < box.z1; z++) touch(x, z);
+  });
+
+  function freshen(b: Board) {
+    // Placed things have no removal event: compare the list once a second.
+    if (tick % EVERY === 0 || placedSig === '') {
+      const sig = signature();
+      if (sig !== placedSig) {
+        const before = placedAt;
+        placedAt = readPlaced(b);
+        placedSig = sig;
+        for (const i of new Set([...before.keys(), ...placedAt.keys()]))
+          if (before.get(i)?.kind !== placedAt.get(i)?.kind || before.get(i)?.quarterTurns !== placedAt.get(i)?.quarterTurns) stale.add(i);
+      }
+    }
+    if (!stale.size) return;
+    const before = holeAt;
+    holeAt = readHoles(b);
+    for (const i of new Set([...before.keys(), ...holeAt.keys()])) if (before.get(i) !== holeAt.get(i)) stale.add(i);
+    const reader = readerOf(world);
+    for (const i of stale) sampleOne(b, i, reader);
+    reader.clear();
+    stale.clear();
+  }
+
+  // ------------------------------------------------------------------------------------ events and flags
+
+  const worldAt = (b: Board, i: number): Vec3 => ({ x: b.colX(i) + 0.5, y: b.run.s.tiles[i].h + 1, z: b.colZ(i) + 0.5 });
+
+  function hear(b: Board, list: readonly LabEvent[]) {
+    for (const e of list) {
+      if (e.kind === 'made') {
+        const farm = FARM_OF_ITEM[e.item] ?? null;
+        made.set(e.id, { farm, earned: e.earned });
+        const at = worldAt(b, e.at);
+        if (farm) {
+          events.emit('good.made', { farm, item: e.item as ItemId, count: e.count, at, earned: e.earned });
+          if (e.earned) flags.add(FARM_FLAG.made(farm), e.count);
+        }
+        if (e.by !== 'wheat') events.emit('creature.gave', { kind: e.by, item: e.item as ItemId, at });
+      } else if (e.kind === 'got') {
+        const info = made.get(e.made);
+        if (!info?.farm || !info.earned) continue;
+        flags.add(FARM_FLAG.got(info.farm), e.count);
+        if (!flags.is(FARM_FLAG.built(info.farm))) flags.set(FARM_FLAG.built(info.farm), true);
+        events.emit('good.got', { farm: info.farm, item: e.item as ItemId, count: e.count, by: e.by === 'hand' ? 'hand' : 'chest', at: worldAt(b, e.at) });
+      } else if (e.kind === 'seen') {
+        if (e.by !== 'wheat' && !flags.is(FARM_FLAG.seen(e.by))) flags.set(FARM_FLAG.seen(e.by), true);
+      }
+    }
+    // A made event matters only while a good of it is loose or held.
+    if (made.size > 4000) {
+      const live = new Set(b.run.s.goods.map((g) => g.made));
+      for (const id of made.keys()) if (!live.has(id) && made.size > 2000) made.delete(id);
+    }
+  }
+
+  const setNum = (flag: string, n: number) => {
+    if (flags.get(flag) !== n) flags.set(flag, n);
+  };
+  const setTrue = (flag: string, on: boolean) => {
+    if (on && !flags.is(flag)) flags.set(flag, true);
+    else if (!on && flags.get(flag) === true) flags.set(flag, false);
+  };
+
+  function count(b: Board) {
+    farms = b.farms();
+    found = farms
+      .map((f) => ({
+        id: FARM_OF_ITEM[f.good] ?? null,
+        origin: { x: b.colX(f.origin), z: b.colZ(f.origin) },
+        good: f.good as ItemId,
+        perMinute: f.perMinute,
+        pips: f.pips,
+        living: true,
+        handsFree: f.handsFree,
+      }))
+      .sort((a, c) => c.pips - a.pips || c.perMinute - a.perMinute);
+    const { s, land } = b.run;
+    const pristine = pristineLand(b);
+    let soil = 0,
+      lamps = 0,
+      wheel = false;
+    for (let i = 0; i < b.grid.size; i++) {
+      const t = s.tiles[i];
+      if (t.surface === 'soil' && land.damp[i] && !pristine.damp[i]) soil++;
+      if (t.part === 'lamp') lamps++;
+      if (t.part === 'wheel' && land.flow[i] >= 0) wheel = true;
+      if (t.soil === 'churned') churned.add(i);
+    }
+    setNum(FARM_FLAG.soilEarned, soil);
+    setNum(FARM_FLAG.lamps, lamps);
+    setTrue(FARM_FLAG.wheel, wheel);
+    setNum(FARM_FLAG.churned, churned.size);
+    setNum(FARM_FLAG.allLiving, found.length);
+    setNum(FARM_FLAG.allPips, found.reduce((n, f) => n + f.pips, 0));
+    setNum(FARM_FLAG.handsFree, found.filter((f) => f.handsFree).length);
+    for (const id of new Set(found.map((f) => f.id))) if (id) setNum(FARM_FLAG.pips(id), found.find((f) => f.id === id)?.pips ?? 0);
+    for (const f of farms) {
+      const was = freeFor.get(f.origin) ?? 0;
+      freeFor.set(f.origin, f.handsFree ? was + EVERY / 20 : 0);
+    }
+    for (const o of [...freeFor.keys()]) if (!farms.some((f) => f.origin === o)) freeFor.delete(o);
+    if ([...freeFor.values()].some((sec) => sec >= DAY_SECONDS)) setTrue(FARM_FLAG.handsFreeDay, true);
+    // Quest 16's "carry your wheat to a chest with no hand on it" is the field being hands-free.
+    if (found.some((f) => f.id === 'field' && f.handsFree) && flags.get(FLAG.questStep('itself')) === 'chutes')
+      flags.set(FLAG.step('itself', 'chutes'), true);
+  }
+
+  // ------------------------------------------------------------------------------------ calmed creatures
+
+  function calmed(b: Board) {
+    const want: [Species, boolean][] = [
+      ['thistlehog', flags.is('beast.thistlehog.home')],
+      ['fox', flags.is(FLAG.fightWon(3))],
+      ['rootsnare', flags.is('beast.rootsnare.home')],
+      ['bramble', flags.is(FLAG.fightWon(11))],
+      ['wren', flags.is(FLAG.fightWon(11))],
+    ];
+    for (const [kind, on] of want) {
+      if (!on || b.run.s.actors.some((a) => a.kind === kind)) continue;
+      const home = LAND_HOMES[kind];
+      const i = home ? b.index(home.x, home.z) : -1;
+      if (i >= 0) b.spawn(kind, i, kind === 'fox' ? { home: i } : {});
+    }
+  }
+
+  // ------------------------------------------------------------------------------------ the player and the world
+
+  function pickUp(b: Board) {
+    const p = game.player.pos;
+    const inv = sys.inventory;
+    if (!inv || b.index(p.x, p.z) < 0) return;
+    const { s } = b.run;
+    let took = false;
+    for (const g of s.goods) {
+      if (g.held || g.at < 0) continue;
+      const at = worldAt(b, g.at);
+      if (Math.hypot(at.x - p.x, at.z - p.z) > PICKUP_REACH) continue;
+      // A good is picked up whole or not at all: what did not fit goes back out of the bag.
+      const left = inv.add(g.item as ItemId, g.count, at);
+      if (left > 0) {
+        if (left < g.count) inv.remove(g.item as ItemId, g.count - left);
+        continue;
+      }
+      if (g.also) inv.add(g.also as ItemId, 1, at);
+      take(b.run, g, 'hand', g.at);
+      // The game's bag holds them now, not the lab's.
+      s.bag[g.item] -= g.count;
+      if (g.also) s.bag[g.also] -= 1;
+      took = true;
+    }
+    if (took) s.goods = s.goods.filter((g) => g.at >= 0);
+  }
+
+  function writeWater(b: Board) {
+    if (!unwritten.size) return;
+    for (const i of [...unwritten]) {
+      const x = b.colX(i),
+        z = b.colZ(i);
+      if (!world.isLoaded(x, z)) continue;
+      unwritten.delete(i);
+      const t = b.run.s.tiles[i];
+      if (t.surface !== 'ditch') continue;
+      const block = world.getBlock(x, t.h, z);
+      const want = b.run.land.water[i] === 1;
+      if (want && block === AIR) world.setBlock(x, t.h, z, WATER);
+      else if (!want && block === WATER) world.setBlock(x, t.h, z, AIR);
+    }
+  }
+  /** Which ditches hold water, to see what changed since the last step. */
+  let wetBefore: Uint8Array | null = null;
+  function waterChanged(b: Board) {
+    const water = b.run.land.water;
+    if (!wetBefore || wetBefore.length !== water.length) wetBefore = new Uint8Array(water.length);
+    for (let i = 0; i < water.length; i++)
+      if (wetBefore[i] !== water[i]) {
+        wetBefore[i] = water[i];
+        if (b.run.s.tiles[i].surface === 'ditch') unwritten.add(i);
+      }
+  }
+
+  function draw(b: Board) {
+    const { s } = b.run;
+    const live = new Set<number>();
+    for (const a of s.actors) {
+      live.add(a.id);
+      let actor = drawn.get(a.id);
+      if (!actor) {
+        actor = { id: `land:${a.kind}:${a.id}`, sprite: SPRITE[a.kind] ?? a.kind, pos: { x: 0, y: 0, z: 0 }, facing: 0, anim: 'idle', visible: false };
+        drawn.set(a.id, actor);
+        game.actors.set(actor.id, actor);
+      }
+      if (a.at < 0) {
+        actor.visible = false;
+        continue;
+      }
+      const x = b.grid.x0 + a.x + 0.5,
+        z = b.grid.z0 + a.z + 0.5;
+      const dx = x - actor.pos.x,
+        dz = z - actor.pos.z;
+      const moved = actor.visible && dx * dx + dz * dz > 1e-6;
+      if (moved) actor.facing = Math.atan2(dx, -dz);
+      actor.pos.x = x;
+      actor.pos.z = z;
+      actor.pos.y = s.tiles[a.at].h + 1;
+      actor.anim = moved ? 'walk' : 'idle';
+      actor.visible = true;
+    }
+    for (const [id, actor] of drawn)
+      if (!live.has(id)) {
+        game.actors.delete(actor.id);
+        drawn.delete(id);
+      }
+  }
+
+  // ------------------------------------------------------------------------------------ the lens and the lists
+
+  let lensCreatures: LandCreature[] = [];
+  let lensGoods: LandGood[] = [];
+  let listsAt = -1;
+  function lists(b: Board) {
+    if (listsAt === tick) return;
+    listsAt = tick;
+    const { s } = b.run;
+    lensCreatures = s.actors
+      .filter((a) => a.at >= 0)
+      .map((a) => ({
+        id: `land:${a.kind}:${a.id}`,
+        kind: a.kind,
+        x: b.grid.x0 + a.x,
+        z: b.grid.z0 + a.z,
+        state: a.mood,
+        lacks: a.mood === 'seek' ? (LACKS[a.kind] ?? '') : '',
+        meter: meter(a),
+      }));
+    lensGoods = s.goods.map((g) => ({ id: g.id, item: g.item as ItemId, count: g.count, x: b.colX(g.at), z: b.colZ(g.at), state: goodState(b, g) }));
+  }
+  const meter = (a: Actor): number => {
+    if (a.kind === 'mossling') return Math.min(1, a.since / steps(MOSSLING.rest));
+    if (a.kind === 'thistlehog') return Math.min(1, a.n / THISTLEHOG.maxQuills);
+    if (a.kind === 'bramble') return Math.min(1, a.m / BRAMBLE.wearPerTip);
+    return 0;
+  };
+
+  // ------------------------------------------------------------------------------------ the api
+
+  const at = (x: number, z: number) => (board ? board.index(x, z) : -1);
+  const api: LandSystem['api'] = {
+    inside: (x, z) => at(x, z) >= 0,
+    tile(x, z): LandTile | null {
+      const i = at(x, z);
+      return i < 0 || !board ? null : (lensOf(board, i) as LandTile);
+    },
+    found: () => found,
+    creatures() {
+      if (board) lists(board);
+      return lensCreatures;
+    },
+    goods() {
+      if (board) lists(board);
+      return lensGoods;
+    },
+    sounds(): readonly LandSound[] {
+      return soundLog;
+    },
+    pull(x, z) {
+      const i = at(x, z);
+      return i >= 0 && !!board && board.act('pull', i) === '';
+    },
+    setBeat(x, z, seconds) {
+      const i = at(x, z);
+      return i >= 0 && !!board && board.run.s.tiles[i].part === 'clock' && board.act('set', i, { period: seconds }) === '';
+    },
+    shove(x, z, way) {
+      const i = at(x, z);
+      return i >= 0 && !!board && board.act('shove', i, { face: way }) === '';
+    },
+    water: (x, z) => {
+      const i = at(x, z);
+      return i >= 0 && !!board && board.run.land.water[i] === 1;
+    },
+    flowing: (x, z) => {
+      const i = at(x, z);
+      return i >= 0 && !!board && board.run.land.flow[i] >= 0;
+    },
+    dampen(id, tiles) {
+      if (!board) return;
+      const list = tiles.map((t) => at(t.x, t.z)).filter((i) => i >= 0);
+      if (list.length) board.damp.set(id, list);
+      else board.damp.delete(id);
+      board.run.dirty = true;
+    },
+    sound(x, z, radius) {
+      const i = at(x, z);
+      if (i >= 0 && board) boardSound(board, i, radius);
+    },
+    cut(x, z) {
+      const i = at(x, z);
+      if (i < 0 || !board) return null;
+      const n = armCut(board, i);
+      if (!n) return null;
+      armCuts++;
+      setNum(FARM_FLAG.armCut, armCuts);
+      hear(board, board.drain());
+      return [{ id: 'wheat', count: n }];
+    },
+    store(x, z) {
+      const i = at(x, z);
+      const inv = i >= 0 && board ? board.run.s.stores[i] : undefined;
+      return inv ? inv.stacks.map((st) => ({ id: st.good as ItemId, count: st.count })) : null;
+    },
+  };
+
+  // ------------------------------------------------------------------------------------ the step
+
+  function restoreExtras(save: LandSystemSave) {
+    made.clear();
+    for (const [id, farm, earned] of save.made ?? []) made.set(id, { farm: (farm || null) as FarmId | null, earned });
+    churned.clear();
+    for (const i of save.churned ?? []) churned.add(i);
+    armCuts = save.armCut ?? 0;
+    freeFor.clear();
+    for (const [o, sec] of save.freeFor ?? []) freeFor.set(o, sec);
+    if (board) for (const [id, list] of save.dampen ?? []) board.damp.set(id, list);
+  }
+
+  return {
+    api,
+    board: () => board,
+    resample: () => {
+      ready();
+      resample();
+    },
+    best: (id) => found.find((f) => f.id === id) ?? null,
+    step() {
+      const b = ready();
+      tick++;
+      freshen(b);
+      const p = game.player.pos;
+      const list = b.step(isDark(game.clock.timeOfDay), b.index(p.x, p.z));
+      // The sounds made this step, kept half a second for the view.
+      for (let k = 0; k < b.run.s.sounds.length; k++) {
+        const snd = b.run.s.sounds[k];
+        soundLog.push({ x: b.colX(snd.at), z: b.colZ(snd.at), radius: snd.radius, tick });
+      }
+      while (soundLog.length && tick - soundLog[0].tick > steps(SOUND_SECONDS)) soundLog.shift();
+      hear(b, list);
+      pickUp(b);
+      hear(b, b.drain());
+      waterChanged(b);
+      writeWater(b);
+      draw(b);
+      if (tick % EVERY === 1) {
+        count(b);
+        calmed(b);
+      }
+    },
+    save() {
+      const b = board;
+      if (!b) return pending;
+      const loose = new Set(b.run.s.goods.map((g) => g.made));
+      return {
+        version: 1,
+        board: saveBoard(b, bounds),
+        made: [...made].filter(([id]) => loose.has(id)).map(([id, m]) => [id, m.farm ?? '', m.earned]),
+        churned: [...churned],
+        armCut: armCuts,
+        freeFor: [...freeFor],
+        dampen: [...b.damp],
+      };
+    },
+    load(data) {
+      const save = data as LandSystemSave | null;
+      // Drop the board's actors from the picture; the save's come back on the first step.
+      for (const actor of drawn.values()) game.actors.delete(actor.id);
+      drawn.clear();
+      board = null;
+      wetBefore = null;
+      unwritten.clear();
+      stale.clear();
+      pending = save?.version === 1 && save.board ? save : null;
+      if (!pending) {
+        made.clear();
+        churned.clear();
+        armCuts = 0;
+        freeFor.clear();
+      }
+    },
+  };
+}

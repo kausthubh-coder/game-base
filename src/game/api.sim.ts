@@ -1138,6 +1138,8 @@ export interface FarmsApi {
   sound?(x: number, z: number, radius: number): void;
   /** For the machines system: an arm cuts the crop in this column. Returns what it gave, which reaches the board as a good. */
   cut?(x: number, z: number): readonly Stack[] | null;
+  /** What the chest or table on this column holds (the storage module's inventory, as stacks), or null for none. */
+  store?(x: number, z: number): readonly Stack[] | null;
 }
 
 /** What one column of the land shows through the lens. */

@@ -1,0 +1,280 @@
+// The land's checks (docs/round-nov29/farming-campaign.md 5.4, S2), on the homestead of the real seed: the pond,
+// its wild stones and the day-one trench's line, played by the whole game with no picture.
+import { describe, expect, test } from 'bun:test';
+import { blockId } from '../../content/blocks.ts';
+import { newPlay, type Play } from '../play/harness.sim.ts';
+import { FARM_FLAG } from './flags.sim.ts';
+import type { Board } from './land.sim.ts';
+import { createLandSystem } from './land-system.sim.ts';
+import { landOf } from './index.sim.ts';
+import { sampleColumn } from './sampler.sim.ts';
+import { FARMLAND_CUT } from '../content/farmland.ts';
+import { World } from '../../features/world/world.sim.ts';
+
+/** The grant's ground: a block on it is at y 21, and things stand at y 22. */
+const G = 21;
+const STONE = blockId('stone');
+const PLANK = blockId('oak_plank');
+const WATER = blockId('water');
+/** The day-one trench, as the replay digs it: x 8 to 17 along z -229, from the pond's pool to the arrival field. */
+const TRENCH = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+const TRENCH_Z = -229;
+
+const n = (p: Play, flag: string) => Number(p.game.flags.get(flag) ?? 0);
+const boardOf = (p: Play): Board => {
+  const board = landOf(p.game)?.board();
+  if (!board) throw new Error('no board');
+  return board;
+};
+
+/** A day at its start: the land is lit and the creatures are about. */
+function homestead(): Play {
+  const p = newPlay({ remember: 400 });
+  p.game.clock.timeOfDay = 0.3;
+  // Out of reach of the pond's goods, so nothing is picked up by accident.
+  p.teleport({ x: 14.5, z: -224.5 });
+  p.sys.inventory.add('spade', 1);
+  p.sys.inventory.add('stone', 20);
+  p.advance(0.5);
+  return p;
+}
+/** One spade click on the ground block at x, z, from beside it. */
+function dig(p: Play, x: number, z: number) {
+  p.teleport({ x: x + 0.5, z: z + 2.5 });
+  p.take('spade');
+  expect(p.use(x, G, z)).toBe(true);
+}
+/** A stone set flush in the ground: the column dug, and a stone laid in the hole. */
+function flushStone(p: Play, x: number, z: number) {
+  dig(p, x, z);
+  p.take('stone');
+  expect(p.use(x, G - 1, z)).toBe(true);
+  expect(p.world.getBlock(x, G, z)).toBe(STONE);
+}
+/** A block set by hand where a click could not reach: a roof high over a column. */
+function put(p: Play, x: number, y: number, z: number, block: number) {
+  p.world.setBlock(x, y, z, block);
+  p.game.events.emit('block.placed', { x, y, z, id: block, by: 'player' });
+}
+const roof = (p: Play, x: number, z: number) => put(p, x, G + 3, z, PLANK);
+function trench(p: Play) {
+  for (const x of TRENCH) dig(p, x, TRENCH_Z);
+  p.advance(0.5);
+}
+const away = (p: Play) => p.teleport({ x: 14.5, z: -224.5 });
+
+describe('the sampler', () => {
+  test('reads the pond, its wild stones, the field and a canopy off the real seed', () => {
+    const p = homestead();
+    const f = p.sys.farms;
+    expect(f.tile?.(6, -230)).toMatchObject({ surface: 'spring', h: G, water: 'wet' });
+    // A wild stone beside the pool under an oak: damp and in shade.
+    expect(f.tile?.(5, -230)).toMatchObject({ surface: 'stone', water: 'damp', light: 'none' });
+    expect(f.tile?.(18, -229)).toMatchObject({ surface: 'soil', water: 'dry' });
+    expect(f.tile?.(12, -226)).toMatchObject({ surface: 'grass', light: 'sun' });
+    expect(f.inside?.(4, -235)).toBe(true);
+    expect(f.inside?.(3, -235)).toBe(false);
+  });
+
+  test('a roof more than two blocks up is cover, a stone on the ground is a stone tile one higher', () => {
+    const w = new World(1);
+    for (let cx = 0; cx <= 1; cx++) for (let cz = -15; cz <= -14; cz++) w.load(cx, cz);
+    w.setBlock(12, G + 1, -226, STONE);
+    w.setBlock(12, G + 4, -226, PLANK);
+    const s = sampleColumn(w, 12, -226, { holeY: null, placed: null, ref: G });
+    expect(s).toMatchObject({ surface: 'stone', h: G + 1, cover: 'roof' });
+    const placed = sampleColumn(w, 13, -226, { holeY: null, placed: { kind: 'collector_chest', y: G + 1, high: 1, quarterTurns: 2 }, ref: G });
+    expect(placed).toMatchObject({ surface: 'grass', h: G, part: 'chest', face: 1 });
+  });
+});
+
+describe('the land', () => {
+  test('on the untouched land a Mossling sheds on a wild pond stone within 60 s, unearned, and no farm is found', () => {
+    const p = homestead();
+    // Near enough to see the pond's Mosslings give, too far to pick up their tufts.
+    p.teleport({ x: 9.5, z: -226.5 });
+    const gave = () => p.heard.some((e) => e.name === 'creature.gave' && (e.data as { kind: string }).kind === 'mossling');
+    expect(p.until(gave, 60)).toBe(true);
+    const made = p.heard.find((e) => e.name === 'good.made')?.data as { farm: string; earned: boolean };
+    expect(made).toMatchObject({ farm: 'moss', earned: false });
+    expect(p.sys.farms.found?.()).toEqual([]);
+    expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
+    expect(p.game.flags.is(FARM_FLAG.seen('mossling'))).toBe(true);
+  });
+
+  test('one fence beside a dry stone makes nothing in 5 minutes, and farm.moss.got stays 0', () => {
+    const p = homestead();
+    flushStone(p, 12, -226);
+    p.sys.inventory.add('fence', 1);
+    p.teleport({ x: 13.5, z: -224.5 });
+    p.take('fence');
+    expect(p.use(13, G, -226)).toBe(true);
+    away(p);
+    p.advance(300);
+    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ surface: 'stone', water: 'dry', moss: 0 });
+    expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
+    expect(n(p, FARM_FLAG.got('moss'))).toBe(0);
+  });
+
+  test('the day-one trench, dug as the replay digs it, waters the field and sets farm.soil.earned', () => {
+    const p = homestead();
+    trench(p);
+    p.advance(1.5);
+    expect(p.sys.farms.water?.(17, TRENCH_Z)).toBe(true);
+    expect(p.sys.farms.tile?.(18, TRENCH_Z)).toMatchObject({ surface: 'soil', water: 'damp' });
+    expect(n(p, FARM_FLAG.soilEarned)).toBeGreaterThanOrEqual(1);
+    // The board's water is in the world too, so the trench looks and wades the same.
+    for (const x of TRENCH) expect(p.world.getBlock(x, G, TRENCH_Z)).toBe(WATER);
+  });
+
+  test('two digs to the lesson stone: a Mossling comes, sheds, and walking over the tuft sets farm.moss.got to 1', () => {
+    const p = homestead();
+    trench(p);
+    // The lesson stone: flush, roofed, three tiles south of the trench, dry on the untouched land.
+    flushStone(p, 12, -226);
+    roof(p, 12, -226);
+    away(p);
+    p.advance(2);
+    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ water: 'dry', light: 'none' });
+    dig(p, 12, -228);
+    dig(p, 12, -227);
+    away(p);
+    const dug = p.game.clock.seconds;
+    p.advance(0.2);
+    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ water: 'damp', light: 'none' });
+    const b = boardOf(p);
+    const stone = b.index(12, -226);
+    const coming = () => b.run.s.actors.some((a) => a.kind === 'mossling' && a.target === stone && a.mood !== 'seek');
+    expect(p.until(coming, 12)).toBe(true);
+    const came = p.game.clock.seconds - dug;
+    const shed = () => b.run.s.goods.some((g) => g.at === stone);
+    expect(p.until(shed, 20)).toBe(true);
+    const shedAt = p.game.clock.seconds - dug;
+    // Recorded for the report: how long the Mossling took to come and to shed after the second dig.
+    console.log(`lesson stone: a Mossling left Seek for it ${came.toFixed(1)} s and shed ${shedAt.toFixed(1)} s after the second dig`);
+    expect(n(p, FARM_FLAG.made('moss'))).toBe(1);
+    expect(n(p, FARM_FLAG.got('moss'))).toBe(0);
+    const before = p.count('moss_fiber');
+    p.teleport({ x: 12.5, z: -225.6 });
+    p.advance(0.1);
+    expect(p.count('moss_fiber')).toBe(before + 1);
+    expect(n(p, FARM_FLAG.got('moss'))).toBe(1);
+    expect(p.game.flags.is(FARM_FLAG.built('moss'))).toBe(true);
+    expect(p.heard.some((e) => e.name === 'good.got' && (e.data as { by: string }).by === 'hand')).toBe(true);
+  });
+
+  test('three designs pass the pen step: the lesson stone, a slab under a roof, a drained row', () => {
+    const designs: [string, (p: Play) => number[]][] = [
+      ['the lesson stone', (p) => {
+        flushStone(p, 12, -226);
+        roof(p, 12, -226);
+        dig(p, 12, -228);
+        dig(p, 12, -227);
+        return [12];
+      }],
+      ['a slab under a roof, set on the ground beside the trench', (p) => {
+        p.teleport({ x: 14.5, z: -225.5 });
+        p.take('stone');
+        expect(p.use(14, G, -228)).toBe(true);
+        roof(p, 14, -228);
+        put(p, 14, G + 4, -228, PLANK);
+        return [14];
+      }],
+      ['a drained row: a ditch off the trench with three stones along it, roofed', (p) => {
+        for (const z of [-228, -227, -226]) dig(p, 10, z);
+        for (const z of [-228, -227, -226]) {
+          flushStone(p, 11, z);
+          roof(p, 11, z);
+        }
+        return [11];
+      }],
+    ];
+    for (const [name, build] of designs) {
+      const p = homestead();
+      trench(p);
+      build(p);
+      away(p);
+      const b = boardOf(p);
+      const made = () => n(p, FARM_FLAG.made('moss')) >= 1;
+      expect({ name, made: p.until(made, 60) }).toEqual({ name, made: true });
+      // Walk over every earned tuft.
+      for (const g of [...b.run.s.goods]) {
+        p.teleport({ x: b.colX(g.at) + 0.5, z: b.colZ(g.at) + 0.5 });
+        p.advance(0.1);
+      }
+      expect({ name, got: n(p, FARM_FLAG.got('moss')) >= 1 }).toEqual({ name, got: true });
+    }
+  });
+
+  test('a tuft that floats down the trench to a chest is got by the chest, and the chest grows with the land unloaded', () => {
+    const build = () => {
+      const p = homestead();
+      trench(p);
+      // A raised stone beside the trench under a roof: its tufts roll into the water and float to the chest at the end.
+      p.teleport({ x: 10.5, z: -225.5 });
+      p.take('stone');
+      expect(p.use(10, G, -228)).toBe(true);
+      roof(p, 10, -228);
+      put(p, 10, G + 4, -228, PLANK);
+      // The collector chest at the trench's still end, facing west: its mouth is the last ditch tile.
+      const placed = p.sys.placeables.place('collector_chest', 18, G + 1, TRENCH_Z, 3);
+      expect(placed).not.toBeNull();
+      p.game.events.emit('placeable.placed', { kind: 'collector_chest', x: 18, y: G + 1, z: TRENCH_Z });
+      return p;
+    };
+    const loaded = build();
+    const far = build();
+    far.teleport({ x: 160, z: -150 });
+    expect(far.world.isLoaded(12, -228)).toBe(false);
+    loaded.teleport({ x: 14.5, z: -224.5 });
+    loaded.advance(300);
+    far.advance(300);
+    const lb = boardOf(loaded),
+      fb = boardOf(far);
+    expect(JSON.stringify(fb.run.s.stores)).toBe(JSON.stringify(lb.run.s.stores));
+    expect(fb.run.s.made).toEqual(lb.run.s.made);
+    expect(n(far, FARM_FLAG.made('moss'))).toBeGreaterThan(0);
+    // Back on the land, every ditch's water block is where the board has water.
+    far.teleport({ x: 14.5, z: -224.5 });
+    far.advance(0.2);
+    for (let i = 0; i < fb.grid.size; i++) {
+      const t = fb.run.s.tiles[i];
+      if (t.surface !== 'ditch') continue;
+      expect({ x: fb.colX(i), water: far.world.getBlock(fb.colX(i), t.h, fb.colZ(i)) === WATER }).toEqual({ x: fb.colX(i), water: fb.run.land.water[i] === 1 });
+    }
+  });
+
+  test('a save in mid-cycle, loaded, gives the same next 600 steps, and the save is small', () => {
+    const p = homestead();
+    trench(p);
+    flushStone(p, 12, -226);
+    roof(p, 12, -226);
+    dig(p, 12, -228);
+    dig(p, 12, -227);
+    away(p);
+    p.advance(17.35);
+    const save = p.save();
+    const size = JSON.stringify((save.game as unknown as { systems: Record<string, unknown> }).systems.farms).length;
+    const q = p.reload();
+    const a = boardOf(p);
+    p.advance(0.05);
+    q.advance(0.05);
+    const b = boardOf(q);
+    for (let k = 1; k < 600; k++) {
+      p.advance(0.05);
+      q.advance(0.05);
+    }
+    expect(b.run.s.tick).toBe(a.run.s.tick);
+    expect(JSON.stringify(b.run.s.actors)).toBe(JSON.stringify(a.run.s.actors));
+    expect(JSON.stringify(b.run.s.goods)).toBe(JSON.stringify(a.run.s.goods));
+    expect(JSON.stringify(b.run.s.tiles)).toBe(JSON.stringify(a.run.s.tiles));
+    expect(size).toBeLessThan(60_000);
+  });
+
+  test('a land system made on its own steps without a farms system round it', () => {
+    const p = homestead();
+    const land = createLandSystem(p.game, FARMLAND_CUT);
+    land.step(0.05);
+    expect(land.board()?.grid.size).toBe(192);
+  });
+});
