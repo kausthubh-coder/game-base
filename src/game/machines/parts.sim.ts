@@ -24,8 +24,8 @@ export const PART_RULES: Readonly<Record<string, PartRule>> = {
   saw_arm: { carries: true, cost: 2 },
   switch_lamp: { carries: true, cost: 0 },
   hatch: { carries: true, cost: 0 },
-  // A chute carries goods downhill by itself. On a shaft it also carries them uphill, for 1 power.
-  chute: { carries: true, cost: 1 },
+  // A chute carries goods along its line by itself, from chest to chest (src/game/storage). It is on no shaft.
+  chute: { carries: false, cost: 0 },
   collector_chest: { carries: false, cost: 0 },
   bee_box: { carries: false, cost: 0 },
   post: { carries: false, cost: 0 },

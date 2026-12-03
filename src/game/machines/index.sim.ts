@@ -6,8 +6,9 @@
 //   asked for 6 runs everything at two thirds.
 // - A lever or a sensor switches every part on its shaft. No fuel and no wear.
 // - The spade digs a hole. A hole with water beside it, level or higher, fills, and is a ditch.
-// - Goods lie loose where a creature or an arm left them. The player picks them up by walking over them, a
-//   collector chest takes in any within three blocks, a chute carries them along, and a pusher shoves them.
+// - Goods lie loose where a creature or an arm left them. The player picks them up by walking over them, a chest
+//   takes in what lies on its mouth (the tile it faces), a chute takes what lies on it to the chest at its end, and a
+//   pusher shoves them. Chests, chute lines and the storehouse are store.sim.ts, on the storage module's rules.
 //
 // It reads the placed things from the placeables system: a part is a placed thing whose kind has a rule in
 // parts.sim.ts. It never draws: src/game/views/world-machines.view.ts does.
@@ -15,23 +16,21 @@
 import { AIR, blockId } from '../../content/blocks.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import type {
-  Game, Hole, ItemId, LooseGood, MachinePart, MachineState, MachinesApi, Placed, SensorMode, Shaft, SimSystem, Stack, UseContext,
+  Game, Hole, ItemId, LooseGood, MachinePart, MachineState, MachinesApi, Placed, SensorMode, Shaft, SimSystem, UseContext,
 } from '../api.sim.ts';
 import { FLAG } from '../content/flags.ts';
 import { DAWN, DUSK } from '../quests/rules.sim.ts';
 import type { Kernel } from '../kernel.sim.ts';
 import { FRONT, PART_RULES, SENSOR_MODES, SENSOR_WORDS, WHEEL_DROP, WHEEL_FLAT } from './parts.sim.ts';
+import { CHEST_KINDS, createStore, type StoreSave } from './store.sim.ts';
 
 /** Seconds between two looks at the shafts, the water and the goods. */
 const TICK = 0.25;
 /** A jammed wheel stands this long before the gearling wanders off. */
 const JAM_SECONDS = 60;
-/** How far a collector chest reaches for loose goods, in blocks each way. */
-const CHEST_REACH = 3;
 /** How close the hero walks to a loose good to pick it up. */
 const PICK_UP = 1.1;
-/** Seconds a good takes to slide one block along a chute, or for a pusher at full speed to shove once. */
-const CHUTE_STEP = 0.5;
+/** Seconds for a pusher at full speed to shove once. */
 const PUSH_STEP = 1;
 /** Seconds between two cuts of an arm at full speed. */
 const ARM_STEP = 6;
@@ -50,12 +49,14 @@ const ON_WATER = new Set(['waterwheel', 'gear_shaft', 'chute']);
 const DIGGABLE = new Set([blockId('grass'), blockId('dirt'), blockId('tilled_soil'), blockId('sand'), blockId('path'), blockId('clay')]);
 
 export interface MachinesSave {
-  version: 1;
+  version: 1 | 2;
   holes: [number, number, number, boolean][];
   levers: [string, boolean][];
   sensors: [string, SensorMode][];
   hatches: [string, boolean][];
-  chests: [string, [ItemId, number][]][];
+  /** Version 1 kept the collector chests here. Version 2 keeps every chest in `store`. */
+  chests?: [string, [ItemId, number][]][];
+  store?: StoreSave;
   loose: [ItemId, number, number, number, number][];
   jams: [string, number][];
 }
@@ -87,7 +88,7 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
   const levers = new Map<string, boolean>();
   const sensors = new Map<string, SensorMode>();
   const hatches = new Map<string, boolean>();
-  const chests = new Map<string, Stack[]>();
+  const store = createStore(game);
   const jams = new Map<string, number>();
   const marks = new Map<string, MachineState>();
   /** Soil a working sprinkler reaches, by `x,y,z` of the soil, with the best speed. */
@@ -112,7 +113,6 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         part = { id: p.id, kind: p.kind, state: 'off', power: 0, wants: 0, x: p.x, y: p.y, z: p.z, quarterTurns: p.quarterTurns, speed: 0, shaft: -1, placed: p, work: 0 };
         byId.set(p.id, part);
         parts.push(part);
-        if (p.kind === 'collector_chest' && !chests.has(p.id)) chests.set(p.id, []);
         if (p.kind === 'lever' && !levers.has(p.id)) levers.set(p.id, true);
         if (p.kind === 'sensor' && !sensors.has(p.id)) sensors.set(p.id, 'creature');
       }
@@ -122,10 +122,6 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       if (keep.has(part.id)) continue;
       // A lamp that was on keeps a light in its cell, which the placeables system does not know to clear.
       if (part.kind === 'switch_lamp' && world.getBlock(part.x, part.y, part.z) === LIGHT) world.setBlock(part.x, part.y, part.z, AIR);
-      const chest = chests.get(part.id);
-      // What a chest held spills where it stood, so nothing is lost when it is picked up.
-      if (chest) for (const stack of chest) drop(stack.id, stack.count, { x: part.x + 0.5, y: part.y, z: part.z + 0.5 });
-      chests.delete(part.id);
       levers.delete(part.id);
       sensors.delete(part.id);
       hatches.delete(part.id);
@@ -136,6 +132,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     }
     byCell.clear();
     for (const part of parts) byCell.set(cellKey(part.x, part.y, part.z), part);
+    store.rebuild(placed);
+    spill();
 
     // Shafts: every carrying part joined to the ones beside it, above or below it, or a step up or down.
     shafts.length = 0;
@@ -198,19 +196,9 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     return count;
   }
 
-  function chestCount(stacks: readonly Stack[]): number {
-    let n = 0;
-    for (const stack of stacks) n += stack.count;
-    return n;
-  }
-
-  /** The collector chest standing at this cell, or a block lower or higher. */
-  function chestAt(x: number, y: number, z: number): Part | undefined {
-    for (let dy = -1; dy <= 1; dy++) {
-      const part = byCell.get(cellKey(x, y + dy, z));
-      if (part?.kind === 'collector_chest') return part;
-    }
-    return undefined;
+  /** What a chest picked up, or a chute line that is gone, held: it spills where it stood, so nothing is lost. */
+  function spill(): void {
+    for (const { at, stacks } of store.removed()) for (const stack of stacks) drop(stack.good, stack.count, { x: at.x + 0.5, y: at.y, z: at.z + 0.5 });
   }
 
   function sees(part: Part): boolean {
@@ -225,8 +213,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         }
         return false;
       case 'good': {
-        const chest = chestAt(fx, y, fz);
-        return looseOn(fx, fz, y) > 0 || (chest !== undefined && chestCount(chests.get(chest.id) ?? []) > 0);
+        const chest = store.api.chestAt(fx, fz, y);
+        return looseOn(fx, fz, y) > 0 || (chest !== null && store.api.holds(chest) - store.api.room(chest) > 0);
       }
       case 'ripe':
         return sys.crops?.at(fx, y - 1, fz)?.ripe ?? false;
@@ -240,8 +228,8 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         return mode === 'light' ? lit : !lit;
       }
       case 'room': {
-        const chest = chestAt(fx, y, fz);
-        return chest !== undefined && chestCount(chests.get(chest.id) ?? []) < api.chestSize;
+        const chest = store.api.chestAt(fx, fz, y);
+        return chest !== null && store.api.room(chest) > 0;
       }
     }
   }
@@ -293,7 +281,11 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       } else if (rule.switch === 'sensor') {
         state = sees(part) ? 'working' : 'off';
       } else if (part.kind === 'collector_chest') {
-        state = chestCount(chests.get(part.id) ?? []) >= api.chestSize ? 'backed up' : 'working';
+        state = store.api.room(part.id) <= 0 ? 'backed up' : 'working';
+      } else if (part.kind === 'chute') {
+        // A chute needs no power. Its state is its line's: carrying, idle, its end chest full, or no chest at its end.
+        const status = store.api.lineOf(part.id)?.status ?? 'broken';
+        state = status === 'full' ? 'backed up' : status === 'broken' ? 'starved' : 'working';
       } else if (!rule.carries) {
         state = marks.get(part.id) ?? 'off';
       } else if (part.kind === 'switch_lamp' && holtLights(part)) {
@@ -302,9 +294,6 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         state = t >= DUSK || t < DAWN ? 'working' : 'off';
       } else if (part.kind === 'switch_lamp' || part.kind === 'hatch') {
         state = !shaft || shaft.on ? 'working' : 'off';
-      } else if (part.kind === 'chute') {
-        // A chute works with no power, downhill. Its state is whether goods can leave it.
-        state = backedChute(part) ? 'backed up' : 'working';
       } else if (!shaft || !shaft.on) {
         state = shaft && !shaft.on ? 'off' : 'starved';
       } else if (part.speed <= 0 || part.speed < 1) {
@@ -348,18 +337,6 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     loose.push({ id: nextLoose++, item, count, x, y: at.y, z });
   }
 
-  function intoChest(chestId: string, item: ItemId, count: number): number {
-    const stacks = chests.get(chestId);
-    if (!stacks) return 0;
-    const room = api.chestSize - chestCount(stacks);
-    const n = Math.min(room, count);
-    if (n <= 0) return 0;
-    const stack = stacks.find((s) => s.id === item);
-    if (stack) stack.count += n;
-    else stacks.push({ id: item, count: n });
-    return n;
-  }
-
   /** The ground's top at a column near a height: where a good comes to rest. */
   function restY(x: number, z: number, from: number): number {
     for (let y = Math.floor(from); y > Math.floor(from) - 4; y--) {
@@ -369,71 +346,37 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     return from;
   }
 
-  /** The chute a good on this cell rides, and where it goes from it. */
-  function nextOnChute(part: Part): { x: number; y: number; z: number; chute: Part | undefined; chest: Part | undefined } {
-    const [fx, fz] = frontOf(part);
-    const powered = part.shaft >= 0 && shafts[part.shaft].speed > 0;
-    for (const dy of powered ? [0, -1, 1] : [0, -1]) {
-      const next = byCell.get(cellKey(fx, part.y + dy, fz));
-      if (next?.kind === 'chute') return { x: fx, y: part.y + dy, z: fz, chute: next, chest: undefined };
-    }
-    return { x: fx, y: part.y, z: fz, chute: undefined, chest: chestAt(fx, part.y, fz) };
-  }
-
-  function backedChute(part: Part): boolean {
-    const next = nextOnChute(part);
-    if (next.chute || !next.chest) return false;
-    return chestCount(chests.get(next.chest.id) ?? []) >= api.chestSize && looseOn(part.x, part.z, part.y) > 0;
-  }
-
-  function moveGoods(dt: number): void {
+  /**
+   * The hero picks up what they walk over. A good on a chute tile is offered to its line, and a good on a chest's
+   * mouth goes in, as far as there is room. Nothing is pulled from further away.
+   */
+  function moveGoods(): void {
     const bag = sys.inventory;
     const p = game.player.pos;
     for (let i = loose.length - 1; i >= 0; i--) {
       const good = loose[i];
-      // The hero picks up what they walk over.
       if (bag && Math.abs(good.x - p.x) < PICK_UP && Math.abs(good.z - p.z) < PICK_UP && Math.abs(good.y - p.y) < 1.6) {
-        const left = bag.add(good.item, good.count, { x: good.x, y: good.y + 0.3, z: good.z });
-        good.count = left;
+        good.count = bag.add(good.item, good.count, { x: good.x, y: good.y + 0.3, z: good.z });
       }
-      if (good.count <= 0) { loose.splice(i, 1); continue; }
-      const gx = Math.floor(good.x), gz = Math.floor(good.z);
-      // On a chute: it slides on to the next one, into a chest, or off the end.
-      const chute = byCell.get(cellKey(gx, Math.floor(good.y), gz)) ?? byCell.get(cellKey(gx, Math.floor(good.y) - 1, gz));
-      if (chute?.kind === 'chute') {
-        chute.work += dt;
-        if (chute.work >= CHUTE_STEP) {
-          chute.work = 0;
-          const next = nextOnChute(chute);
-          if (next.chute) {
-            good.x = next.x + 0.5; good.z = next.z + 0.5; good.y = next.y;
-          } else if (next.chest) {
-            good.count -= intoChest(next.chest.id, good.item, good.count);
-          } else {
-            good.x = next.x + 0.5; good.z = next.z + 0.5; good.y = restY(next.x, next.z, chute.y + 1);
-          }
+      const gx = Math.floor(good.x), gz = Math.floor(good.z), gy = Math.floor(good.y);
+      if (good.count > 0) {
+        const chute = byCell.get(cellKey(gx, gy, gz)) ?? byCell.get(cellKey(gx, gy - 1, gz));
+        if (chute?.kind === 'chute') good.count -= store.api.offer(gx, gz, good.item, good.count);
+      }
+      if (good.count > 0) {
+        for (const chest of store.api.chests()) {
+          if (chest.mouth.x !== gx || chest.mouth.z !== gz || Math.abs(chest.y - good.y) > 1.5) continue;
+          good.count -= store.api.put(chest.id, good.item, good.count);
+          if (good.count <= 0) break;
         }
       }
       if (good.count <= 0) loose.splice(i, 1);
     }
-    // A collector chest takes in loose goods within three blocks.
-    for (const part of parts) {
-      if (part.kind !== 'collector_chest') continue;
-      for (let i = loose.length - 1; i >= 0; i--) {
-        const good = loose[i];
-        if (Math.abs(Math.floor(good.x) - part.x) > CHEST_REACH || Math.abs(Math.floor(good.z) - part.z) > CHEST_REACH || Math.abs(good.y - part.y) > 2) continue;
-        // A good on a chute is the chute's until it reaches the end.
-        const on = byCell.get(cellKey(Math.floor(good.x), Math.floor(good.y), Math.floor(good.z)));
-        if (on?.kind === 'chute') continue;
-        good.count -= intoChest(part.id, good.item, good.count);
-        if (good.count <= 0) loose.splice(i, 1);
-      }
-    }
   }
 
   /**
-   * Dax on the yard: once an hour he carries what lies loose on your land into the nearest collector chest with
-   * room, however far it is. Goods on a chute stay the chute's.
+   * Dax on the yard: once an hour he carries what lies loose on your land into the nearest chest with room, however
+   * far it is.
    */
   function carryYard(dt: number): void {
     yard += dt;
@@ -441,15 +384,14 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     yard = 0;
     if (!flags.is(FLAG.settler('dax')) || flags.get(FLAG.job('dax')) !== 'yard') return;
     const grant = sys.region?.grant();
-    const boxes = parts.filter((part) => part.kind === 'collector_chest');
+    const boxes = store.api.chests();
     if (!grant || !boxes.length) return;
     for (let i = loose.length - 1; i >= 0; i--) {
       const good = loose[i];
       if (good.x < grant.x || good.z < grant.z || good.x >= grant.x + grant.width || good.z >= grant.z + grant.depth) continue;
-      if (byCell.get(cellKey(Math.floor(good.x), Math.floor(good.y), Math.floor(good.z)))?.kind === 'chute') continue;
       const byDistance = boxes.map((box) => ({ box, d: Math.abs(box.x - good.x) + Math.abs(box.z - good.z) })).sort((a, b) => a.d - b.d);
       for (const { box } of byDistance) {
-        good.count -= intoChest(box.id, good.item, good.count);
+        good.count -= store.api.put(box.id, good.item, good.count);
         if (good.count <= 0) break;
       }
       if (good.count <= 0) loose.splice(i, 1);
@@ -605,7 +547,7 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       } else {
         hatches.set(placed.id, !(hatches.get(placed.id) ?? false));
       }
-    } else if (placed.kind === 'collector_chest') {
+    } else if (CHEST_KINDS[placed.kind]) {
       events.emit('ui.open', { panel: 'collector', detail: placed.id });
     }
   }
@@ -623,23 +565,25 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     hole: (x, y, z) => holeAt.get(cellKey(x, y, z)),
     loose: () => loose,
     drop,
-    chest: (id) => chests.get(id) ?? null,
+    chest(id) {
+      if (!CHEST_KINDS[byId.get(id)?.kind ?? ''] && !store.api.chests().some((c) => c.id === id)) return null;
+      return store.api.contents(id).map((s) => ({ id: s.good, count: s.count }));
+    },
     empty(id) {
-      const stacks = chests.get(id);
       const bag = sys.inventory;
-      if (!stacks || !bag) return 0;
-      let moved = 0;
-      for (let i = stacks.length - 1; i >= 0; i--) {
-        const stack = stacks[i];
-        const left = bag.add(stack.id, stack.count);
-        moved += stack.count - left;
-        stack.count = left;
-        if (left === 0) stacks.splice(i, 1);
+      if (!bag) return 0;
+      let moved = 0, full = false;
+      for (const stack of [...store.api.contents(id)]) {
+        const fits = stack.count - bag.add(stack.good, stack.count);
+        if (fits < stack.count) full = true;
+        moved += store.api.take(id, stack.good, fits);
       }
-      if (moved === 0 && stacks.length) events.emit('toast', { text: 'Your bag is full.' });
+      if (full && moved === 0) events.emit('toast', { text: 'Your bag is full.' });
       return moved;
     },
-    chestSize: 60,
+    /** The small chest's room. A big chest holds `store.holds(id)`. */
+    chestSize: 40,
+    store: store.api,
     jam(wheelId) {
       if (byId.get(wheelId)?.kind !== 'waterwheel') return;
       jams.set(wheelId, JAM_SECONDS);
@@ -684,7 +628,9 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
         evaluate();
         flow();
       }
-      moveGoods(dt);
+      store.step();
+      moveGoods();
+      spill();
       carryYard(dt);
       work(dt);
       spray += dt;
@@ -695,12 +641,12 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
     },
     save(): MachinesSave {
       return {
-        version: 1,
+        version: 2,
         holes: holes.map((h) => [h.x, h.y, h.z, h.wet]),
         levers: [...levers],
         sensors: [...sensors],
         hatches: [...hatches],
-        chests: [...chests].map(([id, stacks]) => [id, stacks.map((s) => [s.id, s.count] as [ItemId, number])]),
+        store: store.save(),
         loose: loose.map((g) => [g.item, g.count, g.x, g.y, g.z]),
         jams: [...jams],
       };
@@ -720,8 +666,7 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       for (const [id, mode] of save?.sensors ?? []) sensors.set(id, mode);
       hatches.clear();
       for (const [id, open] of save?.hatches ?? []) hatches.set(id, open);
-      chests.clear();
-      for (const [id, stacks] of save?.chests ?? []) chests.set(id, stacks.map(([item, count]) => ({ id: item, count })));
+      store.load(save?.store ?? null, save?.chests);
       loose.length = 0;
       for (const [item, count, x, y, z] of save?.loose ?? []) loose.push({ id: nextLoose++, item, count, x, y, z });
       jams.clear();
