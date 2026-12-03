@@ -463,6 +463,14 @@ export function createMachines(game: Game): { api: MachinesApi; system: SimSyste
       }
       if (good.count <= 0) loose.splice(i, 1);
     }
+    // On the land the loose goods are the board's: he carries those on the grant the same way.
+    const board = land();
+    if (!board?.goods || !board.carry) return;
+    for (const good of board.goods()) {
+      if (good.state === 'held' || good.x < grant.x || good.z < grant.z || good.x >= grant.x + grant.width || good.z >= grant.z + grant.depth) continue;
+      const byDistance = boxes.map((box) => ({ box, d: Math.abs(box.x - good.x) + Math.abs(box.z - good.z) })).sort((a, b) => a.d - b.d);
+      for (const { box } of byDistance) if (board.carry(good.id, box.id)) break;
+    }
   }
 
   /** A pusher shoves a good in front of it one block on. Arms cut and saw. Both run at their shaft's speed. */

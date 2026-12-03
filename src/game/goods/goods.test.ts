@@ -256,8 +256,9 @@ describe('the Order\'s pump', () => {
     const pump = p.sys.goods.pump();
     expect(pump.grey).toBe(1);
     expect(pump.at).not.toBeNull();
-    // The field's wheat: two more on the ground for each one it makes.
-    const loose = (): number => p.sys.machines.loose().filter((g) => g.item === 'wheat').reduce((n, g) => n + g.count, 0);
+    // The field's wheat: two more on the ground for each one it makes. On the land they lie on the farms' board.
+    const loose = (): number =>
+      [...p.sys.machines.loose(), ...(p.sys.farms.goods?.() ?? [])].filter((g) => g.item === 'wheat').reduce((n, g) => n + g.count, 0);
     p.game.events.emit('good.made', { farm: 'field', item: 'wheat', count: 4, at: pump.at! });
     expect(loose()).toBe(4 * (PUMP.yield - 1));
     // "E" at it pulls it out, and the grey heals over three days.

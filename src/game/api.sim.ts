@@ -1147,6 +1147,11 @@ export interface FarmsApi {
    * does not carry; the caller keeps it then.
    */
   drop?(x: number, z: number, item: ItemId, count: number): boolean;
+  /**
+   * For Dax on the yard: carries the loose good with this id (from `goods()`) into a chest of the storage module, as
+   * got by a chest. False when there is no such good or the chest has no room for all of it.
+   */
+  carry?(id: number, chest: string): boolean;
 }
 
 /** What one column of the land shows through the lens. */

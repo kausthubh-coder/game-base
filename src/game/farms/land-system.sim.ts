@@ -15,6 +15,7 @@ import { ALMANAC_BOOK } from '../content/almanac.ts';
 import type {
   Actor as GameActor, FarmsApi, FlagValue, FoundFarm, Game, LandCreature, LandGood, LandSound, LandTile, Stack,
 } from '../api.sim.ts';
+import { recordGot } from '../farming-lab/events.sim.ts';
 import { spotFree, take } from '../farming-lab/goods.sim.ts';
 import { labChests, type ChestPort } from '../farming-lab/chests.sim.ts';
 import type { Farm } from '../farming-lab/farms.sim.ts';
@@ -703,6 +704,22 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       const s = board.run.s;
       // Made by no producer: its `made` is no event, so a hand or a chest that gets it counts it for no farm.
       s.goods.push({ id: s.nextId++, at: i, item: item as Item, count, made: -1, t: 0, rolling: false, held: 0 });
+      listsAt = -1;
+      return true;
+    },
+    carry(id, chest) {
+      const port = store();
+      if (!board || !port) return false;
+      const b = board, s = b.run.s;
+      const g = s.goods.find((one) => one.id === id && one.at >= 0 && !one.held);
+      if (!g || port.room(chest) < g.count + (g.also ? 1 : 0)) return false;
+      port.put(chest, g.item as ItemId, g.count);
+      if (g.also) port.put(chest, g.also as ItemId, 1);
+      recordGot(b.run, g.made, g.item, g.count, 'chest', g.at, g.also);
+      g.at = -1;
+      s.goods = s.goods.filter((one) => one.at >= 0);
+      listsAt = -1;
+      hear(b, b.drain());
       return true;
     },
     store(x, z) {
