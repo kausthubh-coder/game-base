@@ -1,6 +1,6 @@
 // Crops and planted things (section 3.4): wheat grows on damp soil in sun, stays ripe, and leaves stubble that
 // grows back. A flush washes ripe wheat out as goods and seedlings away. Thistles, hedges and flowers refill.
-import { LIGHT_SUN, SIZE, awash, neighbors, type Land, type Tile } from './board.sim.ts';
+import { LIGHT_SUN, awash, type Land, type Tile } from './board.sim.ts';
 import { give } from './goods.sim.ts';
 import { BEE, BRAMBLE, FOX, THISTLEHOG, WHEAT, steps } from './numbers.sim.ts';
 import type { Run } from './state.sim.ts';
@@ -25,9 +25,9 @@ export const ripe = (t: Tile) => t.plant === 'wheat' && t.stage >= WHEAT.stages;
 /** Growing wheat that was sown: Wren turns back at it. */
 export const growingSown = (t: Tile) => t.plant === 'wheat' && t.sown && t.stage < WHEAT.stages;
 
-/** Steps since this wheat was cut and left as stubble; 0 for anything else. */
-export const stubbleAge = (t: Tile) =>
-  t.plant === 'wheat' && !t.sown && t.stage < WHEAT.stages ? t.stage * stubbleStep + t.grow : 0;
+/** Steps since this wheat was cut and left as stubble; 0 for anything else. `scale` is the run's crop scale. */
+export const stubbleAge = (t: Tile, scale = 1) =>
+  t.plant === 'wheat' && !t.sown && t.stage < WHEAT.stages ? t.stage * stubbleStep * scale + t.grow : 0;
 
 /** Cuts the wheat on tile `i`, leaving stubble. Returns what it gives. */
 export function cutWheat(r: Run, i: number) {
@@ -46,7 +46,7 @@ export const inNectar = (t: Tile) =>
 export function visitFlower(r: Run, i: number) {
   const t = r.s.tiles[i];
   t.timer = nectarBack;
-  for (const j of neighbors[i]) {
+  for (const j of r.g.neighbors[i]) {
     const n = r.s.tiles[j];
     if (n.plant === 'wheat' && n.stage < WHEAT.stages) n.grow += gift;
     else if (n.plant === 'hedge' && n.stage === 0) n.grow += gift;
@@ -55,7 +55,7 @@ export function visitFlower(r: Run, i: number) {
 
 export function stepCrops(r: Run) {
   const { s, land } = r;
-  for (let i = 0; i < SIZE; i++) {
+  for (const i of land.busy) {
     const t = s.tiles[i];
     switch (t.plant) {
       case 'none':
@@ -73,7 +73,7 @@ export function stepCrops(r: Run) {
           break;
         }
         if (t.stage >= WHEAT.stages || !wheatNeed(s.tiles, land, i)) break;
-        const need = t.sown ? sownStep : stubbleStep;
+        const need = (t.sown ? sownStep : stubbleStep) * r.cropScale;
         // Growth a bee gave past this step carries into the next.
         if (++t.grow >= need) {
           t.stage++;

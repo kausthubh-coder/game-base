@@ -2,17 +2,19 @@
 // Walking within 1 of a post it stops and scratches one off at the post's foot, once a post a pass. At a
 // sound it bolts straight away, shedding a quill at every post it brushes, then stands winded.
 import { routeFor, setMood, walk } from './actors.sim.ts';
-import { SIZE, inside, point, cell, within, type Land, type Tile } from './board.sim.ts';
+import type { Land, Tile } from './board.sim.ts';
 import { cutWheat, ripe } from './crops.sim.ts';
 import { give, spotFree } from './goods.sim.ts';
 import { SPEED, TASTE, THISTLEHOG, steps } from './numbers.sim.ts';
 import type { Actor, Run } from './state.sim.ts';
 
 /** A post within reach of the tile. Asked of the untouched land too, for `earned`. */
-export const postNear = (tiles: readonly Tile[], _land: Land, i: number, used: readonly number[] = []) => {
-  for (let j = 0; j < SIZE; j++)
-    if (tiles[j].part === 'post' && within(i, j, THISTLEHOG.postReach) && !used.includes(j)) return j;
-  return -1;
+export const postNear = (tiles: readonly Tile[], land: Land, i: number, used: readonly number[] = []) => {
+  let found = -1;
+  land.grid.square(i, THISTLEHOG.postReach, (j) => {
+    if (found < 0 && tiles[j].part === 'post' && !used.includes(j)) found = j;
+  });
+  return found;
 };
 const grown = (r: Run, i: number) => r.s.tiles[i].plant === 'thistle' && r.s.tiles[i].stage === 1;
 
@@ -55,9 +57,9 @@ export function stepThistlehog(r: Run, a: Actor) {
   // A sound sends it bolting straight away from it.
   if (a.mood !== 'startled' || a.wait === 0)
     for (const s of r.heard) {
-      if (!within(a.at, s.at, s.radius)) continue;
-      const from = point(s.at),
-        p = point(a.at);
+      if (!r.g.within(a.at, s.at, s.radius)) continue;
+      const from = r.g.point(s.at),
+        p = r.g.point(a.at);
       const dx = p.x - from.x,
         dz = p.z - from.z;
       a.dir = Math.abs(dx) >= Math.abs(dz) ? (dx >= 0 ? 0 : 2) : dz >= 0 ? 1 : 3;
@@ -76,10 +78,10 @@ export function stepThistlehog(r: Run, a: Actor) {
       }
       // Bolting: one tile every 1/6 s, up to 10 tiles, until something stops it.
       if (a.t % Math.max(1, steps(1 / SPEED.bolt)) !== 0) return;
-      const p = point(a.at),
+      const p = r.g.point(a.at),
         x = p.x + [1, 0, -1, 0][a.dir],
         z = p.z + [0, 1, 0, -1][a.dir];
-      const next = inside(x, z) ? cell(x, z) : -1;
+      const next = r.g.inside(x, z) ? r.g.cell(x, z) : -1;
       const t = next >= 0 ? r.s.tiles[next] : null;
       const blocked =
         !t || (t.part !== 'none' && t.part !== 'bridge' && t.part !== 'jobpost') || t.h - r.s.tiles[a.at].h > 1;
@@ -99,7 +101,10 @@ export function stepThistlehog(r: Run, a: Actor) {
     }
     case 'seek': {
       if (a.t % 10 !== 1) return;
-      const found = routeFor(r, a, 'wader', (i) => grown(r, i) && within(a.at, i, THISTLEHOG.grazeRange));
+      const found = routeFor(r, a, 'wader', (i) => grown(r, i) && r.g.within(a.at, i, THISTLEHOG.grazeRange), {
+        at: a.at,
+        n: THISTLEHOG.grazeRange,
+      });
       if (!found) return;
       a.target = found.goal;
       a.path = found.path;

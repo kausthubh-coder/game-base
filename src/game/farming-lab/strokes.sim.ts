@@ -1,6 +1,6 @@
 // A stroke is one use of one tool over at most 4 tiles in a line (section 3.2). Every edit the player makes is a
 // stroke, and the lab counts them.
-import { DEPTH, WIDTH, isChest, neighbors, point, toward, type Part, type Plant } from './board.sim.ts';
+import { LAB_GRID, isChest, type Grid, type Part, type Plant } from './board.sim.ts';
 import { cutWheat } from './crops.sim.ts';
 import { knock } from './parts.sim.ts';
 import { giveInto, goodAt, storeOf, stored, take } from './goods.sim.ts';
@@ -52,9 +52,9 @@ export interface Stroke {
 }
 
 /** True when the tiles are distinct, at most 4, and one straight run of neighbours. */
-export function inLine(tiles: readonly number[]) {
+export function inLine(tiles: readonly number[], g: Grid = LAB_GRID) {
   if (tiles.length < 1 || tiles.length > GOODS.strokeTiles) return false;
-  const ps = tiles.map(point);
+  const ps = tiles.map((i) => g.point(i));
   const row = ps.every((p) => p.z === ps[0].z),
     col = ps.every((p) => p.x === ps[0].x);
   if (!row && !col) return false;
@@ -66,15 +66,15 @@ const onDitch: Part[] = ['bridge', 'gate', 'clock', 'wheel'];
 const hatchGroup = (r: Run, start: number) => {
   const group = [start];
   for (let k = 0; k < group.length; k++)
-    for (const j of neighbors[group[k]])
+    for (const j of r.g.neighbors[group[k]])
       if (r.s.tiles[j].cover === 'hatch' && !group.includes(j)) group.push(j);
   return group;
 };
 
 /** Plays one stroke. Returns an empty string, or why nothing happened. */
 export function stroke(r: Run, st: Stroke): string {
-  if (!st.tiles.every((i) => i >= 0 && i < WIDTH * DEPTH)) return 'Choose tiles on the board.';
-  if (!inLine(st.tiles)) return 'A stroke is one line of up to four tiles.';
+  if (!st.tiles.every((i) => Number.isInteger(i) && i >= 0 && i < r.g.size)) return 'Choose tiles on the board.';
+  if (!inLine(st.tiles, r.g)) return 'A stroke is one line of up to four tiles.';
   const { s } = r;
   let changed = 0;
   for (const i of st.tiles) {
@@ -206,12 +206,12 @@ export function stroke(r: Run, st: Stroke): string {
         } else continue;
         break;
       case 'shove': {
-        const to = toward(i, st.face ?? 1);
+        const to = r.g.toward(i, st.face ?? 1);
         if (to < 0) continue;
         const a = s.actors.find((x) => x.at === i);
         const g = goodAt(r, i);
         if (a) {
-          const p = point(to);
+          const p = r.g.point(to);
           Object.assign(a, { at: to, x: p.x, z: p.z, path: [], target: -1, mood: 'seek', t: 0 });
         } else if (g && !goodAt(r, to)) g.at = to;
         else continue;
@@ -239,7 +239,7 @@ export function stroke(r: Run, st: Stroke): string {
 /** A chest or lamp placed by hand faces the nearest ditch beside it, or south. */
 function faceWater(r: Run, i: number) {
   for (let d = 0; d < 4; d++) {
-    const j = toward(i, d);
+    const j = r.g.toward(i, d);
     if (j >= 0 && r.s.tiles[j].surface === 'ditch') return d;
   }
   return 1;

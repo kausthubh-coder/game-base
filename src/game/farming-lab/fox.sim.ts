@@ -2,7 +2,7 @@
 // and digs a seed packet up at the den's mouth, carrot and sunroot in turn. It will not dig while a packet lies
 // there. A sound within 3 sends it into the den for 6 s. Fences stop it, and it will not wade.
 import { place, routeFor, setMood, walk } from './actors.sim.ts';
-import { SIZE, toward, within, type Land, type Tile } from './board.sim.ts';
+import type { Land, Tile } from './board.sim.ts';
 import { give } from './goods.sim.ts';
 import { FOX, SPEED, steps } from './numbers.sim.ts';
 import type { Actor, Run } from './state.sim.ts';
@@ -10,19 +10,21 @@ import type { Actor, Run } from './state.sim.ts';
 const ripeHedge = (r: Run, i: number) => r.s.tiles[i].plant === 'hedge' && r.s.tiles[i].stage === 1;
 /** A hedge that can fruit within reach of the den. Asked of the untouched land too, for `earned`. */
 export const hedgeNear = (tiles: readonly Tile[], land: Land, den: number) => {
-  for (let i = 0; i < SIZE; i++)
-    if (tiles[i].plant === 'hedge' && land.damp[i] && within(i, den, FOX.range)) return true;
-  return false;
+  let near = false;
+  land.grid.square(den, FOX.range, (i) => {
+    if (tiles[i].plant === 'hedge' && land.damp[i]) near = true;
+  });
+  return near;
 };
 
 export function stepFox(r: Run, a: Actor) {
   a.t++;
   const den = a.home,
-    mouth = toward(den, r.s.tiles[den].face);
+    mouth = r.g.toward(den, r.s.tiles[den].face);
   for (const s of r.heard)
-    if (within(a.at, s.at, FOX.soundReach) && a.mood !== 'startled') {
+    if (r.g.within(a.at, s.at, FOX.soundReach) && a.mood !== 'startled') {
       a.path = [];
-      place(a, mouth);
+      place(r, a, mouth);
       setMood(a, 'startled', steps(FOX.hide));
       break;
     }
@@ -32,7 +34,7 @@ export function stepFox(r: Run, a: Actor) {
       return;
     case 'seek': {
       if (a.t % 10 !== 1) return;
-      const found = routeFor(r, a, 'shy', (i) => ripeHedge(r, i) && within(i, den, FOX.range));
+      const found = routeFor(r, a, 'shy', (i) => ripeHedge(r, i) && r.g.within(i, den, FOX.range), { at: den, n: FOX.range });
       if (!found) return;
       a.target = found.goal;
       a.path = found.path;

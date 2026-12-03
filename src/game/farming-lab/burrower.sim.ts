@@ -3,7 +3,7 @@
 // the root in on all four sides, round the ring two steps out, one tile every 8 s. Copper lies where it comes
 // up, on churned soil. Stone, water and ditches block its tunnel; a sound within 3 sends it down for 5 s.
 import { setMood, spawnActor } from './actors.sim.ts';
-import { LIGHT_NONE, SIZE, apart, cell, inside, neighbors, point, within, type Land, type Tile } from './board.sim.ts';
+import { LIGHT_NONE, markBusy, type Grid, type Land, type Tile } from './board.sim.ts';
 import { give, spotFree } from './goods.sim.ts';
 import { BURROWER, SPEED, steps } from './numbers.sim.ts';
 import { routeTo } from './route.sim.ts';
@@ -13,11 +13,11 @@ const soft = (t: Tile) => t.surface === 'grass' || t.surface === 'soil';
 /** A tile it may come up on: soft, with no light. Asked of the untouched land too, for `earned`. */
 export const comeUpOn = (tiles: readonly Tile[], land: Land, i: number) =>
   soft(tiles[i]) && !land.water[i] && land.light[i] === LIGHT_NONE;
-const shutIn = (tiles: readonly Tile[], root: number) =>
-  neighbors[root].length === 4 && neighbors[root].every((j) => tiles[j].surface === 'stone');
+const shutIn = (g: Grid, tiles: readonly Tile[], root: number) =>
+  g.neighbors[root].length === 4 && g.neighbors[root].every((j) => tiles[j].surface === 'stone');
 /** The eight tiles two steps from a root, in the order it works round them. */
-export function ring(root: number) {
-  const p = point(root);
+export function ring(g: Grid, root: number) {
+  const p = g.point(root);
   const out: number[] = [];
   for (const [dx, dz] of [
     [0, -2],
@@ -29,27 +29,27 @@ export function ring(root: number) {
     [-2, 0],
     [-1, -1],
   ])
-    if (inside(p.x + dx, p.z + dz)) out.push(cell(p.x + dx, p.z + dz));
+    if (g.inside(p.x + dx, p.z + dz)) out.push(g.cell(p.x + dx, p.z + dz));
   return out;
 }
 
 const isRoot = (r: Run, i: number) => r.s.tiles[i].plant === 'carrot';
 const claimedBy = (r: Run, self: Actor, root: number) =>
-  r.s.actors.some((o) => o !== self && o.kind === 'burrower' && o.post !== undefined && o.post >= 0 && within(o.post, root, BURROWER.shareRoots - 1));
+  r.s.actors.some((o) => o !== self && o.kind === 'burrower' && o.post !== undefined && o.post >= 0 && r.g.within(o.post, root, BURROWER.shareRoots - 1));
 
 /** Where it would come up for this root, and the tunnel there. */
 function plan(r: Run, a: Actor, root: number) {
   const tiles = r.s.tiles;
   const tunnel = (_i: number, j: number) => soft(tiles[j]) && !r.land.water[j];
-  if (!shutIn(tiles, root)) {
+  if (!shutIn(r.g, tiles, root)) {
     if (!comeUpOn(tiles, r.land, root)) return null;
-    return routeTo(a.at, (i) => i === root, tunnel);
+    return routeTo(r.g, a.at, (i) => i === root, tunnel);
   }
-  const around = ring(root);
+  const around = ring(r.g, root);
   for (let k = 0; k < around.length; k++) {
     const i = around[(a.dir + 1 + k) % around.length];
     if (!comeUpOn(tiles, r.land, i) || !spotFree(r, i)) continue;
-    const found = routeTo(a.at, (j) => j === i, tunnel);
+    const found = routeTo(r.g, a.at, (j) => j === i, tunnel);
     if (found) {
       a.dir = (a.dir + 1 + k) % around.length;
       return found;
@@ -62,7 +62,7 @@ export function stepBurrower(r: Run, a: Actor) {
   a.t++;
   if (a.since < 1e9) a.since++;
   for (const s of r.heard)
-    if (within(a.at, s.at, BURROWER.soundReach)) {
+    if (r.g.within(a.at, s.at, BURROWER.soundReach)) {
       a.path = [];
       setMood(a, 'startled', steps(BURROWER.down));
       break;
@@ -76,9 +76,10 @@ export function stepBurrower(r: Run, a: Actor) {
       let root = a.post ?? -1;
       if (root < 0 || !isRoot(r, root)) {
         root = -1;
-        for (let i = 0; i < SIZE; i++)
-          if (isRoot(r, i) && apart(i, a.at) <= BURROWER.smell && !claimedBy(r, a, i) && (root < 0 || apart(i, a.at) < apart(root, a.at)))
-            root = i;
+        const { apart } = r.g;
+        r.g.square(a.at, BURROWER.smell, (i) => {
+          if (isRoot(r, i) && !claimedBy(r, a, i) && (root < 0 || apart(i, a.at) < apart(root, a.at))) root = i;
+        });
         a.post = root;
       }
       if (root < 0) return;
@@ -95,7 +96,7 @@ export function stepBurrower(r: Run, a: Actor) {
       const next = a.path.shift();
       if (next !== undefined) {
         a.at = next;
-        const p = point(next);
+        const p = r.g.point(next);
         a.x = p.x;
         a.z = p.z;
         return;
@@ -115,6 +116,7 @@ export function stepBurrower(r: Run, a: Actor) {
       const earned = !comeUpOn(r.pristine.tiles, r.land.night ? r.pristine.night : r.pristine.day, i);
       if (!give(r, i, 'copper', 1, 'burrower', earned)) return setMood(a, 'blocked');
       Object.assign(t, { surface: 'soil', soil: 'churned', churnAge: 0 });
+      markBusy(r.land, i);
       a.since = 0;
       setMood(a, 'rest');
       return;
@@ -140,11 +142,13 @@ export function burrowerArrivals(r: Run) {
   // Wait while a Burrower still has no root of its own.
   if (mine.some((a) => (a.post ?? -1) < 0)) return;
   const free = (i: number) =>
-    isRoot(r, i) && apart(i, source) <= BURROWER.smell && !mine.some((a) => a.post !== undefined && a.post >= 0 && within(a.post, i, BURROWER.shareRoots - 1));
-  for (let i = 0; i < SIZE; i++)
-    if (free(i)) {
-      spawnActor(r, 'burrower', source, { post: -1, dir: -1 });
-      r.s.clocks.burrower = steps(BURROWER.ringEvery);
-      return;
-    }
+    isRoot(r, i) && !mine.some((a) => a.post !== undefined && a.post >= 0 && r.g.within(a.post, i, BURROWER.shareRoots - 1));
+  let any = false;
+  r.g.square(source, BURROWER.smell, (i) => {
+    if (!any && free(i)) any = true;
+  });
+  if (any) {
+    spawnActor(r, 'burrower', source, { post: -1, dir: -1 });
+    r.s.clocks.burrower = steps(BURROWER.ringEvery);
+  }
 }

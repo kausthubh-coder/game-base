@@ -10,21 +10,21 @@ import { stepParts } from './parts.sim.ts';
 import { stepStorage } from './storage.sim.ts';
 import { newChute } from '../storage/chute.sim.ts';
 import { Ground, PLACES, type Meadow, type PlaceId, type Tier } from './meadows.sim.ts';
-import { blankTiles, isNight, newRun, newState, refresh, type Dial, type LabState, type Run, type Species } from './state.sim.ts';
+import { blankTiles, newRun, newState, refresh, type Dial, type LabState, type Run, type RunOptions, type Species } from './state.sim.ts';
 import { stroke, type Stroke } from './strokes.sim.ts';
 
-/** A run on bare tiles, for tests of single rules. */
-export function createRun(tiles: Tile[], dial: Dial = 'day', untouched?: Tile[], meadow = 'test') {
-  return newRun(newState(meadow, tiles, dial), untouched ?? structuredClone(tiles));
+/** A run on bare tiles, for tests of single rules, or on a board of another size with `options.grid`. */
+export function createRun(tiles: Tile[], dial: Dial = 'day', untouched?: Tile[], meadow = 'test', options?: RunOptions) {
+  return newRun(newState(meadow, tiles, dial), untouched ?? structuredClone(tiles), options);
 }
 
 export function stepRun(r: Run) {
   const s = r.s;
-  const night = isNight(s);
+  const night = r.isNight(s);
   s.tick++;
   r.heard = s.sounds;
   s.sounds = [];
-  if (r.dirty || night !== isNight(s)) refresh(r);
+  if (r.dirty || night !== r.isNight(s)) refresh(r);
   stepParts(r);
   if (r.dirty) refresh(r);
   stepMoss(s.tiles, r.land);

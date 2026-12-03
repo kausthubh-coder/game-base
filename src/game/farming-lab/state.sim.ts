@@ -1,6 +1,7 @@
 // Everything a lab run holds, in one plain object that `save` copies and `load` puts back. The board's worked-out
 // states live beside it in a `Land` and are rebuilt from the tiles after a load.
-import { SIZE, blankTile, derive, emptyLand, type Land, type Tile } from './board.sim.ts';
+import { LAB_GRID, blankTile, derive, emptyLand, type Grid, type Land, type Tile } from './board.sim.ts';
+import { labChests, type ChestPort } from './chests.sim.ts';
 import { DIAL, steps } from './numbers.sim.ts';
 import type { ChuteState } from '../storage/chute.sim.ts';
 import type { Inventory } from '../storage/inventory.sim.ts';
@@ -160,7 +161,7 @@ export function newState(meadow: string, tiles: Tile[], dial: Dial): LabState {
     sounds: [],
   };
 }
-export const blankTiles = () => Array.from({ length: SIZE }, blankTile);
+export const blankTiles = (grid: Grid = LAB_GRID) => Array.from({ length: grid.size }, blankTile);
 
 const cycleDay = steps(DIAL.cycleDay),
   cycleLength = steps(DIAL.cycleDay + DIAL.cycleNight);
@@ -172,24 +173,58 @@ export function isNight(s: LabState) {
 /** The run: its state, the board worked out from it, and the untouched land of its meadow. */
 export interface Run {
   s: LabState;
+  /** The board's size and tile arithmetic. Every rule reads tiles through it. */
+  g: Grid;
   land: Land;
   /** The meadow as it was before any stroke, worked out for day and for night. */
   pristine: { tiles: Tile[]; day: Land; night: Land };
-  /** Set by any edit, gate or hatch move; the board is worked out again before the next rule reads it. */
+  /** Set by any edit, gate or hatch move; the board is worked out again before the next rule reads it. A caller
+   * that writes tiles itself sets it too. */
   dirty: boolean;
   /** The sounds made last step, which creatures hear this step. */
   heard: Sound[];
+  /** Whether it is night now: the lab's dial, or the campaign's clock. */
+  isNight: (s: LabState) => boolean;
+  /** Crop growth times are multiplied by this: 1 in the lab. */
+  cropScale: number;
+  /** How the rules reach chests and tables. */
+  chests: ChestPort;
+  /** Scratch: the good on each tile during a goods step. */
+  occupied: Int32Array;
 }
-export function newRun(s: LabState, untouched: Tile[]): Run {
-  const day = emptyLand(),
-    night = emptyLand(),
-    land = emptyLand();
+
+/** How a run differs from the lab's: its board size, its night, its crop clock and its chests. */
+export interface RunOptions {
+  grid?: Grid;
+  isNight?: (s: LabState) => boolean;
+  cropScale?: number;
+  chests?: ChestPort;
+}
+
+export function newRun(s: LabState, untouched: Tile[], options: RunOptions = {}): Run {
+  const g = options.grid ?? LAB_GRID;
+  if (s.tiles.length !== g.size || untouched.length !== g.size) throw new Error('The tiles do not fit the board.');
+  const night = options.isNight ?? isNight;
+  const day = emptyLand(g),
+    dark = emptyLand(g),
+    land = emptyLand(g);
   derive(untouched, false, day);
-  derive(untouched, true, night);
-  derive(s.tiles, isNight(s), land);
-  return { s, land, pristine: { tiles: untouched, day, night }, dirty: false, heard: [] };
+  derive(untouched, true, dark);
+  derive(s.tiles, night(s), land);
+  return {
+    s,
+    g,
+    land,
+    pristine: { tiles: untouched, day, night: dark },
+    dirty: false,
+    heard: [],
+    isNight: night,
+    cropScale: options.cropScale ?? 1,
+    chests: options.chests ?? labChests,
+    occupied: new Int32Array(g.size),
+  };
 }
 export function refresh(r: Run) {
-  derive(r.s.tiles, isNight(r.s), r.land);
+  derive(r.s.tiles, r.isNight(r.s), r.land);
   r.dirty = false;
 }

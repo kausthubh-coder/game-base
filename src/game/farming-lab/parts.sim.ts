@@ -2,7 +2,6 @@
 // shuts for 3 s. A water clock in flowing water tips on its period, makes a sound, and knocks every gate and
 // hatch beside it. A waterwheel turns in flowing water unless a Gearling jams it.
 import { makeSound } from './actors.sim.ts';
-import { SIZE, neighbors, within } from './board.sim.ts';
 import { PARTS, SOUND, steps } from './numbers.sim.ts';
 import type { Run } from './state.sim.ts';
 
@@ -15,7 +14,7 @@ export function knock(r: Run, i: number) {
   } else if (t.cover === 'hatch') {
     const group = [i];
     for (let k = 0; k < group.length; k++)
-      for (const j of neighbors[group[k]])
+      for (const j of r.g.neighbors[group[k]])
         if (r.s.tiles[j].cover === 'hatch' && !group.includes(j)) group.push(j);
     for (const j of group) r.s.tiles[j].timer = steps(PARTS.hatchShut);
     r.dirty = true;
@@ -28,7 +27,7 @@ export const wheelTurns = (r: Run, i: number) =>
 
 export function stepParts(r: Run) {
   const { s } = r;
-  for (let i = 0; i < SIZE; i++) {
+  for (const i of r.land.busy) {
     const t = s.tiles[i];
     if (t.part === 'gate' || t.cover === 'hatch') {
       if (t.timer > 0 && --t.timer === 0) r.dirty = true;
@@ -40,6 +39,8 @@ export function stepParts(r: Run) {
     if (++t.timer < steps(t.set || 12)) continue;
     t.timer = 0;
     makeSound(r, i, SOUND.clock, 'clock');
-    for (let j = 0; j < SIZE; j++) if (j !== i && within(i, j, 1)) knock(r, j);
+    r.g.square(i, 1, (j) => {
+      if (j !== i) knock(r, j);
+    });
   }
 }
