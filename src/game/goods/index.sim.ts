@@ -261,13 +261,20 @@ export function createGoods(game: Game): Goods {
 
   // ------------------------------------------------------------------------------------ the rush order
 
-  /** At dawn on market day, the green asks for twice the best rate of a market good, by nightfall. */
+  /** Goods a game day of the land's best living farm of an id (docs/round-nov29/farming-campaign.md 1.8), or 0. */
+  function dailyRate(farm: FarmId): number {
+    const minutes = (sys.time?.dayLength ?? 1200) / 60;
+    let best = 0;
+    for (const f of sys.farms?.found?.() ?? []) if (f.id === farm && f.living) best = Math.max(best, f.perMinute * minutes);
+    return best;
+  }
+
+  /** At dawn on market day, the green asks for twice the best daily rate of a market good, by nightfall. */
   function postRush(): void {
     if (!marketDay() || !canTrade() || rush?.day === clock.day) return;
     let best: { item: ItemId; rate: number } | null = null;
     for (const [item, farm] of Object.entries(RUSH.farms) as [ItemId, FarmId][]) {
-      const view = sys.farms?.get(farm);
-      const rate = view?.built ? Math.max(view.rate, view.best) : 0;
+      const rate = dailyRate(farm);
       if (rate <= 0) continue;
       if (!best || rate > best.rate) best = { item, rate };
     }
@@ -394,7 +401,8 @@ export function createGoods(game: Game): Goods {
 
   /** Where the pump goes in: the middle of your wheat field, or of your plot before there is one. */
   function fieldSpot(): Vec3 | null {
-    const tag = sys.farms?.get('field')?.at;
+    const field = (sys.farms?.found?.() ?? []).find((f) => f.id === 'field' && f.living);
+    const tag = field ? { x: field.origin.x + 0.5, y: 0, z: field.origin.z + 0.5 } : null;
     const middle = placeAt(['grant.center']);
     const at = tag ?? (middle && { x: middle.x + PUMP.plot.dx, y: middle.y, z: middle.z + PUMP.plot.dz });
     if (!at) return null;

@@ -33,6 +33,7 @@ For the four named people the sprite, the portrait and the voice are the id. The
 - After `slept`, everybody is at their morning place at once.
 - Someone with `appears` in `content/people.ts` is not in the world until that flag is set: the actor is hidden, `all()` and `get()` leave them out, and they have no prompt. Hobb, Dax, Mina, Tansy and Holt wait for `settler.<id>`, then walk in from the grant stone (or appear at their spot when the player is far).
 - Someone who lives on the player's land (`settler.<id>`, Gus and Wren too) stands where `settlement.spot(id)` says, by the hour, and "E" on them sends `settler.opened` for their card, unless the quest marks them, when it talks as before.
+- A settler at work on the land (`landFigures` in `src/game/settlement/workers.sim.ts`) stands where their worker on the farms system's board stands, with its facing and walk, and the board's copy of them is never drawn. Talking or being led takes them off it.
 
 ## The api
 

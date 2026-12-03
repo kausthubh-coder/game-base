@@ -35,8 +35,10 @@ import { footprint } from '../content/placeables.ts';
 import type { Kernel } from '../kernel.sim.ts';
 import { distance2d } from '../move.sim.ts';
 import { roofOver } from '../time/index.sim.ts';
-import { NO_FACTS, heartLevel, landLevel, nextStep, type HeartFacts } from './ladder.sim.ts';
+import { FARM_FLAG } from '../farms/flags.sim.ts';
+import { LADDER, NO_FACTS, heartLevel, landLevel, nextStep, type HeartFacts } from './ladder.sim.ts';
 import { tableLayout, type Seat } from './table.sim.ts';
+import { createWorkers, type WorkersSave } from './workers.sim.ts';
 
 export interface Settlement {
   api: SettlementApi;
@@ -118,6 +120,8 @@ interface SettlementSave {
   dinner: Dinner | null;
   said: number[];
   pumpSaid: boolean;
+  /** The settlers at work on the land's board. */
+  workers?: WorkersSave;
 }
 
 const STEP_INDEX = (step: SettlementStep): number => SETTLEMENT_STEPS.indexOf(step);
@@ -348,33 +352,44 @@ export function createSettlement(game: Game): Settlement {
 
   // ------------------------------------------------------------------------------------ the Heartstone
 
+  /** A count the land keeps as a flag (`farm.living`, `farm.pips`...): a quest skip or a test may set it too. */
+  const flagCount = (flag: string): number => Number(flags.get(flag)) || 0;
+
   function gather(): void {
-    const farms = others.farms?.all();
-    let living = 0;
-    if (farms && farms.length > 0) {
-      for (const farm of farms) if (farm.living && farm.mode !== 'take') living++;
-    } else {
-      for (const id of FARM_IDS) if (flags.is(FLAG.farmLiving(id)) && flags.get(FLAG.farmMode(id)) !== 'take') living++;
+    // The land's farms by counting (docs/round-nov29/farming-campaign.md 1.8): living, their pips, hands-free.
+    const found = others.farms?.found?.() ?? [];
+    let living = 0, pips = 0, handsFree = 0, wheat = 0;
+    for (const farm of found) {
+      if (!farm.living) continue;
+      living++;
+      pips += farm.pips;
+      if (farm.handsFree) handsFree++;
+      if (farm.id === 'field') wheat = Math.max(wheat, farm.pips);
     }
-    const parts = others.machines?.parts() ?? [];
-    const moving = parts.some((p) => (p.kind === 'chute' || p.kind === 'pusher' || p.kind === 'collector_chest') && p.state === 'working');
+    living = Math.max(living, flagCount(FARM_FLAG.allLiving));
+    pips = Math.max(pips, flagCount(FARM_FLAG.allPips));
+    handsFree = Math.max(handsFree, flagCount(FARM_FLAG.handsFree));
+    wheat = Math.max(wheat, flagCount(FARM_FLAG.pips('field')));
+    // A skipped quest finishes the step the land would have: the terrace, the chutes.
+    if (flags.is(FLAG.step('uphill', 'terrace')) || flags.is(FLAG.questDone('uphill'))) wheat = Math.max(wheat, LADDER[4].wheat);
+    if (flags.is(FLAG.step('itself', 'chutes')) || flags.is(FLAG.questDone('itself'))) handsFree = Math.max(handsFree, LADDER[5].handsFree);
     let met = 0;
     for (const rec of records) if (metAll(rec.who)) met++;
-    const wetSoil = (others.crops?.soil?.() ?? []).some((s) => s.wet > 0);
     facts = {
       seen: flags.is('heart.seen'),
-      // The ditch and the camp of the quest on the first day, or what stands on the land now.
-      water: wetSoil || flags.is(FLAG.step('ground', 'ditch')) || flags.is(FLAG.farmBuilt('field')) || flags.is(FLAG.questDone('ground')),
+      // Soil the player wetted, or the ditch and the camp of the quest on the first day.
+      water: flagCount(FARM_FLAG.soilEarned) > 0 || flags.is(FLAG.step('ground', 'ditch')) || flags.is(FLAG.questDone('ground')),
       fire: buildings.some((b) => b.def?.fire) || flags.is(FLAG.step('ground', 'camp')) || flags.is(FLAG.questDone('ground')),
       kitchen: kitchen !== null,
       beds: bedCount,
       living,
+      pips,
       settlers: records.length,
       met,
-      wheel: (others.machines?.turning() ?? false) || flags.is(FLAG.step('uphill', 'wheel')) || flags.is(FLAG.questDone('uphill')),
-      terrace: flags.is(FLAG.step('uphill', 'terrace')) || flags.is(FLAG.questDone('uphill')),
+      wheel: flags.is(FARM_FLAG.wheel) || (others.machines?.turning() ?? false) || flags.is(FLAG.step('uphill', 'wheel')) || flags.is(FLAG.questDone('uphill')),
+      wheat,
       households: homes.filter((h) => h.owner !== null).length,
-      moving: moving || flags.is(FLAG.step('itself', 'chutes')) || flags.is(FLAG.questDone('itself')),
+      handsFree,
       hearts: hearts(),
       stag: flags.is(FLAG.fightWon(12)) || flags.is(FLAG.scene(33)),
       pump: flags.get(FLAG.pumpRunning) === true,
@@ -386,6 +401,7 @@ export function createSettlement(game: Game): Settlement {
     heart.level = level;
     heart.parts = [
       { label: 'living farm', count: facts.living, worth: 0 },
+      { label: 'pip', count: facts.pips, worth: 0 },
       { label: 'settler', count: facts.settlers, worth: 0 },
       { label: 'heart', count: facts.hearts, worth: 0 },
     ];
@@ -416,10 +432,9 @@ export function createSettlement(game: Game): Settlement {
     let flowers = 0;
     for (const crop of others.crops?.all() ?? []) if (crop.state.crop === 'sunroot' || crop.state.crop.includes('flower')) flowers++;
     for (const p of others.placeables?.all() ?? []) if (p.kind.includes('flower')) flowers++;
-    // The bee farm counts the flowers in the boxes' reach, open meadow too, and is living only with twenty of them
-    // and nothing on Take nearby (src/game/farms, the bee boxes).
-    const bee = others.farms?.get('bee');
-    const flowered = flowers >= TANSY.flowers || (bee?.living ?? false);
+    // Bees working the boxes on the land count for the flowers: a living bee farm, as the land finds it.
+    const bee = (others.farms?.found?.() ?? []).some((f) => f.id === 'bee' && f.living) || flags.is(FARM_FLAG.living('bee'));
+    const flowered = flowers >= TANSY.flowers || bee;
     return boxes >= TANSY.boxes && flowered && clock.day - lastTake >= TANSY.days;
   }
 
@@ -614,6 +629,13 @@ export function createSettlement(game: Game): Settlement {
 
   function supper(d: number): void {
     if (!kitchen || !here('hobb')) return;
+    // Hobb cooks from the pantry, the chest beside the oven, before the larder: bread first, then the rest.
+    for (const item of ['bread', 'wheat', 'honey'] as const) {
+      while (larder < records.length) {
+        if (workers.pantry(item, 1) < 1) break;
+        larder += FOOD[item] ?? 1;
+      }
+    }
     for (const rec of records) {
       if (larder < 1) break;
       larder--;
@@ -890,6 +912,14 @@ export function createSettlement(game: Game): Settlement {
     };
   }
 
+  const workers = createWorkers(game, {
+    here,
+    job: (who) => byWho.get(who)?.job ?? null,
+    fed: (who) => needs.get(who)?.meal ?? false,
+    away: (who) => !!byWho.get(who)?.leading || (dinner !== null && dinner.granted === null && clock.timeOfDay >= DINNER.from),
+    larder: (item) => stock(item as ItemId, 1) === 1,
+  });
+
   const api: SettlementApi = {
     heartstone() {
       fresh();
@@ -939,6 +969,7 @@ export function createSettlement(game: Game): Settlement {
     weigh();
     dirty = false;
     leading();
+    workers.look();
     // Wishes read the most of the world, so every other look.
     if (looks % 2 === 0) wishes();
     dinnerTime();
@@ -950,6 +981,7 @@ export function createSettlement(game: Game): Settlement {
 
   const system: SimSystem = {
     step(dt) {
+      workers.step();
       sinceLook += dt;
       if (sinceLook < LOOK) return;
       sinceLook = 0;
@@ -962,6 +994,7 @@ export function createSettlement(game: Game): Settlement {
         larder, travel, lastDay, supperDay, lastTake, dinnerFrom,
         dinner: dinner ? { ...dinner, asks: [...dinner.asks], open: false } : null,
         said: [...said], pumpSaid,
+        workers: workers.save(),
       };
     },
     load(data) {
@@ -993,6 +1026,7 @@ export function createSettlement(game: Game): Settlement {
       said.clear();
       for (const n of save?.said ?? []) said.add(Number(n));
       pumpSaid = !!save?.pumpSaid;
+      workers.load(save?.workers);
       heartWas = -1;
       sinceLook = LOOK;
     },
