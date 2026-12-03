@@ -39,7 +39,7 @@ const ICON: Record<Item, number> = {
   old_brass: 14,
   bread: 15,
 };
-export function fieldActors(scene: THREE.Scene, camera: THREE.Camera) {
+export function fieldActors(scene: THREE.Scene, camera: THREE.Camera, mosslingReady: () => void) {
   const cells = 16,
     side = 64;
   const atlas = document.createElement('canvas');
@@ -97,8 +97,11 @@ export function fieldActors(scene: THREE.Scene, camera: THREE.Camera) {
           const r = strip === 0 ? 0 : strip === 1 ? 5 : Math.min(rows - 1, strip === 2 ? 6 : 9);
           copy(img, 4, rows, r * 4 + f, row * cells + strip * 4 + f);
         }
+      if (kind === 'mossling') mosslingReady();
     });
   }
+  // The lab replay waits for this sheet on every meadow before reading the renderer.
+  load('mossling');
   const geometry = new THREE.PlaneGeometry();
   geometry.translate(0, 0.4, 0);
   const limit = 2048,

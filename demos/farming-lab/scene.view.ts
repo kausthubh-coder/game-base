@@ -65,8 +65,10 @@ export function createLabView(
   const ground = fieldGround(scene),
     streams = channel(scene, quality),
     decals = fieldDecals(scene);
-  const wildlife = fieldActors(scene, camera),
-    margin = meadowEdge(scene, quality);
+  const wildlife = fieldActors(scene, camera, () => {
+    canvas.dataset.mossling = 'loaded';
+  });
+  const margin = meadowEdge(scene, quality);
   const geometries = new Set<THREE.BufferGeometry>(),
     materials = new Set<THREE.Material>(),
     textures = new Set<THREE.Texture>();
