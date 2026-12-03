@@ -21,10 +21,10 @@ import type { Vec3 } from '../../engine/types.ts';
 import { ALMANAC_BOOK } from '../content/almanac.ts';
 import { FARMS, farmDef } from '../content/farms.ts';
 import { FLAG } from '../content/flags.ts';
-import { FARM_IDS, type FarmId, type FarmMode, type ItemId, type QuestId } from '../content/ids.ts';
+import { FARM_IDS, type FarmId, type FarmMode, type ItemId } from '../content/ids.ts';
 import type { Actor, FarmView, FarmsApi, Game, Interactable, SimSystem } from '../api.sim.ts';
 import { distance2d } from '../move.sim.ts';
-import { PUMPED_FIELD, readSites, type Site } from './sites.sim.ts';
+import { readSites, type Site } from './sites.sim.ts';
 
 /** Seconds between two readings of the ground. */
 const READ_EVERY = 2;
@@ -80,8 +80,6 @@ export function createLegacyFarms(game: Game): { api: FarmsApi; system: SimSyste
   const lamps: Vec3[] = [];
   let readIn = 0;
   let wired = false;
-  /** Seconds the hero has stood away from a terrace that runs itself. */
-  let standing = 0;
   /** The day Bramble last shed a tusk tip on the gatepost, or 0 before he came home. */
   let tuskDay = 0;
 
@@ -112,11 +110,6 @@ export function createLegacyFarms(game: Game): { api: FarmsApi; system: SimSyste
 
   const taking = (id: FarmId): boolean => farms.get(id)?.view.mode === 'take';
   const hasBook = (): boolean => flags.is(ALMANAC_BOOK.flag) || (sys.inventory?.count(ALMANAC_BOOK.item) ?? 0) > 0;
-  /** Finishes a quest step, only while it is the open step: a farm built early finishes it the moment it opens. */
-  const step = (quest: QuestId, id: string): void => {
-    if (flags.get(FLAG.questStep(quest)) === id) flags.set(FLAG.step(quest, id), true);
-  };
-  const knows = (page: string, fact: string): boolean => sys.almanac?.page(page)?.facts.some((f) => f.id === fact && f.known) ?? false;
 
   // ------------------------------------------------------------------------------------ goods
 
@@ -137,13 +130,13 @@ export function createLegacyFarms(game: Game): { api: FarmsApi; system: SimSyste
     }
   }
 
+  /** True while a Take pays its lump: the only goods this reader still hands out, straight into the bag. */
+  let paying = false;
   function give(farm: Farm, item: ItemId, count: number, at: Vec3): void {
-    if (count <= 0) return;
-    sys.machines?.drop(item, count, at);
-    events.emit('good.made', { farm: farm.view.id, item, count, at: { x: at.x, y: at.y, z: at.z } });
-    const p = game.player.pos;
-    const page = farm.site ? farmDef(farm.view.id).page : '';
-    if (page && hasBook() && distance2d(p, at) <= WATCH) sys.almanac?.learn(page, 'gives');
+    // The land makes every good now (land-system.sim.ts). The old rules only keep their views and Take's lump.
+    if (count <= 0 || !paying) return;
+    sys.inventory?.add(item, count, at);
+    void farm;
   }
 
   /** One drop the creatures made, if today's rate has room for it. */
@@ -321,18 +314,17 @@ export function createLegacyFarms(game: Game): { api: FarmsApi; system: SimSyste
       if (farm && !farm.site) farm.site = site;
     }
     for (const farm of farms.values()) update(farm);
-    quests(sites);
+    // The quest steps read the land's flags now (slice S3): the old rules finish none.
+    void sites;
   }
 
   function update(farm: Farm): void {
     const view = farm.view;
     const site = farm.site;
     const id = view.id;
-    if (site?.built && !flags.is(FLAG.farmBuilt(id))) {
-      flags.set(FLAG.farmBuilt(id), true);
-      events.emit('farm.built', { farm: id });
-    }
-    view.built = flags.is(FLAG.farmBuilt(id));
+    // `farm.<id>.built` is the land's now, set at the first got. A layout the old rule reads still shows as built
+    // here, so the Heartstone's old count holds until it reads pips (slice S7).
+    view.built = flags.is(FLAG.farmBuilt(id)) || site?.built === true;
     view.away = farm.awayUntil > 0 ? Math.max(0, farm.awayUntil - game.clock.day) : 0;
     view.at = site ? site.center : null;
     view.take = site && farmDef(id).takes && farm.awayUntil === 0 ? site.take : 0;
@@ -365,43 +357,6 @@ export function createLegacyFarms(game: Game): { api: FarmsApi; system: SimSyste
     if (site?.built && view.rate > 0 && hasBook()) sys.almanac?.learn(farmDef(id).page, 'proved');
   }
 
-  /** The quest steps a farm finishes. */
-  function quests(sites: readonly Site[]): void {
-    const get = (id: FarmId) => farms.get(id) as Farm;
-    const machines = sys.machines;
-    if (knows('mossling', 'comes')) step('kitchen', 'mosslings');
-    if (knows('burrower', 'comes')) step('copper', 'burrower');
-    if (flags.is(FLAG.farmBuilt('moss'))) step('kitchen', 'pen');
-    if (flags.is(FLAG.farmBuilt('quill'))) step('bench', 'posts');
-    if (flags.is(FLAG.farmBuilt('seed'))) step('copper', 'hedge');
-    if (get('copper').site?.score.symptom === 'Every burrower comes up in your carrots.') step('copper', 'bait');
-    if (flags.is(FLAG.farmBuilt('bee')) && get('bee').view.rate > 0) step('echo', 'bees');
-    if (machines?.turning()) step('uphill', 'wheel');
-    if (get('spring').view.built && get('spring').view.best > 0) step('uphill', 'pit');
-    if (flags.is(FLAG.farmBuilt('pond'))) step('uphill', 'slick');
-    if (get('field').view.best > PUMPED_FIELD) step('uphill', 'terrace');
-    if (flags.is(FLAG.farmBuilt('rope'))) step('lights', 'hatch');
-    if (flags.is(FLAG.farmBuilt('dust'))) step('lights', 'trap');
-    if (made.has('sensor') && made.has('switch_lamp')) step('lights', 'sensors');
-    const lit = lamps.length + (machines?.parts().filter((p) => p.kind === 'switch_lamp').length ?? 0);
-    if (lit >= 6 && get('copper').view.living) step('lights', 'ring');
-    const arms = machines?.parts().filter((p) => p.kind === 'harvester_arm' && p.state === 'working') ?? [];
-    if (arms.length) step('itself', 'arms');
-    // Chutes down the terrace to a collector chest that holds its wheat.
-    const chests = machines?.parts().filter((p) => p.kind === 'collector_chest') ?? [];
-    const fed = chests.some((chest) => (machines?.chest(chest.id) ?? []).some((s) => s.id === 'wheat') && machines?.parts().some((c) => c.kind === 'chute' && Math.abs(c.x - chest.x) + Math.abs(c.z - chest.z) <= 1));
-    if (fed) step('itself', 'chutes');
-    void sites;
-  }
-
-  function stand(dt: number): void {
-    if (flags.get(FLAG.questStep('itself')) !== 'stand') return;
-    const field = farms.get('field')?.view.at;
-    // Stand back: twenty blocks from the terrace for half a minute while its arms cut and its chutes carry.
-    standing = field && distance2d(game.player.pos, field) > 20 ? standing + dt : 0;
-    if (standing >= 30) step('itself', 'stand');
-  }
-
   // ------------------------------------------------------------------------------------ give or take
 
   function setMode(id: FarmId, mode: FarmMode): boolean {
@@ -412,7 +367,9 @@ export function createLegacyFarms(game: Game): { api: FarmsApi; system: SimSyste
       if (farm.awayUntil > 0 || !farm.site) return false;
       const lump = farm.site.take;
       farm.view.mode = 'take';
+      paying = true;
       pay(farm, lump);
+      paying = false;
       farm.awayUntil = game.clock.day + AWAY_DAYS;
       farm.paid = 0;
       farm.carry = 0;
@@ -517,7 +474,6 @@ export function createLegacyFarms(game: Game): { api: FarmsApi; system: SimSyste
           if (farm.watched >= FEARS_AFTER) sys.almanac?.learn(page, 'fears');
         }
       }
-      stand(dt);
     },
     save(): FarmsSave {
       return {

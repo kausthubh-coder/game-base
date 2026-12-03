@@ -36,6 +36,8 @@ export function createFarms(game: Game, bounds: LandBounds = FARMLAND): { api: F
   const land = createLandSystem(game, bounds);
   const { flags } = game;
   LANDS.set(game, land);
+  /** The living value last worked out for each farm id. */
+  const living = new Map<FarmId, boolean>();
 
   /** Lays the land's best farm of each id over the old reader's view, and writes the living flag. */
   function merge(view: FarmView) {
@@ -51,8 +53,11 @@ export function createFarms(game: Game, bounds: LandBounds = FARMLAND): { api: F
       if (!view.tag) view.tag = `${round1(best.perMinute)} a minute`;
       if (!view.sub) view.sub = `${best.pips} ${best.pips === 1 ? 'pip' : 'pips'}${best.handsFree ? ', hands-free' : ''}`;
     }
+    // Written only when the merged value changes, so a flag a quest skip set stays until the farm itself changes.
     const flag = FLAG.farmLiving(view.id);
-    if (flags.get(flag) !== view.living && (view.living || flags.get(flag) !== undefined)) flags.set(flag, view.living);
+    const was = living.get(view.id);
+    living.set(view.id, view.living);
+    if (was === undefined ? view.living && flags.get(flag) === undefined : was !== view.living) flags.set(flag, view.living);
   }
 
   const api: FarmsApi = {
@@ -76,6 +81,7 @@ export function createFarms(game: Game, bounds: LandBounds = FARMLAND): { api: F
     },
     load(data) {
       const save = data as Partial<FarmsSaveV2> | Partial<FarmsSave> | null;
+      living.clear();
       if (save && save.version === 2) {
         legacy.system.load?.((save as FarmsSaveV2).legacy);
         land.load((save as FarmsSaveV2).land);

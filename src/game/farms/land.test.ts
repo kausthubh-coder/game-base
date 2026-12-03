@@ -9,6 +9,7 @@ import { createLandSystem } from './land-system.sim.ts';
 import { landOf } from './index.sim.ts';
 import { sampleColumn } from './sampler.sim.ts';
 import { FARMLAND_CUT } from '../content/farmland.ts';
+import { FARM_PLAN } from '../content/region.ts';
 import { World } from '../../features/world/world.sim.ts';
 
 /** The grant's ground: a block on it is at y 21, and things stand at y 22. */
@@ -19,6 +20,12 @@ const WATER = blockId('water');
 /** The day-one trench, as the replay digs it: x 8 to 17 along z -229, from the pond's pool to the arrival field. */
 const TRENCH = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
 const TRENCH_Z = -229;
+/** The lesson stone of the land's plan, under its own oak, and the two tiles that join it to the trench. */
+const [LX, LZ] = FARM_PLAN.lesson.stone;
+const LESSON_DIGS = FARM_PLAN.lesson.dig;
+const lessonDigs = (p: Play) => {
+  for (const [x, z] of LESSON_DIGS) dig(p, x, z);
+};
 
 const n = (p: Play, flag: string) => Number(p.game.flags.get(flag) ?? 0);
 const boardOf = (p: Play): Board => {
@@ -107,14 +114,14 @@ describe('the land', () => {
 
   test('one fence beside a dry stone makes nothing in 5 minutes, and farm.moss.got stays 0', () => {
     const p = homestead();
-    flushStone(p, 12, -226);
     p.sys.inventory.add('fence', 1);
-    p.teleport({ x: 13.5, z: -224.5 });
+    p.teleport({ x: LX + 1.5, z: LZ + 2.5 });
     p.take('fence');
-    expect(p.use(13, G, -226)).toBe(true);
+    expect(p.use(LX + 1, G, LZ)).toBe(true);
     away(p);
     p.advance(300);
-    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ surface: 'stone', water: 'dry', moss: 0 });
+    expect(p.sys.farms.tile?.(LX, LZ)).toMatchObject({ surface: 'stone', water: 'dry', moss: 0 });
+    expect(p.sys.farms.tile?.(LX + 1, LZ)).toMatchObject({ part: 'fence' });
     expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
     expect(n(p, FARM_FLAG.got('moss'))).toBe(0);
   });
@@ -133,32 +140,31 @@ describe('the land', () => {
   test('two digs to the lesson stone: a Mossling comes, sheds, and walking over the tuft sets farm.moss.got to 1', () => {
     const p = homestead();
     trench(p);
-    // The lesson stone: flush, roofed, three tiles south of the trench, dry on the untouched land.
-    flushStone(p, 12, -226);
-    roof(p, 12, -226);
     away(p);
-    p.advance(2);
-    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ water: 'dry', light: 'none' });
-    dig(p, 12, -228);
-    dig(p, 12, -227);
+    // The land settles first, as it has long before a player reaches the pond: the wild stones take their
+    // Mosslings and the arrival clock (one every 10 s while a stone is free) stands at zero.
+    p.advance(30);
+    // The lesson stone is in shade under its oak, and dry until the two digs reach it.
+    expect(p.sys.farms.tile?.(LX, LZ)).toMatchObject({ surface: 'stone', water: 'dry', light: 'none' });
+    lessonDigs(p);
     away(p);
     const dug = p.game.clock.seconds;
     p.advance(0.2);
-    expect(p.sys.farms.tile?.(12, -226)).toMatchObject({ water: 'damp', light: 'none' });
+    expect(p.sys.farms.tile?.(LX, LZ)).toMatchObject({ water: 'damp', light: 'none' });
     const b = boardOf(p);
-    const stone = b.index(12, -226);
+    const stone = b.index(LX, LZ);
     const coming = () => b.run.s.actors.some((a) => a.kind === 'mossling' && a.target === stone && a.mood !== 'seek');
-    expect(p.until(coming, 12)).toBe(true);
+    expect(p.until(coming, 2)).toBe(true);
     const came = p.game.clock.seconds - dug;
     const shed = () => b.run.s.goods.some((g) => g.at === stone);
-    expect(p.until(shed, 20)).toBe(true);
+    expect(p.until(shed, 12 - came)).toBe(true);
     const shedAt = p.game.clock.seconds - dug;
     // Recorded for the report: how long the Mossling took to come and to shed after the second dig.
     console.log(`lesson stone: a Mossling left Seek for it ${came.toFixed(1)} s and shed ${shedAt.toFixed(1)} s after the second dig`);
     expect(n(p, FARM_FLAG.made('moss'))).toBe(1);
     expect(n(p, FARM_FLAG.got('moss'))).toBe(0);
     const before = p.count('moss_fiber');
-    p.teleport({ x: 12.5, z: -225.6 });
+    p.teleport({ x: LX + 0.5, z: LZ + 0.4 });
     p.advance(0.1);
     expect(p.count('moss_fiber')).toBe(before + 1);
     expect(n(p, FARM_FLAG.got('moss'))).toBe(1);
@@ -169,11 +175,8 @@ describe('the land', () => {
   test('three designs pass the pen step: the lesson stone, a slab under a roof, a drained row', () => {
     const designs: [string, (p: Play) => number[]][] = [
       ['the lesson stone', (p) => {
-        flushStone(p, 12, -226);
-        roof(p, 12, -226);
-        dig(p, 12, -228);
-        dig(p, 12, -227);
-        return [12];
+        lessonDigs(p);
+        return [LX];
       }],
       ['a slab under a roof, set on the ground beside the trench', (p) => {
         p.teleport({ x: 14.5, z: -225.5 });
@@ -250,10 +253,7 @@ describe('the land', () => {
   test('a save in mid-cycle, loaded, gives the same next 600 steps, and the save is small', () => {
     const p = homestead();
     trench(p);
-    flushStone(p, 12, -226);
-    roof(p, 12, -226);
-    dig(p, 12, -228);
-    dig(p, 12, -227);
+    lessonDigs(p);
     away(p);
     p.advance(17.35);
     const save = p.save();

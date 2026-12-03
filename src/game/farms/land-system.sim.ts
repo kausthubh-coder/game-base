@@ -6,11 +6,13 @@ import { blockId } from '../../content/blocks.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import { World, buildChunk } from '../../features/world/world.sim.ts';
 import { footprint } from '../content/placeables.ts';
-import { FARMLAND, LAND_CROP_SCALE, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, isDark, type LandBounds } from '../content/farmland.ts';
+import { FARMLAND, FOX_DEN, LAND_CROP_SCALE, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, isDark, type LandBounds } from '../content/farmland.ts';
 import { FLAG } from '../content/flags.ts';
-import type { FarmId, ItemId } from '../content/ids.ts';
+import { FARM_IDS, type FarmId, type ItemId } from '../content/ids.ts';
+import { farmDef } from '../content/farms.ts';
+import { ALMANAC_BOOK } from '../content/almanac.ts';
 import type {
-  Actor as GameActor, FarmsApi, FoundFarm, Game, LandCreature, LandGood, LandSound, LandTile, Stack,
+  Actor as GameActor, FarmsApi, FlagValue, FoundFarm, Game, LandCreature, LandGood, LandSound, LandTile, Stack,
 } from '../api.sim.ts';
 import { take } from '../farming-lab/goods.sim.ts';
 import { labChests, type ChestPort } from '../farming-lab/chests.sim.ts';
@@ -340,6 +342,16 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
 
   // ------------------------------------------------------------------------------------ events and flags
 
+  const hasBook = (): boolean => flags.is(ALMANAC_BOOK.flag) || (sys.inventory?.count(ALMANAC_BOOK.item) ?? 0) > 0;
+  /** The farm of the good made last on a tile: what the creature seen there gave. */
+  const seenFarm = (b: Board, at: number): FarmId | null => {
+    const ev = b.run.s.events;
+    for (let k = ev.length - 1; k >= 0; k--) {
+      const e = ev[k];
+      if (e.kind === 'made' && e.at === at) return FARM_OF_ITEM[e.item] ?? null;
+    }
+    return null;
+  };
   const worldAt = (b: Board, i: number): Vec3 => ({ x: b.colX(i) + 0.5, y: b.run.s.tiles[i].h + 1, z: b.colZ(i) + 0.5 });
 
   function hear(b: Board, list: readonly LabEvent[]) {
@@ -360,7 +372,15 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
         if (!flags.is(FARM_FLAG.built(info.farm))) flags.set(FARM_FLAG.built(info.farm), true);
         events.emit('good.got', { farm: info.farm, item: e.item as ItemId, count: e.count, by: e.by === 'hand' ? 'hand' : 'chest', at: worldAt(b, e.at) });
       } else if (e.kind === 'seen') {
-        if (e.by !== 'wheat' && !flags.is(FARM_FLAG.seen(e.by))) flags.set(FARM_FLAG.seen(e.by), true);
+        if (e.by === 'wheat') continue;
+        if (!flags.is(FARM_FLAG.seen(e.by))) flags.set(FARM_FLAG.seen(e.by), true);
+        // Seeing a creature give fills its field book page.
+        const farm = seenFarm(b, e.at);
+        if (farm && hasBook()) {
+          const page = farmDef(farm).page;
+          sys.almanac?.learn(page, 'comes');
+          sys.almanac?.learn(page, 'gives');
+        }
       }
     }
     // A made event matters only while a good of it is loose or held.
@@ -370,13 +390,19 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     }
   }
 
-  const setNum = (flag: string, n: number) => {
-    if (flags.get(flag) !== n) flags.set(flag, n);
+  /**
+   * The value this system last worked out for each flag it keeps. A flag is written only when that value changes,
+   * so a flag a quest skip or a test set stays until the land itself changes it. The first value worked out after a
+   * load is only written over a flag nobody has set.
+   */
+  const computed = new Map<string, FlagValue>();
+  const keep = (flag: string, value: FlagValue) => {
+    const was = computed.get(flag);
+    computed.set(flag, value);
+    if (was === undefined ? flags.get(flag) === undefined && value !== 0 && value !== false : was !== value) flags.set(flag, value);
   };
-  const setTrue = (flag: string, on: boolean) => {
-    if (on && !flags.is(flag)) flags.set(flag, true);
-    else if (!on && flags.get(flag) === true) flags.set(flag, false);
-  };
+  const setNum = (flag: string, n: number) => keep(flag, n);
+  const setTrue = (flag: string, on: boolean) => keep(flag, on);
 
   function count(b: Board) {
     farms = b.farms();
@@ -410,7 +436,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     setNum(FARM_FLAG.allLiving, found.length);
     setNum(FARM_FLAG.allPips, found.reduce((n, f) => n + f.pips, 0));
     setNum(FARM_FLAG.handsFree, found.filter((f) => f.handsFree).length);
-    for (const id of new Set(found.map((f) => f.id))) if (id) setNum(FARM_FLAG.pips(id), found.find((f) => f.id === id)?.pips ?? 0);
+    for (const id of FARM_IDS) setNum(FARM_FLAG.pips(id), found.find((f) => f.id === id)?.pips ?? 0);
     for (const f of farms) {
       const was = freeFor.get(f.origin) ?? 0;
       freeFor.set(f.origin, f.handsFree ? was + EVERY / 20 : 0);
@@ -436,7 +462,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       if (!on || b.run.s.actors.some((a) => a.kind === kind)) continue;
       const home = LAND_HOMES[kind];
       const i = home ? b.index(home.x, home.z) : -1;
-      if (i >= 0) b.spawn(kind, i, kind === 'fox' ? { home: i } : {});
+      const den = b.index(FOX_DEN.x, FOX_DEN.z);
+      if (i >= 0) b.spawn(kind, i, kind === 'fox' && den >= 0 ? { home: den } : {});
     }
   }
 
@@ -695,6 +722,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       wetBefore = null;
       unwritten.clear();
       stale.clear();
+      computed.clear();
       pending = save?.version === 1 && save.board ? save : null;
       if (!pending) {
         made.clear();
