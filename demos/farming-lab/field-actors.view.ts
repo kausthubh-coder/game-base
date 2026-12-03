@@ -98,6 +98,8 @@ const KEYS = [
   [1, 4, -13],
   [0, 0, -10],
 ] as const;
+/** The tile step of each heading: east, south, west, north. */
+const HEADING = [1, WIDTH, -1, -WIDTH] as const;
 /** Seconds a new good bounces with a puff beside it. */
 const POP = 0.6;
 
@@ -370,7 +372,7 @@ export function fieldActors(scene: THREE.Scene, camera: THREE.Camera, mosslingRe
     // Face the way it moves, or what it looks at; a seeking creature turns its head slowly from side to side.
     const toward =
       a.kind === 'gearling' && a.mood === 'go'
-        ? a.at + [1, WIDTH, -1, -WIDTH][a.dir & 3]
+        ? a.at + HEADING[a.dir & 3]
         : a.path.length
           ? a.path[0]
           : a.mood === 'blocked'
@@ -408,16 +410,16 @@ export function fieldActors(scene: THREE.Scene, camera: THREE.Camera, mosslingRe
     if (a.kind === 'thistlehog' && a.n > 0) {
       const fan = a.n <= 3 ? INNER : WIDE;
       for (let q = 0; q < Math.min(a.n, fan.length); q++) {
-        const [piece, dx, dy, s] = fan[q];
-        const p = m < 0 ? 2 - piece : piece;
-        const cell = QUILL + p;
-        beside(body, cell, ax, ay + lift, az, dx * px * m, head - (dy + s / 2) * px, 0.06, (s * px) / fill[cell]);
+        const quill = fan[q],
+          s = quill[3];
+        const cell = QUILL + (m < 0 ? 2 - quill[0] : quill[0]);
+        beside(body, cell, ax, ay + lift, az, quill[1] * px * m, head - (quill[2] + s / 2) * px, 0.06, (s * px) / fill[cell]);
       }
     }
     if (a.kind === 'gearling' && held) {
-      const [piece, dx, dy] = KEYS[a.n ? 2 : a.m >= 3 ? 1 : 0];
-      const cell = KEY + piece;
-      beside(body, cell, ax, ay + lift, az, dx * px * m, head - (dy + 7.5) * px, 0.06, (15 * px) / fill[cell], m < 0);
+      const key = KEYS[a.n ? 2 : a.m >= 3 ? 1 : 0],
+        cell = KEY + key[0];
+      beside(body, cell, ax, ay + lift, az, key[1] * px * m, head - (key[2] + 7.5) * px, 0.06, (15 * px) / fill[cell], m < 0);
     }
     if (a.kind === 'rootsnare')
       for (const v of a.marks) {
