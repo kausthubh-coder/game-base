@@ -58,7 +58,7 @@ Kausthubh set this on 2026-11-29. It replaces the split in the `coordinate-game`
 | FC-S9a | Creature poses, bubbles, goods icons | Sol | `round/fc-s9-sprites` | `public/assets/**` new files | merged cf36bcf4: 60 poses, 7 need bubbles, meters, 2 icons |
 | B1 | Fix the six bugs S4 found: phone Continue, bridge rail, breakfast marker, hold to skip, Lodge prompt, dotted lines | Opus | `round/fixes-1` | anything outside the farming slices | wave 3b, started 12-03 |
 | F6 | The new poses, bubbles and meters in the lab; wet ground and a tile grid readable again | Opus | `round/lab-poses` | lab `*.view.ts` | wave 3b, started 12-03 |
-| FC-S8 | Farm parts as game models (part models first; ground and water after FC-S6) | Astra | `round/fc-s8` | `src/features/props/builders/farm/**` | wave 3b, started 12-03 |
+| FC-S8 | Farm parts as game models (part models first; ground and water after FC-S6) | Astra | `round/fc-s8` | `src/features/props/builders/farm/**` | part models merged bf24d3b2: 12 props, 24 states, 37 V3 parts at 9 draws / 7,086 triangles at low; ground and water wait on FC-S6 |
 
 **Wave 3 (2026-12-03).** His words: "just implement the farm labs or new farm stuff and implement the rest of the
 game and make it better use a bunch of agents dont care about usage limits care about computer resources ... use
