@@ -314,10 +314,11 @@ export function install(view: GameView): void {
     event.stopPropagation();
     end();
   });
-  box.addEventListener('pointerdown', (event) => {
-    if ((event.target as Element).closest('button')) return;
-    press();
-  });
+  // A press anywhere on the film starts the hold, the pill too: its ring fills while the finger stays down, and
+  // the film ends when it is full. A short click on the pill still skips at once.
+  box.addEventListener('pointerdown', press);
+  // A long press on a phone is the hold, not a menu for the page.
+  box.addEventListener('contextmenu', (event) => event.preventDefault());
   window.addEventListener('pointerup', letGo);
   window.addEventListener('pointercancel', letGo);
   box.addEventListener('pointermove', () => { lastInput = now; }, { passive: true });
