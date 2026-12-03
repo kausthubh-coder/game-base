@@ -19,7 +19,7 @@ Read before a large change:
 
 ## Commands
 
-Every task in a new worktree starts with the `worktree-game` skill. Run `bun tools/setup.mjs` to repair it, `bun tools/doctor.mjs --quick` to inspect it, and `bun tools/remove-worktree.mjs <path>` from another checkout to remove a merged worktree. Say done only after the `verify-game` skill. Ship only with the `ship-game` skill, when Kausthubh says so.
+Every task in a new worktree starts with the `worktree-game` skill. Run `bun tools/setup.mjs` to repair it, `bun tools/doctor.mjs --quick` to inspect it, and `bun tools/remove-worktree.mjs <path> [--into origin/<branch>]` from another checkout to remove a worktree merged into main (or the named pushed branch). Say done only after the `verify-game` skill. Ship only with the `ship-game` skill, when Kausthubh says so.
 
 ## Skills
 
