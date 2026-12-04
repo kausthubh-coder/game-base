@@ -260,8 +260,18 @@ async function approachDax() {
   throw Error('could not approach moving Dax');
 }
 async function jobDax(job,target){
-  await approachDax();await wait(s=>s.prompt==='Talk to Dax','Dax prompt');
-  await press('KeyE');await click(`[data-job="${job}"]`);
+  const card=page.locator('[data-key="home:card:dax"]');
+  for(let attempt=0;attempt<5;attempt++){
+    await approachDax();
+    await press('KeyE');
+    if(await card.isVisible())break;
+    const state=await read();
+    if(state.talk)await dialogue('dax-before-'+job);
+    else if(await page.locator('.hp-jobs:visible').count())await press('Escape');
+    else await page.waitForTimeout(250);
+  }
+  must(await card.isVisible(),'Dax did not open his job card for '+job);
+  await click(`[data-key="home:card:dax"] [data-job="${job}"]`);
   await page.getByRole('button',{name:/Walk Dax to/}).click();
   record({type:'assign-job',who:'dax',job});await walk(...target);
   await wait(s=>s.flags['job.dax']===job,'Dax '+job);
