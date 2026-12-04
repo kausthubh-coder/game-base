@@ -8,7 +8,7 @@
 // stand. What the lab adds so a rig reads at the fight's zoom (a ring under it, a light) is drawn by `draw.ts`
 // on the ground, not here.
 import * as THREE from 'three';
-import { buildProp, preloadProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import type { PlacedKind, Rig } from '../fight/fight.sim.ts';
 import type { GameView } from '../shell/view.ts';
 import { worldProps } from '../worldview/props.ts';

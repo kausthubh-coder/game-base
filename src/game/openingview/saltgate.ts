@@ -8,7 +8,7 @@ import muralArt from '../../../demos/opening/art/mural.webp?url';
 import { PROPS as MODELS, propDef } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { paint } from '../../features/painted/index.ts';
-import { buildProp, preloadProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import { PROPS, SALTGATE, SPOTS } from '../content/saltgate.ts';
 import { saltgateAt } from '../opening/land.sim.ts';
 import type { GameView } from '../shell/view.ts';

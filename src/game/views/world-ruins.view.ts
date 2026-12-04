@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { propDef, type PropKind } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
-import { createProps } from '../../features/props/index.ts';
+import { createProps } from '../../features/props/runtime.ts';
 import { paint, shared } from '../../features/painted/index.ts';
 import { vaultKeystone, vaultMemoryStone, vaultMovingParts } from '../../features/props/builders/vault-mechanisms.ts';
 import { oldGateParts } from '../../features/props/builders/group-2.ts';

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildProp } from '../../features/props/index.ts';
+import { buildProp } from '../../features/props/runtime.ts';
 import type { QuestStepView } from '../api.sim.ts';
 import { MOSS_PEN_DIRECTIONS } from '../content/quests.ts';
 import type { GameView, ScreenPoint } from '../shell/view.ts';

@@ -18,7 +18,7 @@ import * as THREE from 'three';
 import { BLOCKS } from '../../content/blocks.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import { QUALITY } from '../../content/quality.ts';
-import { buildProp, preloadProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import { SOLID } from '../../features/world/chunk.sim.ts';
 import { emptyHit } from '../../features/world/index.ts';
 import type { BuildPlan, CellVerdict, PlaceableDef, StrokeKind, Systems } from '../api.sim.ts';

@@ -8,7 +8,7 @@
 // with what was drawn.
 import type { Placed, Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
-import { preloadProp } from '../../features/props/index.ts';
+import { preloadProp } from '../../features/props/runtime.ts';
 import { footprint } from '../content/placeables.ts';
 import { worldProps } from '../worldview/props.ts';
 

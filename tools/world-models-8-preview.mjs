@@ -3,7 +3,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { launchChrome } from './lib/chrome.mjs';
 import * as THREE from 'three';
-import { buildProp, propExtras } from '../src/features/props/all.ts';
+import { buildProp, propExtras } from '../src/features/props/index.ts';
 import assert from 'node:assert/strict';
 const measurements=[];
 for(const kind of ['rockArch','boulders','fallenGiant','stiltHut','boardwalk']) {
@@ -37,7 +37,7 @@ writeFileSync(`${out}/geometry-checks.json`,JSON.stringify({measurements,opening
 await sharp('public/assets/sprites/hero.png').extract({left:0,top:0,width:128,height:128}).trim().png().toFile(`${out}/hero.png`);
 writeFileSync(`${out}/preview.html`, `<!doctype html><html><body style="margin:0"><script type="module">
 import * as THREE from '/node_modules/three/build/three.module.js';
-import { createProps, buildProp } from '/src/features/props/all.ts';
+import { createProps, buildProp } from '/src/features/props/index.ts';
 import { createSky } from '/src/features/sky/index.ts';
 import { calmNoon } from '/src/engine/types.ts';
 import { flatWorld } from '/src/engine/world-query.ts';

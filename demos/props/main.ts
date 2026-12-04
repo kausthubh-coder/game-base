@@ -13,7 +13,7 @@ import { PROPS, PROP_KINDS, propDef, propLight, type PropGroup, type PropKind } 
 import type { ViewContext } from '../../src/engine/system.ts';
 import { calmNoon, type Quality } from '../../src/engine/types.ts';
 import { flatWorld } from '../../src/engine/world-query.ts';
-import { buildProp, createProps, propExtras, scatter } from '../../src/features/props/all.ts';
+import { buildProp, createProps, propExtras, scatter } from '../../src/features/props/index.ts';
 import { createSky } from '../../src/features/sky/index.ts';
 import { createWaterMaterial, type Water } from '../../src/features/water/index.ts';
 import { createGround, LAND, SIZE, type Ground } from './ground.ts';

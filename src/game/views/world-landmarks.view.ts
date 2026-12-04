@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { PROPS, propDef } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { paint } from '../../features/painted/index.ts';
-import { buildProp, preloadProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import { darkness } from '../../features/props/light.sim.ts';
 import { groundHeight } from '../../features/world/index.ts';
 import { hallDoorParts } from '../../features/props/builders/group-3.ts';

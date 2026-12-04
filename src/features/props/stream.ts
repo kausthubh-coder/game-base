@@ -65,6 +65,23 @@ for (const { builder } of Object.values(PROPS)) {
   else if (builder.startsWith('vault')) groups.set(builder, rooms);
 }
 
+// Keep pending placements alive across a lost connection. Programming errors still surface immediately.
+async function fetchKit<T>(load: () => Promise<T>): Promise<T> {
+  let delay = 1000;
+  for (;;) {
+    try {
+      return await load();
+    } catch (error) {
+      if (typeof window === 'undefined' || !(error instanceof TypeError) || !/fetch|load.*module|import.*module/i.test(error.message)) throw error;
+      if (delay === 1000) console.warn('Could not fetch the prop kit. Retrying.', error);
+      await new Promise(resolve => setTimeout(resolve, delay));
+      delay = Math.min(15000, delay * 2);
+    }
+  }
+}
+
+export const loadMachineKit = () => fetchKit(() => import('./builders/parts.ts'));
+
 const pending = new Map<Load, Promise<void>>();
 /** Undefined means buildProp can run synchronously. Concurrent requests share one import. */
 export function preloadProp(kind: string): Promise<void> | undefined {
@@ -74,7 +91,7 @@ export function preloadProp(kind: string): Promise<void> | undefined {
   if (!load) throw new Error(`no builder group for ${name}`);
   let promise = pending.get(load);
   if (!promise) {
-    promise = load().then(module => {
+    promise = fetchKit(load).then(module => {
       for (const [key, owner] of groups) {
         if (owner !== load) continue;
         const builder = module[key];

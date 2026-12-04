@@ -20,7 +20,7 @@ mkdirSync(out, { recursive: true });
 writeFileSync(`${out}/geometry.json`,JSON.stringify(measures,null,2));
 const source = `
 import * as T from '/node_modules/three/build/three.module.js';
-import {createProps} from '/src/features/props/all.ts';
+import {createProps} from '/src/features/props/index.ts';
 import {createSky} from '/src/features/sky/index.ts';
 import {calmNoon} from '/src/engine/types.ts';
 import {flatWorld} from '/src/engine/world-query.ts';

@@ -8,7 +8,7 @@ import { updateMachineBounds } from './machine-bounds.ts';
 // Stationary pieces share one geometry rebuilt when their placements or models change. Moving or
 // wind-deformed pieces keep one instanced mesh per model and variant, on the same props material.
 import * as THREE from 'three';
-import { darkness } from '../../features/props/index.ts';
+import { darkness, loadMachineKit } from '../../features/props/runtime.ts';
 import type { PartKind } from '../../features/props/builders/parts.ts';
 import { createPropMaterial, paintedLightLive } from '../../features/props/material.view.ts';
 import type { MachinePart, MachineState, Systems } from '../api.sim.ts';
@@ -78,7 +78,7 @@ export function install(view: GameView): void {
     const p = view.playerPosition;
     const distance = Math.max(Math.abs(x - p.x), Math.abs(z - p.z));
     if (!kit && distance <= FAR + 48) {
-      loading ??= import('../../features/props/builders/parts.ts').then(module => { kit = module; }).finally(() => { loading = undefined; });
+      loading ??= loadMachineKit().then(module => { kit = module; }).finally(() => { loading = undefined; });
     }
     return distance <= FAR ? kit : undefined;
   }

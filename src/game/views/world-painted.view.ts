@@ -23,7 +23,7 @@ import type { EffectId } from '../../content/effects.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { PROPS } from '../../content/props.ts';
 import { STANDING_STONE, buildTree, createBackdrop, createBoulders, createBushes, createFarLand, createGrass, createImpostors, createLand, createShafts, createStand, createWater, createWilds, foliageMaterials, loadTextures, shared, type LandBlocks, type Nature, type Placement, type Sitter, type SkyWeather, type Stand, type TreeSpec } from '../../features/painted/index.ts';
-import { buildProp } from '../../features/props/index.ts';
+import { buildProp } from '../../features/props/runtime.ts';
 import { createCurrent } from '../../features/water/current.ts';
 import { BIOMES, RIVER, toWorld } from '../content/greenhollow.ts';
 import { biomeMix, blightAt } from '../region/greenhollow.sim.ts';

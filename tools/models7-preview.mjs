@@ -34,7 +34,7 @@ writeFileSync(`${out}/hero.png`, hero);
 writeFileSync(`${out}/index.html`, `<!doctype html><link rel="icon" href="data:,"/><style>body{margin:0;background:#e9dec8}canvas{display:block}#label{position:absolute;top:20px;left:24px;font:18px sans-serif;color:#493335}</style><div id="label"></div><script type="module" src="./fixture.js"></script>`);
 writeFileSync(`${out}/fixture.js`, `
 import * as T from 'three';
-import {createProps} from '/src/features/props/all.ts';
+import {createProps} from '/src/features/props/index.ts';
 import {createSky} from '/src/features/sky/index.ts';
 import {calmNoon} from '/src/engine/types.ts';
 import {flatWorld} from '/src/engine/world-query.ts';

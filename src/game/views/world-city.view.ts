@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { PROPS, propDef } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { createFarBuildings, paint, type FarPart } from '../../features/painted/index.ts';
-import { buildProp, preloadProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import { cityTownMillParts } from '../../features/props/builders/city-buildings.ts';
 import { darkness } from '../../features/props/light.sim.ts';
 import { REGION } from '../content/region.ts';

@@ -19,7 +19,7 @@ writeFileSync(
   `${out}/preview.ts`,
   `
 import * as THREE from 'three';
-import {createProps} from '/src/features/props/all.ts';
+import {createProps} from '/src/features/props/index.ts';
 import {createSky} from '/src/features/sky/index.ts';
 import {calmNoon} from '/src/engine/types.ts';
 import {flatWorld} from '/src/engine/world-query.ts';

@@ -11,7 +11,7 @@ import { BUILDERS } from './builders/index.ts';
 import { jitterAt } from './jitter.sim.ts';
 import { darkness } from './light.sim.ts';
 import { paletteColors } from './palette.ts';
-import { createProps } from './all.ts';
+import { createProps } from './index.ts';
 import { scatter, type ScatteredProp } from './scatter.sim.ts';
 
 const each = PROP_KINDS.flatMap((kind) => PROPS[kind].variants.map((name, variant) => ({ kind, variant, label: `${kind} ${name}` })));

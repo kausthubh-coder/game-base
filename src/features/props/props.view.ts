@@ -26,7 +26,8 @@ import { propDef, type PropDef, type PropKind } from '../../content/props.ts';
 import type { ViewContext, ViewSystem } from '../../engine/system.ts';
 import type { Quality, Vec3 } from '../../engine/types.ts';
 import { QUALITY } from '../../content/quality.ts';
-import { buildProp, preloadProp } from './stream.ts';
+import { checkVariant } from './build-one.ts';
+import { buildProp as buildLoadedProp, preloadProp } from './stream.ts';
 import { extrasOf as propExtras } from './shape.ts';
 import { hash3, jitterAt, type Jitter } from './jitter.sim.ts';
 import { darkness } from './light.sim.ts';
@@ -184,7 +185,8 @@ const byRank = (a: Placed, b: Placed): number => a.rank - b.rank;
 const thinRank = (p: Placed): number => (p.model.def.group === 'plant' ? p.rank : -1);
 const SAME: Jitter = { turn: 0, size: 1, r: 1, g: 1, b: 1 };
 
-export function createProps(ctx: ViewContext, options: PropsOptions = {}): Props {
+export function createProps(ctx: ViewContext, options: PropsOptions = {}, synchronousBuilder?: typeof buildLoadedProp): Props {
+  const buildProp = synchronousBuilder ?? buildLoadedProp;
   const waiting = new Set<number>();
   const shadowLayer = options.shadowLayer ?? 30;
   const vary = options.vary ?? true;
@@ -495,8 +497,9 @@ export function createProps(ctx: ViewContext, options: PropsOptions = {}): Props
     place(kind, variant, position, rotation = 0, scale = 1) {
       const { x, y, z } = position;
       const handle = nextHandle++;
-      const loading = preloadProp(kind);
+      const loading = synchronousBuilder ? undefined : preloadProp(kind);
       if (loading) {
+        checkVariant(kind, variant, propDef(kind));
         waiting.add(handle);
         void loading.then(() => {
           if (waiting.delete(handle)) stand(handle, kind, variant, x, y, z, rotation, scale);

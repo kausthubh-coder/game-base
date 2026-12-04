@@ -5,7 +5,7 @@
 // behind them. A chunk's props stay true to its blocks: when a block in the chunk changes (tilled soil,
 // a placed block, a station), every prop whose ground is no longer what it grew on is taken away.
 // Nothing is scattered where the region says not to.
-import { preloadProp } from '../../features/props/index.ts';
+import { preloadProp } from '../../features/props/runtime.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import type { RegionProp } from '../api.sim.ts';
 import type { GameView, StandIn } from '../shell/view.ts';

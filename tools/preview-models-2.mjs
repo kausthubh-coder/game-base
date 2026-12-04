@@ -57,7 +57,7 @@ writeFileSync(
   resolve(out, 'scene.js'),
   `
 import * as T from '/node_modules/three/build/three.module.js';
-import {createProps,buildProp} from '/src/features/props/all.ts';
+import {createProps,buildProp} from '/src/features/props/index.ts';
 import {createSky} from '/src/features/sky/index.ts';
 import {calmNoon} from '/src/engine/types.ts';
 import {flatWorld} from '/src/engine/world-query.ts';
