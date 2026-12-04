@@ -114,7 +114,9 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
         lastTiles = tiles;
         mossSide = new Uint8Array(tiles.length);
       }
-      reserve(2 * Math.min(cols, 2 * radius + 1) * Math.min(depth, 2 * radius + 1));
+      // A wet tile can feed lower ditches on all four sides. The board's single flow
+      // index tells goods which branch to take; each downhill mouth still needs a face.
+      reserve(5 * Math.min(cols, 2 * radius + 1) * Math.min(depth, 2 * radius + 1));
       let count = 0;
       const a = buffer.array;
       for (let row = back; row <= front; row++) for (let col = left; col <= right; col++) {
@@ -122,7 +124,7 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
         const wet = land.water[i] === 1, damp = land.damp[i] === 1;
         const to = wet ? land.flow[i]! : -1;
         const radiusHere = width(land.reach[i]!);
-        let stain = 0, wetSides = 0, fallsIn = 0, fallSide = -1;
+        let stain = 0, wetSides = 0, fallsIn = 0, fallsOut = 0;
         for (let d = 0; d < 4; d++) {
           const nx = col + DX[d]!, nz = row + DZ[d]!, j = nz * cols + nx;
           wings[d] = 0;
@@ -133,8 +135,8 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
           wetSides |= 1 << d;
           if (!wet) continue;
           wings[d] = Math.min(radiusHere, width(land.reach[j]!));
-          if (land.flow[j] === i && n.h > t.h) fallsIn |= 1 << d;
-          if (to === j && n.h < t.h) fallSide = d;
+          if (t.surface === 'ditch' && n.h > t.h) fallsIn |= 1 << d;
+          if (n.surface === 'ditch' && n.h < t.h) fallsOut |= 1 << d;
         }
         if (!wet && !damp && !stain && t.surface === 'grass') continue;
         if (wetSides) mossSide[i] = wetSides;
@@ -157,11 +159,12 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
         edges.setXYZW(slot, stain, mossSide[i] || 1, fallsIn, Number(wet));
         stream.setXYZW(slot, to < 0 ? 0 : to % cols - col, to < 0 ? 0 : Math.floor(to / cols) - row, radiusHere, 0);
         mouths.setXYZW(slot, wings[0], wings[1], wings[2], wings[3]);
-        if (fallSide >= 0) {
-          const fall = count++;
+        for (let side = 0; fallsOut; side++, fallsOut >>= 1) {
+          if (!(fallsOut & 1)) continue;
+          const fall = count++, below = i + DZ[side]! * cols + DX[side]!;
           a.copyWithin(fall * STRIDE, slot * STRIDE, (slot + 1) * STRIDE);
-          column.setW(fall, fallSide);
-          heights.setY(fall, tiles[to]!.h + 0.88);
+          column.setW(fall, side);
+          heights.setY(fall, tiles[below]!.h + 0.88);
         }
       }
       geometry.instanceCount = count;

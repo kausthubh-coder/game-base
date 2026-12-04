@@ -2,7 +2,7 @@ import { blankTile, derive, emptyLand, makeGrid } from '../../src/game/farming-l
 import { MOSS, steps } from '../../src/game/farming-lab/numbers.sim.ts';
 import type { FarmPartPlacement } from '../../src/features/props/builders/farm/batch.ts';
 
-export const groundStates = ['dry soil', 'damp soil', 'churned', 'stubble', 'dry stone', 'damp stone', 'moss', 'flowing', 'still', 'drop', 'reach', 'awash'] as const;
+export const groundStates = ['dry soil', 'damp soil', 'churned', 'stubble', 'dry stone', 'damp stone', 'moss', 'flowing', 'still', 'drop', 'forked drop', 'reach', 'awash'] as const;
 export const partStates = {
   'roof clear': ['farmRoofPanel', 0], 'roof occupied': ['farmRoofPanel', 1],
   'bridge': ['farmPlankBridge', 0], 'gate shut': ['farmFloodgate', 0], 'gate open': ['farmFloodgate', 1],
@@ -60,9 +60,13 @@ export function fixture(name: string) {
   } else if (name in partStates) {
     const [kind,state] = partStates[name as keyof typeof partStates];
     parts.push({kind,state,x:2.5,y:1,z:1.5});
-  } else if (name === 'reach' || name === 'drop' || name === 'flowing' || name === 'still' || name === 'awash') {
+  } else if (name === 'reach' || name === 'drop' || name === 'forked drop' || name === 'flowing' || name === 'still' || name === 'awash') {
     const length = name === 'still' ? 2 : name === 'reach' ? 12 : 4;
-    channel(0,1,length,name === 'drop' ? 2 : Infinity);
+    channel(0,1,length,name === 'drop' || name === 'forked drop' ? 2 : Infinity);
+    if (name === 'forked drop') {
+      at(1,2).surface = 'ditch';
+      at(1,2).h = -1;
+    }
     if (name === 'awash') at(2,1).plant = 'wheat';
   } else {
     const center = at(2,1);
