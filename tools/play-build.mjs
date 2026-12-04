@@ -179,7 +179,9 @@ try {
   check('a click sets it down as it was shown', (await placed()).some((p) => p.kind === 'chest' && p.x === home.x + 4 && p.z === home.z - 4 && p.turns === 2), JSON.stringify(await placed()));
 
   // ---- a sprinkler, beside the lab's own patch of soil, which nothing has watered
-  const wetSoil = () => game(({ home }) => window.__game.view.game.systems.crops.soil().filter((s) => s.wet > 0 && s.x <= home.x - 4).map((s) => s.x - home.x).sort(), { home });
+  // Only the lab's patch west of the hero counts: the land's own damp soil far off (by the pond, ~59 west) is not the
+  // sprinkler's doing.
+  const wetSoil = () => game(({ home }) => window.__game.view.game.systems.crops.soil().filter((s) => s.wet > 0 && s.x <= home.x - 4 && s.x >= home.x - 12 && Math.abs(s.z - home.z) <= 8).map((s) => s.x - home.x).sort(), { home });
   await page.keyboard.press('6');
   await hover(-3, 3);
   check('the patch is dry before the sprinkler', (await wetSoil()).length === 0);
