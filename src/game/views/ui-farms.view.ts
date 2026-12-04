@@ -530,6 +530,7 @@ export function install(view: GameView): void {
   const feet = { x: 0, y: 0 }, head = { x: 0, y: 0 };
   const ordered: FoundFarm[] = [];
   let pass = 0;
+  const tagOrder = { pass: 0 };
   const keyOf = (f: FoundFarm): number => {
     const legacy = sites.indexOf(f);
     return legacy < 0 ? f.origin.x * 65536 + f.origin.z : Number.MIN_SAFE_INTEGER + legacy;
@@ -554,7 +555,7 @@ export function install(view: GameView): void {
       const leader = el('span', { class: 'fm-leader', 'aria-hidden': 'true' });
       root.append(leader);
       view.root.append(root);
-      tag = { leader, root, good, title, sub, pips: dots, free, good0: '', tenths: -1, pip: -1, handsFree: false, seen: 0, alive: 0, shown: true, line: new Int32Array(4).fill(-1 << 30), place: layout.register(root) };
+      tag = { leader, root, good, title, sub, pips: dots, free, good0: '', tenths: -1, pip: -1, handsFree: false, seen: 0, alive: 0, shown: true, line: new Int32Array(4).fill(-1 << 30), place: layout.register(root, tagOrder) };
       tags.set(key, tag);
     }
     return tag;
@@ -609,24 +610,34 @@ export function install(view: GameView): void {
 
   const plot = { x: 0, y: 0, w: 0, h: 0 };
   const corner = { x: 0, y: 0 };
-  // Reserve the part of the plot in view, including a creature and its bubble at the back.
-  // The tag can then sit on any free edge as the camera turns.
+  function includeTile(board: Board, i: number, height: number) {
+    const tx = board.colX(i) + .5, tz = board.colZ(i) + .5, h = board.run.s.tiles[i].h + 1;
+    if (view.project(tx, h, tz, corner)) {
+      plot.w = Math.max(plot.w, corner.x + 20); plot.h = Math.max(plot.h, corner.y + 16);
+      plot.x = Math.min(plot.x, corner.x - 20);
+    }
+    if (view.project(tx, h + height, tz, corner)) plot.y = Math.min(plot.y, corner.y - 12);
+  }
+  // Protect the visible beds, watercourse and creature bubbles as the camera turns.
   function protectPlot(board: Board | null, x: number, y: number, z: number) {
-    let left = point.x - 12, right = point.x + 12, top = point.y - 12, bottom = point.y + 12;
+    // Accumulate edges in screen space, then convert to the layout's width and height.
+    plot.x = point.x - 12; plot.w = point.x + 12;
+    plot.y = point.y - 12; plot.h = point.y + 12;
     if (board) {
-      const busy = board.run.land.busy;
-      for (let n = 0; n < busy.length; n++) {
-        const i = busy[n], tx = board.colX(i) + .5, tz = board.colZ(i) + .5;
-        if (Math.abs(tx - x) > 6 || Math.abs(tz - z) > 6) continue;
-        const h = board.run.s.tiles[i].h + 1;
-        if (view.project(tx, h, tz, corner)) {
-          left = Math.min(left, corner.x - 18); right = Math.max(right, corner.x + 18);
-          bottom = Math.max(bottom, corner.y + 12);
-        }
-        if (view.project(tx, h + 1.5, tz, corner)) top = Math.min(top, corner.y - 10);
+      const { busy, wet } = board.run.land;
+      for (let n = 0; n < busy.length + wet.length; n++) {
+        const isBed = n < busy.length, i = isBed ? busy[n] : wet[n - busy.length];
+        if (Math.abs(board.colX(i) + .5 - x) > 12 || Math.abs(board.colZ(i) + .5 - z) > 12) continue;
+        includeTile(board, i, isBed ? 1.5 : .2);
       }
-    } else if (view.project(x, y - 1, z, corner)) bottom = Math.max(bottom, corner.y + 10);
-    plot.x = left; plot.y = top; plot.w = right - left; plot.h = bottom - top;
+      const actors = board.run.s.actors;
+      for (let n = 0; n < actors.length; n++) {
+        const i = actors[n].at;
+        if (i >= 0 && Math.abs(board.colX(i) + .5 - x) <= 12 && Math.abs(board.colZ(i) + .5 - z) <= 12)
+          includeTile(board, i, 2);
+      }
+    } else if (view.project(x, y - 1, z, corner)) plot.h = Math.max(plot.h, corner.y + 10);
+    plot.w -= plot.x; plot.h -= plot.y;
   }
   /** Hides a tag no longer found, and keeps it for the next farm; one only out of reach is hidden. */
   function sweep(tag: Tag, key: number): void {
@@ -648,7 +659,7 @@ export function install(view: GameView): void {
     const me = view.playerPosition;
     const hidden = !view.started || open !== null || book.covered || book.menuOpen || game.player.busy;
     let heroProtected = false;
-    pass++;
+    tagOrder.pass = ++pass;
     for (let k = 0; k < ordered.length; k++) {
       const tag = tags.get(keyOf(ordered[k]));
       if (tag) tag.alive = pass;
@@ -661,7 +672,8 @@ export function install(view: GameView): void {
       const y = board && i >= 0 ? board.run.s.tiles[i].h + 1 : me.y;
       const dx = x - me.x, dz = z - me.z;
       const near = !hidden && dx * dx + dz * dz <= TAG_NEAR * TAG_NEAR;
-      const on = near ? view.project(x, y + 1.1 + view.lift(x, y, z), z, point) : null;
+      const oldSite = sites.includes(farm) && farm.id ? sys.farms?.get(farm.id)?.at : null;
+      const on = near ? view.project(oldSite?.x ?? x, oldSite?.y ?? (y + 1.1 + view.lift(x, y, z)), oldSite?.z ?? z, point) : null;
       if (!on) continue;
       const tag = tagFor(farm);
       tag.seen = pass;
@@ -696,8 +708,8 @@ export function install(view: GameView): void {
         layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
         heroProtected = true;
       }
-      protectPlot(i >= 0 && !sites.includes(farm) ? board : null, x, y, z);
-      const placed = tag.place(on.x, plot.y - 8, shown === 0 ? Infinity : 240, placedBox, plot);
+      if (!oldSite) protectPlot(i >= 0 ? board : null, x, y, z);
+      const placed = tag.place(on.x, oldSite ? on.y : plot.y - 8, shown === 0 ? Infinity : 240, placedBox, oldSite ? undefined : plot);
       if (placed) {
         shown++;
         const rect = placedBox;

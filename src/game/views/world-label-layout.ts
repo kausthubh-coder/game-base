@@ -68,6 +68,8 @@ export function fitLabel(
 }
 interface Entry extends LabelBox {
   node: HTMLElement;
+  order?: { pass: number };
+  pass: number;
 }
 const layouts = new WeakMap<HTMLElement, ReturnType<typeof makeLayout>>();
 const HUD =
@@ -140,11 +142,12 @@ function makeLayout(root: HTMLElement) {
       hero.w = feet && head ? Math.abs(feet.x - head.x) + 56 : 0;
       hero.h = feet && head ? Math.abs(feet.y - head.y) + 20 : 0;
     },
-    register(node: HTMLElement) {
-      const entry: Entry = { node, x: 0, y: 0, w: 0, h: 0 };
+    register(node: HTMLElement, order?: { pass: number }) {
+      const entry: Entry = { node, order, pass: 0, x: 0, y: 0, w: 0, h: 0 };
       entries.push(entry);
       let translatedX = NaN, translatedY = NaN;
       return (x: number, y: number, reach = Infinity, placed?: LabelBox, plot?: LabelBox): boolean => {
+        if (order) entry.pass = order.pass;
         entry.w = node.offsetWidth;
         entry.h = node.offsetHeight;
         syncHud();
@@ -155,6 +158,7 @@ function makeLayout(root: HTMLElement) {
           const other = entries[i];
           if (
             other === entry ||
+            (order && other.order === order && other.pass !== order.pass) ||
             other.node.hidden ||
             other.node.style.display === 'none' ||
             other.node.style.visibility === 'hidden'
