@@ -20,4 +20,4 @@ Call `createFarmPartBatch(parts, QUALITY[level].propDetail, propMaterial)` from 
 
 Add `batch.group` to the scene. Call `batch.update(stateAt)` with a function that returns the current state for each placement index. Supply roof occupancy from the farm view. Keep the same array order while the batch lives.
 
-Fixed pieces share one mesh. Repeated moving pieces use instanced meshes, including one lid geometry for both chest sizes. Changes to fill, occupancy, or hinge angle update the instance matrices. Call `batch.dispose()` and rebuild after a change to the layout, the filter signs or the detail level. The caller retains the material.
+The fixed pieces, roof thatch and floodgate shutters share one mesh. Occupancy changes the thatch alpha. A gate lifts its shutter vertices. Clock parts, hatch slats and chest lids use instance matrices, with one lid geometry for both chest sizes. Call `batch.dispose()` and rebuild after a change to the layout, the filter signs or the detail level. The caller retains the material.
