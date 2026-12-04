@@ -225,7 +225,9 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
         a[o + 12] = stain; a[o + 13] = mossSide[i] || 1; a[o + 14] = fallsIn; a[o + 15] = wet ? 1 : 0;
         a[o + 16] = to < 0 ? 0 : to % cols - col;
         a[o + 17] = to < 0 ? 0 : Math.floor(to / cols) - row;
-        a[o + 18] = radiusHere; a[o + 19] = 0;
+        a[o + 18] = radiusHere;
+        a[o + 19] = Number(t.surface === 'spring' && (col === 0 || tiles[i - 1]!.surface !== 'spring')
+          && (row === 0 || tiles[i - cols]!.surface !== 'spring'));
         a[o + 20] = wings[0]!; a[o + 21] = wings[1]!; a[o + 22] = wings[2]!; a[o + 23] = wings[3]!;
         for (let side = 0; fallsOut; side++, fallsOut >>= 1) {
           if (!(fallsOut & 1)) continue;

@@ -713,6 +713,11 @@ export function install(view: GameView): void {
         need[slot] = -1;
       }
       if (!actor || a.at < 0) continue;
+      // Stand beside the tuft that blocks this stone. The rule retains the creature's tile centre.
+      if (a.kind === 'mossling' && a.mood === 'blocked') {
+        actor.pos.x = b.grid.x0 + a.x + .22;
+        actor.pos.z = b.grid.z0 + a.z + .52;
+      }
       const farm = FARM_SHEET[a.kind];
       if (farm && a.mood !== 'go' && isSprite(farm)) {
         if (actor.sprite !== farm) actor.sprite = farm;
@@ -992,8 +997,8 @@ export function install(view: GameView): void {
       if ((i % width > 0 && tiles[i - 1].surface === 'spring') || (i >= width && tiles[i - width].surface === 'spring')) continue;
       const x = b.colX(i) + .5, z = b.colZ(i) + .5;
       if (Math.abs(x - me.x) > q.farmlandReach || Math.abs(z - me.z) > q.farmlandReach) continue;
-      mark[MX] = x; mark[MZ] = z; mark[MY] = tile.h + .88 + .40;
-      mark[MW] = 1.04; mark[MH] = .87; plain();
+      mark[MX] = x; mark[MZ] = z; mark[MY] = tile.h + .88 + .46;
+      mark[MW] = 1.15; mark[MH] = .98; plain();
       put(SPRING, false);
     }
   }

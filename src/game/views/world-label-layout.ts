@@ -146,7 +146,7 @@ function makeLayout(root: HTMLElement) {
       const entry: Entry = { node, order, pass: 0, x: 0, y: 0, w: 0, h: 0 };
       entries.push(entry);
       let translatedX = NaN, translatedY = NaN;
-      return (x: number, y: number, reach = Infinity, placed?: LabelBox, plot?: LabelBox): boolean => {
+      return (x: number, y: number, reach = Infinity, placed?: LabelBox, plot?: readonly LabelBox[]): boolean => {
         if (order) entry.pass = order.pass;
         entry.w = node.offsetWidth;
         entry.h = node.offsetHeight;
@@ -167,7 +167,7 @@ function makeLayout(root: HTMLElement) {
           blockers[count++] = other;
         }
         blockers[count++] = hero;
-        if (plot) blockers[count++] = plot;
+        if (plot) for (let i = 0; i < plot.length; i++) if (plot[i].w > 0) blockers[count++] = plot[i];
         const clear = fitLabel(
           entry,
           x,

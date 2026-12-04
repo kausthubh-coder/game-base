@@ -136,9 +136,14 @@ void main() {
     vec2 corner=abs(q+vec2(.025,-.018));
     float slab=max(max(corner.x,corner.y),.64*(corner.x+corner.y));
     float cap=slab+.045*(.5-tuft)+.018*sin(p.y*19.+p.x*9.);
-    moss*=1.-smoothstep(.28,.36,cap);
+    // A moss cushion spreads in lobes. Its shadow and sunlit crowns break up a flat green tile.
+    float lobe=.034*sin(atan(q.y,q.x)*7.+.7)+.020*cos(p.x*20.-p.y*8.);
+    moss*=1.-smoothstep(.31,.34,cap+lobe);
     color=mix(color,grey*vec3(.82,.91,.99),smoothstep(.33,.41,slab));
-    vec3 leaf=mix(vec3(.078,.12,.029),vec3(.35,.39,.073),clamp(tuft*2.6,0.,1.));
+    vec2 cushion=fract(p*4.3+.24*sin(p.yx*10.))-.5;
+    float tuftLight=1.-smoothstep(.06,.52,length(cushion+vec2(.09,.10)));
+    vec3 leaf=mix(vec3(.061,.12,.027),vec3(.29,.41,.079),clamp(.18+tuft*1.3+.50*tuftLight,0.,1.));
+    leaf*=1.-.4*smoothstep(.22,.33,cap+lobe);
     // Each slab has a chipped outline and a shaded front face, even in a bed of adjacent stones.
     float outline=slab+.015*sin(p.x*17.+p.y*13.);
     float bevel=smoothstep(.39,.45,outline);
@@ -176,6 +181,13 @@ void main() {
         water=mix(deep,shallow,.47+.24*grain);
         float ripple=sin(p.x*13.+1.2*sin(p.y*8.)-time*2.);
         water=mix(water,ivory,.27*smoothstep(.87,.99,ripple)*smoothstep(.55,.86,grain));
+        // A pair of expanding foam rings radiates from the rock mouth, visible even in a still.
+        if(current.w>.5) {
+          float r=length(q*vec2(1.,1.1));
+          float band=abs(fract(r*3.8-time*.52)-.5);
+          float wave=(1.-smoothstep(.04,.105,band))*(1.-smoothstep(.29,.49,r));
+          water=mix(water,ivory,.77*wave);
+        }
       } else if(dot(dir,dir)>.5 || tile.w>.5) {
         if(dot(dir,dir)<.5) dir=vec2(1,0);
         vec2 lanes=vec2(dot(p,dir)-time*.49,dot(p,vec2(-dir.y,dir.x)));

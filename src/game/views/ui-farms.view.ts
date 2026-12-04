@@ -521,7 +521,7 @@ export function install(view: GameView): void {
   // ---------------------------------------------------------------- the rate tags over the world
   // One tag a farm the land found: the good's picture, the farm's name, one number, pips, and hands-free.
   // The leader's left, top, width and turn as last written, in hundredths: the page is written only when one moves.
-  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; farmId?: string | null; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; shown: boolean; line: Int32Array; place: (x: number, y: number, reach?: number, box?: LabelBox, plot?: LabelBox) => boolean }
+  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; farmId?: string | null; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; shown: boolean; line: Int32Array; place: (x: number, y: number, reach?: number, box?: LabelBox, plot?: readonly LabelBox[]) => boolean }
   const tags = new Map<number, Tag>();
   const spareTags: Tag[] = [];
   const layout = worldLabelLayout(view.root);
@@ -608,36 +608,42 @@ export function install(view: GameView): void {
     ordered.length = count;
   });
 
-  const plot = { x: 0, y: 0, w: 0, h: 0 };
+  // A diagonal ditch leaves room alongside it that a single bounding box would cover.
+  const plotBands = Array.from({ length: 8 }, (): LabelBox => ({ x: 0, y: 0, w: 0, h: 0 }));
   const corner = { x: 0, y: 0 };
-  function includeTile(board: Board, i: number, height: number) {
-    const tx = board.colX(i) + .5, tz = board.colZ(i) + .5, h = board.run.s.tiles[i].h + 1;
-    if (view.project(tx, h, tz, corner)) {
-      plot.w = Math.max(plot.w, corner.x + 20); plot.h = Math.max(plot.h, corner.y + 16);
-      plot.x = Math.min(plot.x, corner.x - 20);
+  function includeTile(board: Board, i: number, height: number, bandWidth: number) {
+    const x = board.colX(i) + .5, z = board.colZ(i) + .5, y = board.run.s.tiles[i].h + 1;
+    if (!view.project(x, y, z, corner)) return;
+    const left = corner.x - 22, right = corner.x + 22, bottom = corner.y + 16;
+    const top = view.project(x, y + height, z, corner) ? corner.y - 12 : 0;
+    const first = Math.max(0, Math.floor(left / bandWidth));
+    const last = Math.min(plotBands.length - 1, Math.floor(right / bandWidth));
+    for (let n = first; n <= last; n++) {
+      const band = plotBands[n];
+      band.x = Math.min(band.x, Math.max(left, n * bandWidth));
+      band.y = Math.min(band.y, top);
+      band.w = Math.max(band.w, Math.min(right, (n + 1) * bandWidth));
+      band.h = Math.max(band.h, bottom);
     }
-    if (view.project(tx, h + height, tz, corner)) plot.y = Math.min(plot.y, corner.y - 12);
   }
-  // Protect the visible beds, watercourse and creature bubbles as the camera turns.
-  function protectPlot(board: Board | null, x: number, y: number, z: number) {
-    // Accumulate edges in screen space, then convert to the layout's width and height.
-    plot.x = point.x - 12; plot.w = point.x + 12;
-    plot.y = point.y - 12; plot.h = point.y + 12;
-    if (board) {
-      const { busy, wet } = board.run.land;
-      for (let n = 0; n < busy.length + wet.length; n++) {
-        const isBed = n < busy.length, i = isBed ? busy[n] : wet[n - busy.length];
-        if (Math.abs(board.colX(i) + .5 - x) > 12 || Math.abs(board.colZ(i) + .5 - z) > 12) continue;
-        includeTile(board, i, isBed ? 1.5 : .2);
-      }
-      const actors = board.run.s.actors;
-      for (let n = 0; n < actors.length; n++) {
-        const i = actors[n].at;
-        if (i >= 0 && Math.abs(board.colX(i) + .5 - x) <= 12 && Math.abs(board.colZ(i) + .5 - z) <= 12)
-          includeTile(board, i, 2);
-      }
-    } else if (view.project(x, y - 1, z, corner)) plot.h = Math.max(plot.h, corner.y + 10);
-    plot.w -= plot.x; plot.h -= plot.y;
+  function protectPlot(board: Board, x: number, z: number) {
+    const bandWidth = Math.max(1, view.root.clientWidth / plotBands.length);
+    for (let n = 0; n < plotBands.length; n++) {
+      const band = plotBands[n];
+      band.x = band.y = Infinity; band.w = band.h = -Infinity;
+    }
+    const { busy, wet } = board.run.land, actors = board.run.s.actors;
+    for (let n = 0; n < busy.length + wet.length + actors.length; n++) {
+      const bed = n < busy.length, water = n - busy.length < wet.length;
+      const i = bed ? busy[n] : water ? wet[n - busy.length] : actors[n - busy.length - wet.length].at;
+      if (i < 0 || Math.abs(board.colX(i) + .5 - x) > 12 || Math.abs(board.colZ(i) + .5 - z) > 12) continue;
+      includeTile(board, i, bed ? 1.5 : water ? .2 : 2, bandWidth);
+    }
+    for (let n = 0; n < plotBands.length; n++) {
+      const band = plotBands[n];
+      band.w -= band.x; band.h -= band.y;
+    }
+    return plotBands;
   }
   /** Hides a tag no longer found, and keeps it for the next farm; one only out of reach is hidden. */
   function sweep(tag: Tag, key: number): void {
@@ -708,8 +714,8 @@ export function install(view: GameView): void {
         layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
         heroProtected = true;
       }
-      if (!oldSite) protectPlot(i >= 0 ? board : null, x, y, z);
-      const placed = tag.place(on.x, oldSite ? on.y : plot.y - 8, shown === 0 ? Infinity : 240, placedBox, oldSite ? undefined : plot);
+      const plot = !oldSite && board && i >= 0 ? protectPlot(board, x, z) : undefined;
+      const placed = tag.place(on.x, on.y, shown === 0 ? Infinity : 240, placedBox, plot);
       if (placed) {
         shown++;
         const rect = placedBox;
