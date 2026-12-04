@@ -21,6 +21,7 @@ import { createPost } from '../../features/post/index.ts';
 import { createSky } from '../../features/sky/index.ts';
 import { createWaterMaterial } from '../../features/water/index.ts';
 import { createWorld, emptyHit, spawnPoint, groundHeight } from '../../features/world/index.ts';
+import { pickAim } from '../trees/aim.sim.ts';
 import { reachDistance } from '../actions/index.sim.ts';
 import type { Systems, UseContext } from '../api.sim.ts';
 import { SAVE_VERSION, STEP, createKernel } from '../kernel.sim.ts';
@@ -43,8 +44,6 @@ const SETTINGS_KEY = 'greenhollow.settings';
 const BODY_STEPS = Math.round(STEP / HERO_STEP);
 /** Seconds of play between two automatic saves. */
 const SAVE_EVERY = 60;
-/** The eyes are this far above the feet. Reach is measured from them, as the actions system does. */
-const EYE_HEIGHT = 1.6;
 /** A swimming hero floats with little more than the hair out of the water. In first person the eyes rise this much, to just over the surface. */
 const SWIM_EYE = 0.55;
 /** Radians the view turns for each pixel the mouse moves, locked or dragging. About 650 pixels make a quarter turn. */
@@ -345,13 +344,13 @@ export async function createShell(options: ShellOptions): Promise<Shell> {
     ray.set(centre ? 0 : pointer.x, centre ? 0 : pointer.y, 0.5).unproject(lens).sub(origin);
     // The ray skips what the cutaway hides, so a click goes through a hidden roof to the floor.
     ray.normalize();
-    const blockHit = world.sim.raycast(origin.x, origin.y, origin.z, ray.x, ray.y, ray.z, 500, hit, camera.hides);
-    const treeHit = sys.trees?.raycast(origin, ray, blockHit ? hit.distance : 500, hit);
-    if (!blockHit && !treeHit) return;
-    const p = game.player.pos, eye = p.y + EYE_HEIGHT;
-    const dx = Math.max(hit.x - p.x, 0, p.x - hit.x - 1), dy = Math.max(hit.y - eye, 0, eye - hit.y - 1), dz = Math.max(hit.z - p.z, 0, p.z - hit.z - 1);
-    const tree=sys.trees?.at(hit.x,hit.y,hit.z);
-    aimed = tree ? reachDistance(game.player,tree.box.x0,tree.box.y0,tree.box.z0,tree.box.x1,tree.box.y1,tree.box.z1) <= (sys.actions?.reach ?? 5) : Math.hypot(dx, dy, dz) <= (sys.actions?.reach ?? 5);
+    const target = pickAim(world.sim, sys, origin, ray, 500, hit, camera.hides);
+    if (!target) return;
+    const tree = target === 'tree' && sys.trees?.at(hit.x, hit.y, hit.z);
+    const distance = tree
+      ? reachDistance(game.player, tree.box.x0, tree.box.y0, tree.box.z0, tree.box.x1, tree.box.y1, tree.box.z1)
+      : reachDistance(game.player, hit.x, hit.y, hit.z, hit.x + 1, hit.y + 1, hit.z + 1);
+    aimed = distance <= (sys.actions?.reach ?? 5);
   }
 
   const using: UseContext = { hit: null, held: null, button: 'primary' };
