@@ -31,6 +31,7 @@ import { readLandState, type LandState } from '../region/story.sim.ts';
 import { blockId } from '../../content/blocks.ts';
 import { WATER_LEVEL, forestAt, groundHeight, landHeight, surfaceAt, treesInArea } from '../../features/world/index.ts';
 import { REGION } from '../content/region.ts';
+import { landOf } from '../farms/index.sim.ts';
 import type { ModelTree } from '../trees/index.sim.ts';
 import type { Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
@@ -156,7 +157,18 @@ export async function install(view: GameView): Promise<void> {
     nature,
   }, textures, QUALITY[view.ctx.quality].farLandCell);
   view.scene.add(land.group, grass.group, backdrop.group, farLand.group, water.group);
-  view.setGround((x, z) => land.heightAt(x, z));
+  // Worked stone has a flat top above the ditch. The ground painter and the
+  // creatures standing on it must agree, even where the meadow slopes into water.
+  const farmLand = landOf(game);
+  view.setGround((x, z) => {
+    const ground = land.heightAt(x, z);
+    const board = farmLand?.board(), i = board?.index(Math.floor(x), Math.floor(z)) ?? -1;
+    if (board && i >= 0) {
+      const tile = board.run.s.tiles[i], top = tile.h + 1;
+      if (tile.surface === 'stone' && Math.abs(top - ground) <= .75) return Math.max(top, ground);
+    }
+    return ground;
+  });
 
   // ---------------------------------------------------------------- the trees
   // Each kind and variant is one shape, drawn leaf by leaf near the hero and in fewer, larger cards far off.
@@ -441,7 +453,16 @@ export async function install(view: GameView): Promise<void> {
     });
     if (air.tintShare > 0) air.tint.multiplyScalar(1 / air.tintShare);
   }
-  view.standIns.set('rock', { place: (x, y, z, turn, scale, variant) => boulders.place(x, y, z, turn, scale * 0.78, variant), remove: (id) => boulders.remove(id) });
+  const barrier = blockId('barrier');
+  view.standIns.set('rock', {
+    place(x, y, z, turn, scale, variant) {
+      // The pond boulders occupy one solid column apiece. Keep the neighbouring bed visible.
+      const col = Math.floor(x), row = Math.floor(z);
+      const onFarm = sys.farms?.inside?.(col, row) && sim.getBlock(col, Math.round(y), row) === barrier;
+      return boulders.place(x, y, z, turn, onFarm ? Math.min(.46, scale * .78) : scale * .78, variant);
+    },
+    remove: id => boulders.remove(id),
+  });
   view.standIns.set('bush', { place: (x, y, z, turn, scale, variant) => bushes.place(x, y, z, turn, scale * 0.85, variant), remove: (id) => bushes.remove(id) });
   view.standIns.set('berryBush', { place: (x, y, z, turn, scale, variant) => bushes.place(x, y, z, turn, scale * 0.85, variant, true), remove: (id) => bushes.remove(id) });
 
@@ -567,7 +588,7 @@ export async function install(view: GameView): Promise<void> {
       const d = (x - p.x) ** 2 + (z - p.z) ** 2;
       if (d >= nearest) continue;
       nearest = d;
-      cut.set(x, view.groundAt(x, z), z, 12 * (1 - THREE.MathUtils.smoothstep(Math.sqrt(d), 11, 14)));
+      cut.set(x, view.groundAt(x, z), z, 15 * (1 - THREE.MathUtils.smoothstep(Math.sqrt(d), 11, 14)));
     }
     // The near world thins out over its last few meters, and the far land shows through it there.
     const edge = reach * 16 - 8;

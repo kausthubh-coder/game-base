@@ -3996,6 +3996,10 @@
           "farm-pond-fly": [
             1,
             3
+          ],
+          "farm-spring-upwelling": [
+            2,
+            3
           ]
         }
       },

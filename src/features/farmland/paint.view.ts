@@ -104,7 +104,17 @@ void main() {
   vec3 mud=mix(vec3(.095,.055,.033),vec3(.20,.125,.070),grain)*(.88+.12*ridges);
   vec3 color=mix(soil,mud,wet);
   float alpha=1.;
-  if(surface<.5) { color=mix(vec3(.087,.10,.052),mud,.46); alpha=.72*wet; }
+  if(surface<.5) {
+    // Short green blades stay visible in wet grass, with dark earth between them.
+    vec2 lawn=p*4., clump=fract(lawn)-.5;
+    float seed=hash(floor(lawn));
+    clump+=vec2(seed-.5,hash(floor(lawn)+2.)-.5)*.3;
+    float blades=max(stroke(clump,vec2(-.03,.18),vec2(-.22,-.15),.044),
+                     stroke(clump,vec2(-.02,.18),vec2(.12,-.27),.043));
+    color=mix(vec3(.048,.085,.030),vec3(.13,.18,.056),grain);
+    color=mix(color,vec3(.20,.29,.068),blades*(.36+.60*seed));
+    alpha=.84*wet;
+  }
   if(surface>.5 && surface<1.5) {
     if(tile.y==1.) color=clods(color,vec2(p.x*3.7,p.y*3.2+sin(p.x*5.)*.19));
     if(tile.y==2.) color=straw(color,p*3.1,false);
@@ -123,6 +133,13 @@ void main() {
     moss*=1.-smoothstep(.28,.36,cap);
     color=mix(color,grey*vec3(.82,.91,.99),smoothstep(.33,.41,slab));
     vec3 leaf=mix(vec3(.078,.12,.029),vec3(.35,.39,.073),clamp(tuft*2.6,0.,1.));
+    // Each slab has a chipped outline and a shaded front face, even in a bed of adjacent stones.
+    float outline=slab+.015*sin(p.x*17.+p.y*13.);
+    float bevel=smoothstep(.39,.45,outline);
+    float litFace=clamp(.48-.65*(q.x+q.y),.18,.77);
+    color=mix(color,grey*litFace,bevel);
+    color=mix(color,vec3(.075,.079,.060),smoothstep(.45,.49,outline));
+    alpha=1.-smoothstep(.49,.53,outline);
     color=mix(color,leaf,moss);
   }
   if(surface<2. && wet>0.) {
@@ -155,7 +172,7 @@ void main() {
         float ring=abs(fract(r*4.6-time*.46)-.5);
         float bubbles=(1.-smoothstep(.046,.135,ring))*(1.-smoothstep(.23,.38,r));
         water=mix(deep,shallow,.43+.26*grain);
-        water=mix(water,ivory,.9*max(bubbles,1.-smoothstep(.045,.071,r)));
+        water=mix(water,ivory,.56*bubbles);
         // Pale worn stones surround the eye of the spring.
         float turn=atan(q.y,q.x);
         float rimRadius=.37+.017*cos(turn*7.);

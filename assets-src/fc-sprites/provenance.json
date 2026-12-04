@@ -197,6 +197,18 @@
       "kept": true,
       "source": "sources/pond-fly.webp",
       "prompt": "Catch a firefly at the still pond. A luminous amber firefly with two pale wings above a blue oval of water with a green notched lily pad. A single chunky pixel pictogram, legible at 22 pixels on transparent ground."
+    },
+    {
+      "name": "spring-upwelling",
+      "kept": false,
+      "source": "sources/spring-upwelling.webp",
+      "prompt": "A natural bubbling freshwater spring. A short translucent blue gush rises from a fissure with droplets above white froth at its flat base. Three-quarter isometric pixel art. Water only on transparent ground."
+    },
+    {
+      "name": "spring-upwelling-v2",
+      "kept": true,
+      "source": "sources/spring-upwelling-v2.webp",
+      "prompt": "One square 24px natural water spring with two short rising blue jets and three droplets, vertical silhouette. Four colours, dark navy continuous outline around all the water, cobalt, sky blue and ivory. Simple bold vintage RPG pixel art, transparent background."
     }
   ]
 }
