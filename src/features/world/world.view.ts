@@ -71,6 +71,8 @@ export interface WorldView extends ViewSystem {
   readonly atlas: AtlasSource;
   /** Chunks load around this point. Call it with the hero's position. */
   setViewDistance(scale: number): void;
+  /** An installed model view may hide blocks in the mesher's disposable padded copy. */
+  prepareMeshBlocks?: (cx: number, cz: number, blocks: Uint8Array) => void;
   setFocus(x: number, z: number): void;
   /** Blocks thin out between `near` and `far` blocks from the focus and are not drawn past it. 0 for `far` draws them all. */
   setEdge(near: number, far: number): void;
@@ -347,6 +349,7 @@ export function createWorld(ctx: ViewContext, options: WorldOptions = {}): World
       pads.push(pad);
       return;
     }
+    api.prepareMeshBlocks?.(entry.cx, entry.cz, pad.blocks);
     entry.meshing = true;
     inFlight++;
     post({ type: 'mesh', epoch, seed: sim.seed, cx: entry.cx, cz: entry.cz, rev, blocks: pad.blocks, light: pad.light }, [pad.blocks.buffer, pad.light.buffer]);
@@ -458,7 +461,7 @@ export function createWorld(ctx: ViewContext, options: WorldOptions = {}): World
   const lookDir = new THREE.Vector3();
   setRadius(QUALITY[ctx.quality].viewChunks * viewScale);
 
-  return {
+  const api: WorldView = {
     sim,
     query: sim,
     stats,
@@ -573,4 +576,5 @@ export function createWorld(ctx: ViewContext, options: WorldOptions = {}): World
       ctx.scene.remove(group);
     },
   };
+  return api;
 }

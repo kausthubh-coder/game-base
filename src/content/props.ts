@@ -63,7 +63,8 @@ export const PROPS = {
   farmChute: { name: 'Chute', group: 'station', builder: 'farmChute', variants: ['straight', 'fromLeft', 'fromRight'], triangles: 120, ...still, vary: SNUG },
   farmChuteFilter: { name: 'Chute filter sign', group: 'station', builder: 'farmChuteFilter', variants: ['everything', 'only', 'overflow'], triangles: 80, ...still, vary: SNUG },
   farmStorehouse: { name: 'Storehouse', group: 'station', builder: 'farmStorehouse', variants: ['stocked'], triangles: 300, ...still, vary: SNUG },
-  farmDen: { name: 'Fox den', group: 'station', builder: 'farmDen', variants: ['hollow'], triangles: 170, ...still, vary: SNUG },
+  farmLamp: { name: 'Farm lantern', group: 'station', builder: 'farmLamp', variants: ['lit', 'shuttered'], triangles: 290, wind: false, light: 14, unlit: [1], vary: SNUG },
+  farmDen: { name: 'Fox den', group: 'station', builder: 'farmDen', variants: ['hollow'], triangles: 285, ...still, vary: SNUG },
   farmJobPost: { name: 'Job post', group: 'station', builder: 'farmJobPost', variants: ['posted'], triangles: 110, ...still, vary: SNUG },
 
   rigChannel: { name: 'Water channel', group: 'station', builder: 'rigChannel', variants: ['armed'], triangles: 70, ...still, vary: SNUG },
