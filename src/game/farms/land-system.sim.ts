@@ -24,7 +24,7 @@ import { ITEMS, type Actor, type Good, type Item, type LabEvent, type Species } 
 import type { StoreApi } from '../machines/store.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import {
-  armCut, blankBoard, boardSound, createBoard, gridOf, goodState, lensOf, loadBoard, pristineLand, saveBoard, setUntouched,
+  armCut, blankBoard, boardSound, createBoard, gridOf, lensOf, loadBoard, pristineLand, saveBoard, setUntouched,
   type Board, type LandSave,
 } from './land.sim.ts';
 import { sampleColumn, turnsOf, type ColumnWorld, type PlacedHere } from './sampler.sim.ts';
@@ -670,25 +670,70 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
 
   // ------------------------------------------------------------------------------------ the lens and the lists
 
-  let lensCreatures: LandCreature[] = [];
-  let lensGoods: LandGood[] = [];
+  // The lists are refilled in place once a tick: the same two arrays and the same records, so asking every tick
+  // allocates nothing. A record's id string is made again only when another creature takes its place.
+  const lensCreatures: LandCreature[] = [];
+  const lensGoods: LandGood[] = [];
+  const creatureRecords: LandCreature[] = [];
+  const goodRecords: LandGood[] = [];
+  /** The board actor each creature record was last filled from, so its id is kept while it is the same one. */
+  const creatureOf: number[] = [];
   let listsAt = -1;
   function lists(b: Board) {
     if (listsAt === tick) return;
     listsAt = tick;
     const { s } = b.run;
-    lensCreatures = s.actors
-      .filter((a) => a.at >= 0)
-      .map((a) => ({
-        id: `land:${a.kind}:${a.id}`,
-        kind: a.kind,
-        x: b.grid.x0 + a.x,
-        z: b.grid.z0 + a.z,
-        state: a.mood,
-        lacks: a.mood === 'seek' ? (LACKS[a.kind] ?? '') : '',
-        meter: meter(a),
-      }));
-    lensGoods = s.goods.map((g) => ({ id: g.id, item: g.item as ItemId, count: g.count, x: b.colX(g.at), z: b.colZ(g.at), state: goodState(b, g) }));
+    lensCreatures.length = 0;
+    for (let k = 0; k < s.actors.length; k++) {
+      const a = s.actors[k];
+      if (a.at < 0) continue;
+      const n = lensCreatures.length;
+      let c = creatureRecords[n];
+      if (!c) {
+        c = { id: '', kind: '', x: 0, z: 0, state: 'seek', lacks: '', meter: 0 };
+        creatureRecords.push(c);
+        creatureOf.push(-1);
+      }
+      if (creatureOf[n] !== a.id || c.kind !== a.kind) {
+        creatureOf[n] = a.id;
+        c.id = `land:${a.kind}:${a.id}`;
+        c.kind = a.kind;
+      }
+      c.x = b.grid.x0 + a.x;
+      c.z = b.grid.z0 + a.z;
+      c.state = a.mood;
+      c.lacks = a.mood === 'seek' ? (LACKS[a.kind] ?? '') : '';
+      c.meter = meter(a);
+      lensCreatures.push(c);
+    }
+    lensGoods.length = 0;
+    for (let k = 0; k < s.goods.length; k++) {
+      const g = s.goods[k];
+      let r = goodRecords[k];
+      if (!r) {
+        r = { id: 0, item: 'wheat', count: 0, x: 0, z: 0, state: 'resting' };
+        goodRecords.push(r);
+      }
+      r.id = g.id;
+      r.item = g.item as ItemId;
+      r.count = g.count;
+      r.x = b.colX(g.at);
+      r.z = b.colZ(g.at);
+      r.state = stateOf(b, g);
+      lensGoods.push(r);
+    }
+  }
+  /** `goodState` of land.sim.ts, with its search for a good ahead written as a loop so it makes no closure. */
+  function stateOf(b: Board, g: Good): LandGood['state'] {
+    if (g.held) return 'held';
+    const { land, s } = b.run;
+    if (land.water[g.at]) {
+      const next = land.flow[g.at];
+      if (next < 0) return 'resting';
+      for (let k = 0; k < s.goods.length; k++) if (s.goods[k] !== g && s.goods[k].at === next) return 'queued';
+      return 'floating';
+    }
+    return g.rolling ? 'rolling' : 'resting';
   }
   const meter = (a: Actor): number => {
     if (a.kind === 'mossling') return Math.min(1, a.since / steps(MOSSLING.rest));
