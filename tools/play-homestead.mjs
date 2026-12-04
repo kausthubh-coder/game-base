@@ -2,7 +2,7 @@ import { chapterRuntime } from './lib/beta-chain.mjs';
 // Blessing and kitchen from an unedited earned morning save. Required actions use browser keys and mouse.
 // PLAY_PORT=5559 bun tools/play-homestead.mjs --save <earned.save.json> --out <new-directory>
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { firstnightFrame, firstnightIssues, settleDialogue } from './lib/firstnight-framing.mjs';
 import { fightPlace } from '../src/game/fights/index.sim.ts';
@@ -120,6 +120,19 @@ async function straightWalk(x, z, near = 0.3) {
     }
     throw new Error('walking exhausted');
   } finally { for (const key of held) { record({ type: 'up', key }); await page.keyboard.up(key); } }
+}
+/** Films the page as JPEG frames about four a second, and returns a stop that writes `film-<name>.mp4` with ffmpeg. */
+function film(name) {
+  let on = true, n = 0;
+  const dir = resolve(out, 'film-' + name);
+  mkdirSync(dir, { recursive: true });
+  const loop = (async () => { while (on) { try { await page.screenshot({ path: resolve(dir, String(n++).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 55 }); } catch {} await new Promise(r => setTimeout(r, 250)); } })();
+  return async () => {
+    on = false; await loop;
+    const made = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '4', '-i', resolve(dir, '%04d.jpg'), '-vf', 'scale=960:-2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', resolve(out, 'film-' + name + '.mp4')]);
+    if (made.status === 0) rmSync(dir, { recursive: true, force: true });
+    record({ type: 'film', name, frames: n, mp4: made.status === 0 });
+  };
 }
 async function save(name) {
   // Public save entry point, explicitly recorded; no serialization edits or supplied fixture.
@@ -271,7 +284,7 @@ try {
     const fenceVerdict={seconds:(Date.now()-fenced)/1000,tile:await lessonTile(),flags:Object.fromEntries(Object.entries((await read()).flags).filter(([k])=>k.startsWith('farm.moss')||k==='step.kitchen.pen'))};
     writeFileSync(resolve(out,'fence-by-dry-stone.json'),JSON.stringify(fenceVerdict,null,2));must(fenceVerdict.tile.water==='dry','fence wetted the stone');
     await shot('fence-did-nothing');
-    current='lesson-digs';await equip('spade');
+    current='lesson-digs';await equip('spade');const stopFilm=film('moss-stone');
     for(const [x,z] of FARM_PLAN.lesson.dig){
       let dug=false;
       for(const [sx,sz] of (Math.floor(z+2.5)===-229?[[x+2.5,z+.5],[x-1.5,z+.5],[x+.5,z+2.5]]:[[x+.5,z+2.5],[x+2.5,z+.5],[x-1.5,z+.5]])){
@@ -291,6 +304,7 @@ try {
     current='pick-tuft';const tuft=await page.evaluate(([x,z])=>window.__game.view.game.systems.farms.goods().find(g=>g.item==='moss_fiber'&&Math.floor(g.x)===x&&Math.floor(g.z)===z),[LX,LZ]);
     await walk(tuft.x+.5,tuft.z+.5,.3);
     await wait(s=>Number(s.flags['farm.moss.got'])>=1&&s.flags['step.kitchen.pen']===true,'tuft picked up and the pen step done',10000);
+    await stopFilm();
     writeFileSync(resolve(out,'moss-stone.json'),JSON.stringify({secondDigToMossling:comes,secondDigToTuft:shed,note:'real seconds; the browser runs the game at one game second a second'},null,2));
     await shot('moss-farm');
     // A farm is living once it has made earned goods in two different 60 s periods (1.8); the Heartstone's second
