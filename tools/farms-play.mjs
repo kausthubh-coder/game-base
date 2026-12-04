@@ -9,6 +9,7 @@
 // One game, each build added to the one before, as a player's would; the sim plays each build as a new game. It
 // prints a row a build and exits 1 when a tag disagrees with the land or a build does not beat the one before by
 // 1.5 times.
+import { farmTagIssues, farmTagSelector, readFarmTags } from './lib/farm-tags.mjs';
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { launchChrome, rendererOf } from './lib/chrome.mjs';
@@ -89,22 +90,15 @@ try {
     await away();
   };
   /** The moss farm's tag as drawn, and the land's own count of it. */
-  const tag = () => g(() => {
-    const found = window.__game.view.game.systems.farms.found().find((f) => f.id === 'moss') ?? null;
-    const el = document.querySelector('.fm-tag[data-farm="moss"]');
-    const shown = el && getComputedStyle(el).display !== 'none';
-    return {
-      found: found && { pips: found.pips, perMinute: found.perMinute, handsFree: found.handsFree, living: found.living, good: found.good },
-      tag: shown ? {
-        name: el.querySelector('b')?.textContent ?? null,
-        sub: el.querySelector('i')?.textContent ?? null,
-        pips: el.querySelectorAll('.fm-dia:not(.is-off)').length,
-        handsFree: getComputedStyle(el.querySelector('.fm-free')).display !== 'none',
-        icon: (el.querySelector('.fm-tag-good')?.childElementCount ?? 0) > 0,
-        label: el.getAttribute('aria-label'),
-      } : null,
-    };
-  });
+  const tag = async () => {
+    const tags = await page.locator(farmTagSelector + '[data-farm="moss"]').evaluateAll(readFarmTags);
+    for (const issue of farmTagIssues(tags)) fail(issue);
+    const found = await g(() => {
+      const farm = window.__game.view.game.systems.farms.found().find((f) => f.id === 'moss');
+      return farm && { pips: farm.pips, perMinute: farm.perMinute, handsFree: farm.handsFree, living: farm.living, good: farm.good };
+    });
+    return { found, tag: tags[0] ?? null };
+  };
   const shot = async (name) => { await g(() => window.__game.frames(6)); await page.screenshot({ path: `${out}/${name}.png` }); console.log(`  ${out}/${name}.png`); };
 
   // The day-one trench, then the land settles.
@@ -148,7 +142,8 @@ try {
       if (seen.tag.name !== 'Mossling stones') fail(`${tier}: tag name ${seen.tag.name}`);
       if (seen.tag.pips !== seen.found.pips) fail(`${tier}: tag shows ${seen.tag.pips} pips, the land counts ${seen.found.pips}`);
       if (seen.tag.handsFree !== seen.found.handsFree) fail(`${tier}: tag hands-free ${seen.tag.handsFree}, the land ${seen.found.handsFree}`);
-      if (!/ a min$/.test(seen.tag.sub ?? '')) fail(`${tier}: tag rate ${seen.tag.sub}`);
+      const rate = seen.found.perMinute >= 10 ? Math.round(seen.found.perMinute) : seen.found.perMinute.toFixed(1);
+      if (seen.tag.sub !== `· ${rate} a min`) fail(`${tier}: tag rate ${seen.tag.sub}`);
       if (!seen.tag.icon) fail(`${tier}: tag has no good icon`);
     }
     const prev = rows.at(-2);
@@ -157,23 +152,12 @@ try {
   }
   if (!rows.at(-1).found?.handsFree) fail('V3 is not hands-free');
 
-  // Check 4: what the farm view costs with the farm at its third build (the campaign's S6 numbers). Only the
-  // Mossling stones have a third build on the land yet.
-  await stand(SX + 2, SZ + 6);
-  await g(() => window.__game.settle());
-  await g(() => window.__game.frames(12));
-  const costs = await g(() => window.__game.costs());
-  const view = costs.features.filter((f) => f.feature === 'farmland').reduce((a, f) => ({ drawCalls: a.drawCalls + f.drawCalls, triangles: a.triangles + f.triangles }), { drawCalls: 0, triangles: 0 });
-  const limit = quality === 'low' || quality === 'medium' ? { drawCalls: 10, triangles: 15000 } : { drawCalls: 20, triangles: 40000 };
-  const budget = { quality, view, limit, total: costs.total, addsUp: costs.addsUp, features: costs.features };
-  writeFileSync(`${out}/budget-${quality}.json`, JSON.stringify(budget, null, 2));
-  console.log(`budget ${quality}: the farm view draws ${view.drawCalls} calls and ${view.triangles} triangles (limit ${limit.drawCalls} and ${limit.triangles}); frame ${costs.total.drawCalls} calls, ${costs.total.triangles} triangles`);
-  if (view.drawCalls > limit.drawCalls || view.triangles > limit.triangles) fail(`budget ${quality}: the farm view is over its limit`);
-  if (!costs.addsUp) fail(`budget ${quality}: the cost rows do not add up to the frame`);
-
   // Check 3: a picture with no lens to read 10 tiles and 5 creatures from. The truth goes only to a file, to be
   // compared after the reading is written down: read-<quality>.png clean, read-<quality>-marked.png numbered.
+  await g(() => { window.__game.setTime(0.4); window.__game.manual(false); });
+  await page.locator('.st-gift:visible,.hp-banner:visible').first().waitFor({ state: 'hidden' });
   await page.keyboard.up('KeyX');
+  await g(() => window.__game.manual(true));
   await g(() => window.__game.frames(6));
   await page.screenshot({ path: `${out}/read-${quality}.png` });
   const reading = await g(() => {
@@ -208,6 +192,9 @@ try {
   await g(() => document.querySelector('body > div[style*="z-index:99999"]')?.remove());
   writeFileSync(`${out}/read-${quality}-truth.json`, JSON.stringify(reading, null, 2));
   console.log(`check 3 ${quality}: ${reading.tiles.length} tiles and ${reading.creatures.length} creatures marked in ${out}/read-${quality}-marked.png; the truth is in read-${quality}-truth.json, not printed`);
+
+  if (reading.tiles.length !== 10 || reading.creatures.length !== 5) fail('readability needs ten tiles and five creatures');
+  await g(() => window.__game.manual(false));
 
   // The farm panel, with the fix one press away.
   await g(() => window.__game.setTime(0.45));

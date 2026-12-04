@@ -1,4 +1,5 @@
 // Presentation fixtures are imported byte-for-byte. This does not earn progression.
+import { farmTagIssues, farmTagSelector, readFarmTags } from './lib/farm-tags.mjs';
 import { readFileSync, mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { launchChrome } from './lib/chrome.mjs';
@@ -12,8 +13,8 @@ const browser = await launchChrome();
 const results = [];
 const errors = [];
 async function labels(page) {
-  return page.evaluate(() => {
-    const nodes = [...document.querySelectorAll('.hp-tag,.fm-tag')].filter(
+  const layout = await page.evaluate(() => {
+    const nodes = [...document.querySelectorAll('.hp-tag,.fm-tag[data-farm]')].filter(
       (e) => e.getBoundingClientRect().width && getComputedStyle(e).display !== 'none',
     );
     const rect = (e) => {
@@ -40,6 +41,9 @@ async function labels(page) {
     });
     return { boxes, hud, failures };
   });
+  const tags = await page.locator(farmTagSelector).evaluateAll(readFarmTags);
+  layout.failures.push(...farmTagIssues(tags));
+  return { ...layout, tags };
 }
 async function capture(page, name) {
   const check = await labels(page);
@@ -159,8 +163,8 @@ try {
               () => window.__game.state().prompt === 'Look at the bee boxes',
             );
             await capture(page, prefix + '-bees');
-            for (const name of ['Bee boxes', 'Fox hedge', 'Bait field'])
-              await page.locator('.fm-tag').filter({ hasText: name }).waitFor();
+            for (const id of ['bee', 'seed', 'copper'])
+              await page.locator(farmTagSelector + '[data-farm="' + id + '"]').first().waitFor();
             await page.keyboard.press('KeyE', { delay: 100 });
             await page.locator('[data-panel="farm"]').waitFor({ timeout: 3000 });
             await page.getByRole('button', { name: 'Why?', exact: true }).click();
