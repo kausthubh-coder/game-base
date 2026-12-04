@@ -363,12 +363,21 @@ try {
   await walk(C.x+.5,C.z+2.5,.3);await equip('carrot_seeds');await useCell(C.x,CY,C.z);
   must(await page.evaluate(([x,z])=>window.__game.view.game.systems.farms.tile(x,z)?.plant==='carrot',[C.x,C.z]),'carrot not sown');await shot('11-carrot');
   // Four stones from the spade: four one-tile stubs off the day-one trench, each dug and then deepened (machines/stone.sim.ts).
+  // Look down into the one-block ditches. In the tilted view the bank can hide their beds.
+  await press('KeyV');
+  await page.waitForFunction(()=>window.__game.state().camera.mode==='free');
+  record({type:'camera-drag',button:'right',from:[640,90],to:[640,670]});
+  await page.mouse.move(640,90);await page.mouse.down({button:'right'});
+  try { await page.mouse.move(640,670,{steps:20}); } finally { await page.mouse.up({button:'right'}); }
+  await page.waitForFunction(()=>window.__game.state().camera.pitch>=65);
   current='stones';await equip('spade');
   for(const x of [10,12,14,16]){if(count(await read(),'stone')>=4)break;const y=await groundAt(x,-228);await walk(x+.5,-225.5,.3);await useCell(x,y,-228);await page.waitForTimeout(1200);await useCell(x,y-1,-228);await page.waitForTimeout(400);}
   must(count(await read(),'stone')>=4,'four stones from the spade: '+count(await read(),'stone'));await shot('12-stones');
   current='ring';
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=C.x+dx,z=C.z+dz;await walk(x+.5+dx*2,z+.5+(dx?2:dz*2),.3);await equip('spade');await useCell(x,CY,z);await page.waitForTimeout(600);await equip('stone');await useCell(x,CY-1,z);}
   must(await page.evaluate(([x,z])=>[[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dz])=>window.__game.view.game.systems.farms.tile(x+dx,z+dz)?.surface==='stone'),[C.x,C.z]),'the carrot is not ringed in stone');await shot('13-ring');await save('earned-ring');
+  await press('KeyV');await press('KeyV');
+  await page.waitForFunction(()=>window.__game.state().camera.mode==='tilt');
   current='watch-burrower';await walk(C.x+.5,C.z+6.5,.4);
   record({type:'idle',reason:'night comes to the carrot',clock:'realtime'});
   await page.waitForFunction(()=>window.__game.state().flags['farm.seen.burrower']===true,null,{timeout:1200000,polling:500});
