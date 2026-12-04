@@ -64,7 +64,9 @@ const HOMESTEAD = [['cottage', 4, 4, 2], ['oven', 12, 5, 2], ['prep_table', 15, 
 if (only.includes('plot') || only.includes('card') || only.includes('heart')) {
   await fresh('greywood');
   console.log('failed to place:', await build(HOMESTEAD));
-  await flags([['farm.moss.living', true], ['farm.field.living', true]]);
+  // The ladder counts the land's living farms and their pips (`farm.living`, `farm.pips`); the land keeps a count set
+  // here until its own count changes, which a still shot never does.
+  await flags([['farm.moss.living', true], ['farm.field.living', true], ['farm.living', 2], ['farm.pips', 2]]);
   await page.evaluate(() => window.__game.setTime(0.42));
   await stand(7, 14);
   // Hobb and Dax walk in from the gate to their door.
