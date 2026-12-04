@@ -22,6 +22,7 @@ import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import { SOLID } from '../../features/world/chunk.sim.ts';
 import { emptyHit } from '../../features/world/index.ts';
 import type { BuildPlan, CellVerdict, PlaceableDef, StrokeKind, Systems } from '../api.sim.ts';
+import { pickAim } from '../trees/aim.sim.ts';
 import { LINE_SPAN, MAX_CELLS } from '../build/plan.sim.ts';
 import type { Press } from '../shell/keys.ts';
 import type { GameView } from '../shell/view.ts';
@@ -218,7 +219,7 @@ export function install(view: GameView): void {
 
   // ---------------------------------------------------------------- the pointer
   const origin = new THREE.Vector3(), ray = new THREE.Vector3();
-  const hit = emptyHit(), treeHit = emptyHit();
+  const hit = emptyHit();
 
   /** Tells the build system which block the pointer is on. A locked mouse points from the middle of the screen. */
   function takePoint(): void {
@@ -236,10 +237,8 @@ export function install(view: GameView): void {
     }
     origin.copy(lens.position);
     ray.set(centre ? 0 : pointer.x, centre ? 0 : pointer.y, 0.5).unproject(lens).sub(origin).normalize();
-    const onBlock = sim.raycast(origin.x, origin.y, origin.z, ray.x, ray.y, ray.z, 500, hit, view.camera.hides);
-    // A tree in front of the ground is nowhere to build.
-    if (!onBlock || sys.trees?.raycast(origin, ray, hit.distance, treeHit)) { build.point(null); return; }
-    build.point(hit);
+    const target = pickAim(sim, sys, origin, ray, 500, hit, view.camera.hides);
+    build.point(target === 'block' ? hit : null);
   }
 
   // ---------------------------------------------------------------- a stroke landing
