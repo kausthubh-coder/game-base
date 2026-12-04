@@ -1,7 +1,6 @@
 import { requireBetaHash, chapterRuntime } from './lib/beta-chain.mjs';
 // Bench and copper (quests 7 and 8) from an unedited earned grey-wood save, on the farm board's rules
-// (docs/round-nov29/farming-campaign.md 2.4 and 2.5). Required actions use browser keys and mouse; waits for the
-// land to make goods advance the clock through the debug door, recorded as such.
+// (docs/round-nov29/farming-campaign.md 2.4 and 2.5). Actions use browser keys and mouse. The game clock runs at normal speed.
 // PLAY_PORT=5559 bun tools/play-bench-copper.mjs --dist <dist> --no-build --save <earned-greywood.save.json> --out <new-directory>
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -38,7 +37,7 @@ const quality = qualityIndex < 0 ? 'high' : process.argv[qualityIndex + 1];
 
 const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
 let browser, server, page, failure, current = 'build';
-const inputs = [], captures = [], errors = [], scenes = [], framing = [], restoration = [], entries = [], assisted = [];
+const inputs = [], captures = [], errors = [], scenes = [], framing = [], restoration = [], entries = [];
 async function observeScenes() {
   await page.exposeFunction('grantdayScene', data => scenes.push(data)).catch(e => { if (!String(e).includes('already')) throw e; });
   await page.evaluate(() => window.__game.view.game.events.on('scene.played', data => window.grantdayScene(data)));
@@ -289,8 +288,9 @@ try {
   const count=(s,id)=>s.bag.filter(v=>v?.id===id).reduce((n,v)=>n+v.count,0);
   const groundAt=(x,z)=>page.evaluate(([x,z])=>window.__game.view.game.world.heightAt(x,z)-1,[x,z]);
   const benchOpen=async()=>{const bench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));must(bench,'earned workbench');await walk(bench.x+.5,bench.z+1.5,.15);await wait(s=>s.prompt==='Craft','workbench prompt');await press('KeyE');await click('[data-key="open-bench"]');};
-  /** Waits for the land, a second of game time at a time through the door, picking up `item` as it lies. */
+  /** Collects loose goods until the bag and the quest both have the required count. */
   async function gather(item,need,why,{near=null,seconds=2400,earned=null}={}){
+    record({type:'idle',reason:why,clock:'realtime'});
     const complete = (s) => count(s,item) >= need && (!earned || Number(s.flags[earned[0]] ?? 0) >= earned[1]);
     for(let i=0;i<seconds;i++){
       const st=await read();if(complete(st))return;
@@ -299,19 +299,17 @@ try {
       if(visitor){await walk(visitor.x,visitor.z,2);await calmVisitor();continue;}
       const lying=await page.evaluate(([item,near])=>window.__game.view.game.systems.farms.goods().filter(g=>g.item===item&&g.state!=='held'&&(!near||Math.hypot(g.x-near[0],g.z-near[1])<=near[2])).map(g=>({x:g.x,z:g.z})),[item,near]);
       if(lying.length){const g=lying[0];await walk(g.x+.5,g.z+.5,.3);continue;}
-      record({type:'noninteractive-wait-advance',seconds:1,reason:why});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);
+      await page.waitForTimeout(1000);
     }
     must(complete(await read()),`only ${count(await read(),item)} ${item} of ${need}: ${why}`);
   }
-  /** Right-clicks a cell with the held item: by mouse, or through the door where a tree's hit box covers the cell (docs/bugs/2026-12-03-lesson-stone-under-canopy.md). */
   async function useCell(x,y,z){
-    try{await point(x,y,z);}catch(error){
-      const tree=await page.evaluate(([x,y,z])=>{const t=window.__game.view.game.systems.trees?.at(x,y+1,z);return t&&[t.x,t.y,t.z];},[x,y,z]);if(!tree)throw error;
-      const result=await page.evaluate(([x,y,z])=>window.__game.click('secondary',x,y,z),[x,y,z]);assisted.push({step:current,cell:[x,y,z],tree,result});record({type:'door-click',reason:'canopy covers the cell',cell:[x,y,z],tree,result});return;
-    }
-    const at=await pointer(x,y,z);record({type:'mouse-click',button:'right',cell:[x,y,z]});await page.mouse.click(at.x,at.y,{button:'right'});await page.waitForTimeout(250);
+    await point(x,y,z);
+    const at=await pointer(x,y,z);
+    record({type:'mouse-click',button:'right',cell:[x,y,z]});
+    await page.mouse.click(at.x,at.y,{button:'right'});
+    await page.waitForTimeout(250);
   }
-
 
   await shot('00-imported-greywood');
   await wait(s=>Number(s.flags['farm.living'])>=1&&s.flags.heartstone>=2,'settled earned home',30000);
@@ -372,7 +370,8 @@ try {
   for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=C.x+dx,z=C.z+dz;await walk(x+.5+dx*2,z+.5+(dx?2:dz*2),.3);await equip('spade');await useCell(x,CY,z);await page.waitForTimeout(600);await equip('stone');await useCell(x,CY-1,z);}
   must(await page.evaluate(([x,z])=>[[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dz])=>window.__game.view.game.systems.farms.tile(x+dx,z+dz)?.surface==='stone'),[C.x,C.z]),'the carrot is not ringed in stone');await shot('13-ring');await save('earned-ring');
   current='watch-burrower';await walk(C.x+.5,C.z+6.5,.4);
-  for(let i=0;i<2400;i++){const st=await read();if(st.talk||stepDone(st,'copper','burrower'))break;record({type:'noninteractive-wait-advance',seconds:1,reason:'night comes to the earned carrot'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);}
+  record({type:'idle',reason:'night comes to the carrot',clock:'realtime'});
+  await page.waitForFunction(()=>window.__game.state().flags['farm.seen.burrower']===true,null,{timeout:1200000,polling:500});
   must(stepDone(await read(),'copper','burrower'),'no Burrower came to the carrot');await shot('14-burrower');
   current='bait';await gather('copper',3,'the Burrower circles the ring and comes up beside it',{near:[C.x,C.z,3],earned:['farm.copper.got',3]});
   await wait(s=>stepDone(s,'copper','bait'),'bait step done',5000);await shot('15-copper');await save('earned-bait');
@@ -400,6 +399,6 @@ try {
 finally {
   await browser?.close();
   if(server && server.exitCode===null) {server.kill();await new Promise(r=>server.once('exit',r));}
-  writeFileSync(resolve(out,'replay.json'),JSON.stringify({status:failure?'BLOCKED':assisted.length?'ASSISTED':'PASS',assisted,sha,inputHash,current,failure,renderer:browser?.gameRenderer,errors,scenes,inputs,captures,framing,restoration,entries},null,2));
+  writeFileSync(resolve(out,'replay.json'),JSON.stringify({status:failure?'BLOCKED':'PASS',sha,inputHash,current,failure,renderer:browser?.gameRenderer,errors,scenes,inputs,captures,framing,restoration,entries},null,2));
 }
-console.log(failure?'BLOCKED':assisted.length?`ASSISTED bench copper replay: ${assisted.length} door click(s) where a canopy covers the cell`:'PASS bench copper input replay');process.exitCode=failure?1:0;
+console.log(failure?'BLOCKED':'PASS bench copper input replay');process.exitCode=failure?1:0;
