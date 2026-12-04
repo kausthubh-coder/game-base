@@ -119,18 +119,30 @@ const STYLE = /* css */ `
 `;
 
 const VERTEX_MARK = /* glsl */ `
-attribute float cell;
-attribute float alpha;
+attribute vec4 centerCell;
+attribute vec4 shape; // width, height, turn, alpha
+attribute vec4 offset; // screen right, up, forward, need bubble phase (id + 1)
+attribute float flatMark;
+uniform float markTime;
 varying vec2 vAt;
 varying float vAlpha;
 varying float vLit;
 void main() {
   // Negative cell numbers mark overhead cues in the same draw as the goods.
+  float cell = centerCell.w;
   float tile = cell < 0.0 ? -cell - 1.0 : cell;
   vLit = step(0.0, cell);
   vAt = (vec2(mod(tile, ${CELLS}.0), ${CELLS - 1}.0 - floor(tile / ${CELLS}.0)) + uv) / ${CELLS}.0;
-  vAlpha = alpha;
-  gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.0);
+  vAlpha = shape.w;
+  vec2 p = position.xy * shape.xy;
+  float c = cos(shape.z), s = sin(shape.z);
+  vec2 q = vec2(c*p.x - s*p.y, s*p.x + c*p.y);
+  vec4 eye = modelViewMatrix * vec4(centerCell.xyz, 1.0);
+  if (flatMark > 0.5) eye += modelViewMatrix * vec4(q.x, 0.0, -q.y, 0.0);
+  else eye.xy += q;
+  eye.xyz += offset.xyz;
+  if (offset.w > 0.0) eye.y += 0.03 * sin(markTime * 2.4 + offset.w - 1.0);
+  gl_Position = projectionMatrix * eye;
   if (cell < 0.0) gl_Position.z = -0.99 * gl_Position.w;
 }`;
 const VERTEX_DECAL = /* glsl */ `
@@ -157,13 +169,6 @@ void main() {
   gl_FragColor = vec4(paint.rgb * mix(vec3(1.0), vec3(0.62, 0.68, 0.86), night * vLit), a);
   #include <colorspace_fragment>
 }`;
-
-interface Layer {
-  mesh: THREE.InstancedMesh;
-  cell: THREE.InstancedBufferAttribute;
-  alpha: THREE.InstancedBufferAttribute;
-  limit: number;
-}
 
 export function install(view: GameView): void {
   const { game, scene } = view;
@@ -365,23 +370,28 @@ export function install(view: GameView): void {
       fog: false,
     });
   }
+  const markTime = { value: 0 };
   const plane = new THREE.PlaneGeometry(1, 1);
-  function layer(limit: number): Layer {
-    const geometry = plane.clone();
-    const cell = new THREE.InstancedBufferAttribute(new Float32Array(limit), 1);
-    const alpha = new THREE.InstancedBufferAttribute(new Float32Array(limit), 1);
-    cell.setUsage(THREE.DynamicDrawUsage);
-    alpha.setUsage(THREE.DynamicDrawUsage);
-    geometry.setAttribute('cell', cell);
-    geometry.setAttribute('alpha', alpha);
-    const mesh = new THREE.InstancedMesh(geometry, makeMaterial(VERTEX_MARK), limit);
+  function layer(limit: number) {
+    const geometry = new THREE.InstancedBufferGeometry();
+    geometry.setIndex(plane.index);
+    geometry.setAttribute('position', plane.getAttribute('position'));
+    geometry.setAttribute('uv', plane.getAttribute('uv'));
+    const data = new Float32Array(limit * 13);
+    const buffer = new THREE.InstancedInterleavedBuffer(data, 13).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('centerCell', new THREE.InterleavedBufferAttribute(buffer, 4, 0));
+    geometry.setAttribute('shape', new THREE.InterleavedBufferAttribute(buffer, 4, 4));
+    geometry.setAttribute('offset', new THREE.InterleavedBufferAttribute(buffer, 4, 8));
+    geometry.setAttribute('flatMark', new THREE.InterleavedBufferAttribute(buffer, 1, 12));
+    const material = makeMaterial(VERTEX_MARK);
+    material.uniforms.markTime = markTime;
+    const mesh = new THREE.Mesh(geometry, material);
     mesh.name = 'farmland-marks';
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     mesh.frustumCulled = false;
-    mesh.count = 0;
+    geometry.instanceCount = 0;
     mesh.renderOrder = 14;
     group.add(mesh);
-    return { mesh, cell, alpha, limit };
+    return { mesh, data, buffer, limit };
   }
   let level = view.ctx.quality as keyof typeof QUALITY;
   let q = QUALITY[level];
@@ -436,7 +446,7 @@ export function install(view: GameView): void {
     group.remove(marks.mesh);
     marks.mesh.geometry.dispose();
     (marks.mesh.material as THREE.Material).dispose();
-    marks.mesh.dispose();
+
     marks = layer(q.farmlandMarks);
     sizeDecals(q.farmlandReach);
     kept[DECALS_AT] = -Infinity;
@@ -453,7 +463,7 @@ export function install(view: GameView): void {
   }
   let decalCount = 0;
   /** A one-tile quad on tile `i` whose block top is `top`, its corners on the drawn ground when `smooth`. */
-  function quad(b: Board, i: number, cell: number, top: number, smooth: boolean, tileU: number, tileV: number, tiles: number) {
+  function quad(b: Board, i: number, top: number, smooth: boolean, tileU: number, tileV: number) {
     if (decalCount >= decalCap) return;
     const k = decalCount++;
     const x0 = b.colX(i), z0 = b.colZ(i), x1 = x0 + 1, z1 = z0 + 1;
@@ -471,18 +481,21 @@ export function install(view: GameView): void {
       decalPos[p + 7] = (Math.abs(g2 - top) <= 0.75 ? g2 : top) + LIFT;
       decalPos[p + 10] = (Math.abs(g3 - top) <= 0.75 ? g3 : top) + LIFT;
     } else decalPos[p + 1] = decalPos[p + 4] = decalPos[p + 7] = decalPos[p + 10] = top + LIFT;
-    quadInk(k, cell, 1, tileU, tileV, tiles);
+    quadInk(k, lampInk[tileV * poolTiles + tileU]);
   }
-  function quadInk(k: number, cell: number, alpha: number, tileU = 0, tileV = 0, tiles = 1) {
+  const ink: Float32Array[] = [], lampInk: Float32Array[] = [];
+  const poolTiles = 2 * LIGHT.lampRadius + 1;
+  function uvOf(cell: number, x: number, y: number, tiles: number) {
     const span = (SIDE - 1) / tiles;
-    const u0 = (cellX(cell) + 0.5 + tileU * span) / canvas.width, u1 = u0 + span / canvas.width;
-    const v1 = 1 - (cellY(cell) + 0.5 + tileV * span) / canvas.height, v0 = v1 - span / canvas.height;
-    const u = k * 8;
-    decalUv[u] = u0; decalUv[u + 1] = v1;
-    decalUv[u + 2] = u1; decalUv[u + 3] = v1;
-    decalUv[u + 4] = u0; decalUv[u + 5] = v0;
-    decalUv[u + 6] = u1; decalUv[u + 7] = v0;
-    decalOpacity.fill(alpha, k * 4, k * 4 + 4);
+    const u = (cellX(cell) + 0.5 + x * span) / canvas.width, v = 1 - (cellY(cell) + 0.5 + y * span) / canvas.height;
+    return new Float32Array([u,v, u+span/canvas.width,v, u,v-span/canvas.height, u+span/canvas.width,v-span/canvas.height]);
+  }
+  for (const c of [THISTLE_PIC, FLOWER_PIC, REEDS, LEAVES, HEDGE, BERRIES]) ink[c] = uvOf(c, 0, 0, 1);
+  for (let y = 0; y < poolTiles; y++)
+    for (let x = 0; x < poolTiles; x++) lampInk.push(uvOf(POOL, x, y, poolTiles));
+  function quadInk(k: number, uv: Float32Array) {
+    decalUv.set(uv, k * 8);
+    decalOpacity.fill(1, k * 4, k * 4 + 4);
   }
   function drawLampPools(b: Board, cx: number, cz: number) {
     const { s, land } = b.run;
@@ -506,8 +519,8 @@ export function install(view: GameView): void {
             const d = dx * dx + dz * dz;
             if (d < distance) { closest = lamp; distance = d; }
           }
-          if (closest >= 0) quad(b, i, POOL, top, t.surface === 'grass',
-            wx - b.colX(closest) + LIGHT.lampRadius, wz - b.colZ(closest) + LIGHT.lampRadius, 2 * LIGHT.lampRadius + 1);
+          if (closest >= 0) quad(b, i, top, t.surface === 'grass',
+            wx - b.colX(closest) + LIGHT.lampRadius, wz - b.colZ(closest) + LIGHT.lampRadius);
         }
       }
   }
@@ -540,7 +553,7 @@ export function install(view: GameView): void {
           decalPos[j + 5] = decalPos[j + 11] = zb;
           decalPos[j + 1] = decalPos[j + 4] = y + height;
           decalPos[j + 7] = decalPos[j + 10] = y;
-          quadInk(k, cell, 1);
+          quadInk(k, ink[cell]);
         }
       }
     }
@@ -567,50 +580,35 @@ export function install(view: GameView): void {
   const by = new Float64Array(6);
   const BX = 0, BY = 1, BZ = 2, ACROSS = 3, UP = 4, SIZE = 5;
   /** The camera's right, up and toward, then the ground's (for flat marks): each mark's matrix is built from them. */
-  const camAxes = new Float64Array(9), flatAxes = new Float64Array([1, 0, 0, 0, 0, -1, 0, 1, 0]);
+  const camAxes = new Float64Array(6);
   const camQ = new THREE.Quaternion();
-  const right = new THREE.Vector3(), up = new THREE.Vector3(), toward = new THREE.Vector3();
+  const right = new THREE.Vector3(), up = new THREE.Vector3();
   /** Sets `mark`'s alpha to 1 and turn to 0, the usual, and returns nothing. */
   function plain() { mark[MA] = 1; mark[MT] = 0; }
-  /** Writes one mark from `mark`: its matrix straight into the instance array, its cell and alpha beside it. */
+  let markCount = 0;
+  /** A world mark, turned in the ground plane or facing the camera. The vertex shader supplies its axes. */
   function put(cell: number, flat: boolean) {
-    const { mesh } = marks;
-    const n = mesh.count;
-    if (n >= marks.limit) return;
-    const axes = flat ? flatAxes : camAxes, w = mark[MW], h = mark[MH], turn = mark[MT];
-    const c = turn ? Math.cos(turn) : 1, s = turn ? Math.sin(turn) : 0;
-    // Columns: the turned right times the width, the turned up times the height, toward, the centre.
-    const m = mesh.instanceMatrix.array as Float32Array, o = n * 16;
-    m[o] = (c * axes[0] + s * axes[3]) * w; m[o + 1] = (c * axes[1] + s * axes[4]) * w; m[o + 2] = (c * axes[2] + s * axes[5]) * w; m[o + 3] = 0;
-    m[o + 4] = (c * axes[3] - s * axes[0]) * h; m[o + 5] = (c * axes[4] - s * axes[1]) * h; m[o + 6] = (c * axes[5] - s * axes[2]) * h; m[o + 7] = 0;
-    m[o + 8] = axes[6]; m[o + 9] = axes[7]; m[o + 10] = axes[8]; m[o + 11] = 0;
-    m[o + 12] = mark[MX]; m[o + 13] = mark[MY]; m[o + 14] = mark[MZ]; m[o + 15] = 1;
-    (marks.cell.array as Float32Array)[n] = cell;
-    (marks.alpha.array as Float32Array)[n] = mark[MA];
-    mesh.count = n + 1;
+    if (markCount === marks.limit) return;
+    const row = markCount++ * 13, data = marks.data;
+    data[row] = mark[MX]; data[row+1] = mark[MY]; data[row+2] = mark[MZ]; data[row+3] = cell;
+    data[row+4] = mark[MW]; data[row+5] = mark[MH]; data[row+6] = mark[MT]; data[row+7] = mark[MA];
+    data[row+8] = data[row+9] = data[row+10] = data[row+11] = 0;
+    data[row+12] = Number(flat);
   }
-  /** A billboard from `by`: its centre `across` right and `up` up the screen from the point, nudged toward the camera. */
-  function beside(cell: number, mirror: boolean) {
-    const across = by[ACROSS], lift = by[UP], size = by[SIZE];
-    mark[MX] = by[BX] + camAxes[0] * across + camAxes[3] * lift + camAxes[6] * 0.05;
-    mark[MY] = by[BY] + camAxes[1] * across + camAxes[4] * lift + camAxes[7] * 0.05;
-    mark[MZ] = by[BZ] + camAxes[2] * across + camAxes[5] * lift + camAxes[8] * 0.05;
-    mark[MW] = mirror ? -size : size;
-    mark[MH] = size;
-    plain();
-    put(cell, false);
-  }
-  function begin(l: Layer) { l.mesh.count = 0; }
-  function finish(l: Layer) {
-    l.mesh.instanceMatrix.needsUpdate = true;
-    l.cell.needsUpdate = true;
-    l.alpha.needsUpdate = true;
-    l.mesh.visible = l.mesh.count > 0;
+  /** An upright mark offset from a creature in camera space. Need bubbles share an animation phase. */
+  function beside(cell: number, phase = 0) {
+    if (markCount === marks.limit) return;
+    const row = markCount++ * 13, data = marks.data;
+    data[row] = by[BX]; data[row+1] = by[BY]; data[row+2] = by[BZ]; data[row+3] = cell;
+    data[row+4] = data[row+5] = by[SIZE]; data[row+6] = 0; data[row+7] = 1;
+    data[row+8] = by[ACROSS]; data[row+9] = by[UP]; data[row+10] = 0.05; data[row+11] = phase;
+    data[row+12] = 0;
   }
 
   // ------------------------------------------------------------------------------------------------ the creatures
   /** The game actor that draws each board actor, by its slot, and the board actor id it was found for. */
   const actorOf: (GameActor | null)[] = new Array(SLOTS).fill(null);
+  const actorKeys: string[] = [], actorKinds: string[] = [];
   const actorFor = new Int32Array(SLOTS).fill(-1);
   /** Each actor's base sheet, by slot, as the land first set it (or a fallback when that is not a sprite). */
   const baseOf: string[] = new Array(SLOTS).fill('');
@@ -633,7 +631,8 @@ export function install(view: GameView): void {
   };
   let simTicks = 0;
   /** How far each creature's marks are lifted onto the drawn land, by slot, and the tile and ground it was read for. */
-  const liftOf = new Float32Array(SLOTS), liftTile = new Int32Array(SLOTS).fill(-1), liftGen = new Int32Array(SLOTS);
+  const liftOf = new Float64Array(SLOTS), liftGen = new Int32Array(SLOTS).fill(-1);
+  const targetX = new Float64Array(SLOTS), targetY = new Float64Array(SLOTS), targetZ = new Float64Array(SLOTS);
 
   function needOf(b: Board, a: Actor): number {
     if (a.kind === 'bramble' || a.kind === 'hobb' || a.kind === 'wren' || a.kind === 'dax') return -1;
@@ -682,9 +681,13 @@ export function install(view: GameView): void {
     for (let n = 0; n < s.actors.length; n++) {
       const a = s.actors[n];
       const slot = a.id & (SLOTS - 1);
-      let actor = actorFor[slot] === a.id ? actorOf[slot] : null;
-      if (!actor || game.actors.get(actor.id) !== actor) {
-        actor = game.actors.get(`land:${a.kind}:${a.id}`) ?? null;
+      const changed = actorFor[slot] !== a.id || actorKinds[slot] !== a.kind;
+      if (changed) {
+        actorKeys[slot] = `land:${a.kind}:${a.id}`;
+        actorKinds[slot] = a.kind;
+      }
+      const actor = game.actors.get(actorKeys[slot]) ?? null;
+      if (changed || actor !== actorOf[slot]) {
         actorOf[slot] = actor;
         actorFor[slot] = a.id;
         baseOf[slot] = actor ? (isSprite(actor.sprite) ? actor.sprite : BASE_SHEET[a.kind] ?? actor.sprite) : '';
@@ -954,56 +957,55 @@ export function install(view: GameView): void {
   }
 
   function drawCreatures(b: Board) {
-    const { s } = b.run;
-    for (let ai = 0; ai < s.actors.length; ai++) {
-      const a = s.actors[ai];
-      if (a.at >= 0) drawCreature(b, a);
+    const { s } = b.run, reach = q.farmlandReach + 2;
+    const { x: meX, z: meZ } = view.playerPosition;
+    const ease = kept[EASE], gen = field.ground.gen;
+    for (let k = 0; k < s.actors.length; k++) {
+      const a = s.actors[k];
+      if (a.at < 0) continue;
+      const tx = b.grid.x0 + a.x + 0.5, tz = b.grid.z0 + a.z + 0.5;
+      if (Math.abs(tx - meX) > reach || Math.abs(tz - meZ) > reach) continue;
+      const slot = a.id & (SLOTS - 1), ty = s.tiles[a.at].h + 1;
+      if (targetX[slot] !== tx || targetZ[slot] !== tz || targetY[slot] !== ty || liftGen[slot] !== gen) {
+        targetX[slot] = tx; targetZ[slot] = tz; targetY[slot] = ty;
+        liftGen[slot] = gen;
+        liftOf[slot] = view.liftOnLand(tx, ty, tz);
+      }
+      const py = ty + liftOf[slot];
+      if (drawnFor[slot] !== a.id || Math.abs(tx - drawnX[slot]) + Math.abs(tz - drawnZ[slot]) > SNAP) {
+        drawnFor[slot] = a.id;
+        drawnX[slot] = tx; drawnZ[slot] = tz; drawnY[slot] = py;
+      } else {
+        drawnX[slot] += (tx - drawnX[slot]) * ease;
+        drawnZ[slot] += (tz - drawnZ[slot]) * ease;
+        drawnY[slot] += (py - drawnY[slot]) * ease;
+      }
+      by[BX] = drawnX[slot]; by[BY] = drawnY[slot]; by[BZ] = drawnZ[slot];
+      const actor = actorFor[slot] === a.id ? actorOf[slot] : null;
+      const head = actor ? heightOf(actor.sprite) : 0.7;
+      if (a.kind === 'gearling' || a.kind === 'rootsnare' || a.kind === 'thistlehog') bodyMeter(b, a, head);
+      if (a.mood === 'startled' || a.mood === 'give' || need[slot] >= 0) moodMark(a, head, need[slot]);
     }
   }
 
-  /** Keep the marks on the moving sprite and draw its body meter and mood. */
-  function drawCreature(b: Board, a: Actor) {
-    const { x: meX, z: meZ } = view.playerPosition;
-    const reach = q.farmlandReach + 2, gen = field.ground.gen;
-    const time = view.ctx.time, ease = kept[EASE];
-    const slot = a.id & (SLOTS - 1);
-    const actor = actorFor[slot] === a.id ? actorOf[slot] : null;
-    const tx = b.grid.x0 + a.x + 0.5, tz = b.grid.z0 + a.z + 0.5;
-    if (Math.abs(tx - meX) > reach || Math.abs(tz - meZ) > reach) return;
-    const ty = b.run.s.tiles[a.at].h + 1;
-    // The lift onto the drawn land, read again only when the creature changes tile or the ground changes.
-    if (liftTile[slot] !== a.at || liftGen[slot] !== gen) {
-      liftTile[slot] = a.at;
-      liftGen[slot] = gen;
-      liftOf[slot] = view.liftOnLand(tx, ty, tz);
-    }
-    const py = ty + liftOf[slot];
-    if (drawnFor[slot] !== a.id || Math.abs(tx - drawnX[slot]) + Math.abs(tz - drawnZ[slot]) > SNAP) {
-      drawnFor[slot] = a.id;
-      drawnX[slot] = tx; drawnZ[slot] = tz; drawnY[slot] = py;
-    } else {
-      drawnX[slot] += (tx - drawnX[slot]) * ease;
-      drawnZ[slot] += (tz - drawnZ[slot]) * ease;
-      drawnY[slot] += (py - drawnY[slot]) * ease;
-    }
-    by[BX] = drawnX[slot]; by[BY] = drawnY[slot]; by[BZ] = drawnZ[slot];
-    const head = actor ? heightOf(actor.sprite) : 0.7;
-    const px = head / 20;
+  function bodyMeter(b: Board, a: Actor, head: number) {
+    const px = head / 20, time = view.ctx.time;
     if (a.kind === 'thistlehog' && a.n > 0) {
       // Up to six loose quills fanned round the coat, the inner three first.
       const n = Math.min(6, a.n);
       for (let k = 0; k < n; k++) {
         const side = k === 0 ? 0 : k % 2 === 1 ? -1 : 1, ring = Math.ceil(k / 2);
         by[ACROSS] = side * ring * 3.2 * px; by[UP] = head * 0.86 - ring * 1.6 * px; by[SIZE] = 6 * px;
-        beside(QUILL0 + (side < 0 ? 0 : side > 0 ? 2 : 1), false);
+        beside(QUILL0 + (side < 0 ? 0 : side > 0 ? 2 : 1));
       }
     }
     if (a.kind === 'gearling') {
       const key = a.n ? 0 : a.mood === 'go' ? Math.floor(time * 6) % 3 : a.m >= 3 ? 1 : 2;
       by[ACROSS] = 2 * px; by[UP] = head * 0.62; by[SIZE] = 6 * px;
-      beside(KEY0 + key, false);
+      beside(KEY0 + key);
     }
-    if (a.kind === 'rootsnare')
+    if (a.kind === 'rootsnare') {
+      const tx = b.grid.x0 + a.x + 0.5, tz = b.grid.z0 + a.z + 0.5;
       for (let k = 0; k < Math.min(3, a.marks.length); k++) {
         const v = a.marks[k];
         const dx = b.colX(v) + 0.5 - tx, dz = b.colZ(v) + 0.5 - tz;
@@ -1012,32 +1014,35 @@ export function install(view: GameView): void {
         plain();
         put(VINE0 + (across < -0.3 ? 0 : across > 0.3 ? 2 : 1), false);
       }
+    }
+  }
+
+  function moodMark(a: Actor, head: number, n: number) {
     if (a.mood === 'startled') {
       by[ACROSS] = 0; by[UP] = head + 0.25; by[SIZE] = 0.5;
-      beside(overhead(STARTLE), false);
+      beside(overhead(STARTLE));
     }
     if (a.mood === 'give') {
       by[ACROSS] = -0.3; by[UP] = head * 0.4; by[SIZE] = 0.45;
-      beside(overhead(PUFF), false);
+      beside(overhead(PUFF));
     }
-    const n = need[slot];
     if (n >= 0) {
-      const bob = 0.03 * Math.sin(time * 2.4 + a.id);
-      by[ACROSS] = 0.4; by[UP] = head + 0.42 + bob; by[SIZE] = BUBBLE_SIZE;
-      beside(overhead(BUBBLE), false);
+      const phase = a.id + 1;
+      by[ACROSS] = 0.4; by[UP] = head + 0.42; by[SIZE] = BUBBLE_SIZE;
+      beside(overhead(BUBBLE), phase);
       if (n === TAKE) {
         const good = OWN_GOOD[a.kind];
         if (good) {
-          by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
-          beside(overhead(cellOf(good)), false);
+          by[UP] = head + 0.47; by[SIZE] = BUBBLE_SIZE * 0.62;
+          beside(overhead(cellOf(good)), phase);
         }
         // The hand sits on the bubble's lower right corner, outside the good, so the two never read as one thing.
-        by[ACROSS] = 0.4 + BUBBLE_SIZE * 0.48; by[UP] = head + 0.42 - BUBBLE_SIZE * 0.3 + bob; by[SIZE] = BUBBLE_SIZE * 0.42;
-        beside(overhead(HAND), false);
+        by[ACROSS] = 0.4 + BUBBLE_SIZE * 0.48; by[UP] = head + 0.42 - BUBBLE_SIZE * 0.3; by[SIZE] = BUBBLE_SIZE * 0.42;
+        beside(overhead(HAND), phase);
       } else {
         const picture = NEEDS[n] === 'food' ? foodPictures[a.kind] ?? NEED0 + n : NEED0 + n;
-        by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
-        beside(overhead(picture), false);
+        by[UP] = head + 0.47; by[SIZE] = BUBBLE_SIZE * 0.62;
+        beside(overhead(picture), phase);
       }
     }
   }
@@ -1092,7 +1097,7 @@ export function install(view: GameView): void {
           const slotA = a.id & (SLOTS - 1);
           by[BX] = drawnX[slotA]; by[BY] = drawnY[slotA]; by[BZ] = drawnZ[slotA];
           by[ACROSS] = 0.3; by[UP] = 0.2; by[SIZE] = 0.4;
-          beside(cellOf(g.item), false);
+          beside(cellOf(g.item));
         }
         continue;
       }
@@ -1110,7 +1115,7 @@ export function install(view: GameView): void {
       }
       if (pop > 0) {
         by[BX] = x; by[BY] = y; by[BZ] = z; by[ACROSS] = -0.3; by[UP] = 0.3; by[SIZE] = 0.25 + 0.3 * pop;
-        beside(overhead(PUFF), false);
+        beside(overhead(PUFF));
       }
     }
 
@@ -1239,11 +1244,10 @@ export function install(view: GameView): void {
     camQ.copy(cam.quaternion);
     right.set(1, 0, 0).applyQuaternion(camQ);
     up.set(0, 1, 0).applyQuaternion(camQ);
-    toward.set(0, 0, 1).applyQuaternion(camQ);
     camAxes[0] = right.x; camAxes[1] = right.y; camAxes[2] = right.z;
     camAxes[3] = up.x; camAxes[4] = up.y; camAxes[5] = up.z;
-    camAxes[6] = toward.x; camAxes[7] = toward.y; camAxes[8] = toward.z;
-    begin(marks);
+    markTime.value = time;
+    markCount = 0;
     kept[EASE] = 1 - Math.exp(-GLIDE * Math.max(0, dt));
     if (time < kept[WAS_TIME]) soundAt.fill(-Infinity);
     kept[WAS_TIME] = time;
@@ -1252,6 +1256,8 @@ export function install(view: GameView): void {
     drawGoods(b);
     drawRingsAndLesson(b);
     drawLens(b);
-    finish(marks);
+    marks.mesh.geometry.instanceCount = markCount;
+    marks.mesh.visible = markCount > 0;
+    if (markCount) marks.buffer.needsUpdate = true;
   });
 }

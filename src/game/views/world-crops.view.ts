@@ -60,19 +60,9 @@ export function install(view: GameView): void {
   let room = 64;
   let seenAt = new Int32Array(room * 3), seenStage = new Int16Array(room);
   // A canopy can extend across the chunk edge. Include neighbouring tree trunks when checking light.
-  const lightWindows: { cx: number; cz: number; revision: () => number }[] = [];
-  const slotWindow: (typeof lightWindows[number])[] = [];
+  const slotWindow: { cx: number; cz: number; revision: () => number }[] = [];
+  const seenCrop: string[] = [];
   let slotRev = new Float64Array(room);
-  function lightWindow(x: number, z: number) {
-    const cx = x >> 4, cz = z >> 4;
-    for (let i = 0; i < lightWindows.length; i++) {
-      const w = lightWindows[i];
-      if (w.cx === cx && w.cz === cz) return w;
-    }
-    const w = { cx, cz, revision: watchChunks(sim.chunks, cx - 1, cz - 1, cx + 1, cz + 1) };
-    lightWindows.push(w);
-    return w;
-  }
   let drawn = 0, wetCount = 0, frames = 0;
 
   // Wet soil is drawn from the crops system's own list, crop or no crop. Nothing tells a view that soil dried
@@ -120,16 +110,20 @@ export function install(view: GameView): void {
       const slot = upright++;
       const row = slot * PLANT_STRIDE;
       const same = slot < drawn && seenAt[slot * 3] === crop.x && seenAt[slot * 3 + 1] === crop.y && seenAt[slot * 3 + 2] === crop.z;
-      if (!same || seenStage[slot] !== state.stage) {
+      if (!same || seenCrop[slot] !== state.crop || seenStage[slot] !== state.stage) {
         const cells = tilesOf(state.crop);
         const stage = Math.min(Math.max(state.stage, 0), cells.length / 2 - 1);
         data[row] = crop.x + 0.5; data[row + 1] = crop.y + 1; data[row + 2] = crop.z + 0.5; data[row + 3] = own(crop.x, crop.z);
         data[row + 4] = cells[stage * 2]; data[row + 5] = cells[stage * 2 + 1];
         // It pops only when the plant that stood here grew. A plant that just came into the list does not.
-        data[row + 6] = same && state.stage > seenStage[slot] ? now : NEVER;
+        data[row + 6] = same && seenCrop[slot] === state.crop && state.stage > seenStage[slot] ? now : NEVER;
         data[row + 7] = 0;
         writeLight(row, crop.x, crop.y, crop.z);
-        const w = slotWindow[slot] = lightWindow(crop.x, crop.z);
+        const cx = crop.x >> 4, cz = crop.z >> 4;
+        let w = slotWindow[slot];
+        if (!w || w.cx !== cx || w.cz !== cz) {
+          w = slotWindow[slot] = { cx, cz, revision: watchChunks(sim.chunks, cx - 1, cz - 1, cx + 1, cz + 1) };
+        }
         slotRev[slot] = w.revision();
         plantsChanged = true;
       } else if (lightPass) {
@@ -141,8 +135,10 @@ export function install(view: GameView): void {
       }
       seenAt[slot * 3] = crop.x; seenAt[slot * 3 + 1] = crop.y; seenAt[slot * 3 + 2] = crop.z;
       seenStage[slot] = state.stage;
+      seenCrop[slot] = state.crop;
     }
     drawn = upright;
+    slotWindow.length = upright;
 
     if (wetChanged) {
       const spots = meshes.wetData;

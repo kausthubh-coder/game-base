@@ -10,9 +10,11 @@ type Bounds = { x0: number; z0: number; x1: number; z1: number };
 
 export function createFarmLampBlocks(world: World, area: Bounds) {
   const cached = new WeakMap<Chunk, { rev: number; cells: number[] }>();
-  const keys: number[] = [];
+  // Bind each key once. A chunk key exceeds V8's small-integer range, so reading it from a double
+  // array and passing it to Map.get would box it again on every scan.
+  const chunks: (() => Chunk | undefined)[] = [];
   for (let cx = area.x0 >> 4; cx <= area.x1 >> 4; cx++)
-    for (let cz = area.z0 >> 4; cz <= area.z1 >> 4; cz++) keys.push(chunkKey(cx, cz));
+    for (let cz = area.z0 >> 4; cz <= area.z1 >> 4; cz++) chunks.push(world.chunks.get.bind(world.chunks, chunkKey(cx, cz)));
   const positions: number[] = [];
   const inside = (x: number, z: number) => x >= area.x0 && z >= area.z0 && x <= area.x1 && z <= area.z1;
   let n = 0, dirty = false;
@@ -33,8 +35,8 @@ export function createFarmLampBlocks(world: World, area: Bounds) {
     changed(machines?: readonly { kind: string; x: number; y: number; z: number; quarterTurns: number; state: string }[]) {
       n = 0;
       dirty = false;
-      for (let k = 0; k < keys.length; k++) {
-        const chunk = world.chunks.get(keys[k]);
+      for (let k = 0; k < chunks.length; k++) {
+        const chunk = chunks[k]();
         if (!chunk) continue;
         let entry = cached.get(chunk);
         if (!entry) cached.set(chunk, entry = { rev: -1, cells: [] });

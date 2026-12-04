@@ -390,49 +390,49 @@ export function install(view: GameView): void {
   }
   /** The state a farm part should show now, read off the board and the store, into `goal[0]`. */
   function farmTarget(f: FarmPlaced, board: Board | null): void {
-    goal[0] = targetOf(f, board);
-  }
-  function targetOf(f: FarmPlaced, board: Board | null): number {
     const machines = sys.machines;
+    goal[0] = 0;
     switch (f.kind) {
       case 'collector_chest':
       case 'big_chest': {
         const store = machines?.store;
-        if (!store) return 0;
+        if (!store) return;
         const holds = store.holds(f.id);
-        if (holds <= 0) return 0;
+        if (holds <= 0) return;
         const stacks = store.contents(f.id);
         let held = 0;
         for (let k = 0; k < stacks.length; k++) held += stacks[k].count;
-        return Math.min(1, held / holds);
+        goal[0] = Math.min(1, held / holds);
+        return;
       }
       case 'hatch': {
         const i = board?.index(f.x, f.z) ?? -1;
-        if (board && i >= 0) return hatchShut(board.run.s.tiles[i]) ? 0 : 1;
-        return machines?.hatchOpen(f.id) ? 1 : 0;
+        goal[0] = board && i >= 0 ? Number(!hatchShut(board.run.s.tiles[i])) : Number(!!machines?.hatchOpen(f.id));
+        return;
       }
       case 'floodgate':
       case 'water_clock':
       case 'roof_panel': {
         const i = board ? board.index(f.x, f.z) : -1;
-        if (!board || i < 0) return 0;
+        if (!board || i < 0) return;
         const t = board.run.s.tiles[i];
-        if (f.kind === 'floodgate') return gateOpen(t) ? 1 : 0;
+        if (f.kind === 'floodgate') { goal[0] = Number(gateOpen(t)); return; }
         if (f.kind === 'water_clock') {
           // The trough fills over its beat, then tips and drains in the half second after it knocks.
-          if (board.run.land.flow[i] < 0) return 0;
+          if (board.run.land.flow[i] < 0) return;
           const beat = steps(t.set || 12);
-          return t.timer < 10 ? 1 + t.timer / 10 : Math.min(1, t.timer / beat);
+          goal[0] = t.timer < 10 ? 1 + t.timer / 10 : Math.min(1, t.timer / beat);
+          return;
         }
         // Faded while a creature or the hero stands under it, so the roof never hides what is under it.
         const me = game.player.pos;
-        if (Math.floor(me.x) === f.x && Math.floor(me.z) === f.z) return 1;
+        if (Math.floor(me.x) === f.x && Math.floor(me.z) === f.z) { goal[0] = 1; return; }
         const actors = board.run.s.actors;
-        for (let k = 0; k < actors.length; k++) if (actors[k].at === i) return 1;
-        return 0;
+        for (let k = 0; k < actors.length; k++) if (actors[k].at === i) { goal[0] = 1; return; }
+        return;
       }
       default:
-        return 0;
+        return;
     }
   }
   function drawFarm() {
