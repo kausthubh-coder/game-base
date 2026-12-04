@@ -558,6 +558,17 @@ export async function install(view: GameView): Promise<void> {
     shared.uTime.value = view.settings.graphics.reduceMotion ? 0 : view.ctx.time;
     shared.uSunRaw.value = sun.color.r * sun.intensity;
     shared.uFocus.value.set(p.x, p.y, p.z);
+    const farms = sys.farms?.found?.();
+    const cut = shared.uSeeFarm.value;
+    cut.w = 0;
+    let nearest = 14 * 14;
+    if (farms) for (let i = 0; i < farms.length; i++) {
+      const site = farms[i].origin, x = site.x + .5, z = site.z + .5;
+      const d = (x - p.x) ** 2 + (z - p.z) ** 2;
+      if (d >= nearest) continue;
+      nearest = d;
+      cut.set(x, view.groundAt(x, z), z, 12 * (1 - THREE.MathUtils.smoothstep(Math.sqrt(d), 11, 14)));
+    }
     // The near world thins out over its last few meters, and the far land shows through it there.
     const edge = reach * 16 - 8;
     shared.uEdge.value.set(edge - 14, edge);
