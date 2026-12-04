@@ -9,11 +9,16 @@
 //   sheet for every state but Go, which walks on the base sheet.
 // - The lens: hold X over a tile to read its water, light, surface and flow, and what a creature on it lacks.
 //
-// The board is read straight from the farms system's arrays (farming-campaign.md 1.5): nothing here makes an object
-// per frame. Reach, caps and the ground's refresh come from src/content/quality.ts.
+// The board is read straight from the farms system's arrays (farming-campaign.md 1.5). Nothing here allocates per
+// frame or per ground refresh (AGENTS.md rule 6; world-farmland.alloc.test.ts holds it): marks are written straight
+// into the instance arrays, the numbers a mark needs travel in the scratch arrays `at` and `put` and not as
+// arguments (V8 boxes a fractional number handed to a function it did not inline), the drawn ground is read once a
+// tile from the field's cache, and the lens builds its words only when they change. Reach, caps and the ground's
+// refresh come from src/content/quality.ts.
 import * as THREE from 'three';
 import { createFarmland } from '../../features/farmland/index.ts';
 import { emptyHit } from '../../features/world/index.ts';
+import type { Chunk } from '../../features/world/chunk.sim.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { darkness } from '../../features/props/light.sim.ts';
 import type { Actor as GameActor, Systems } from '../api.sim.ts';
@@ -25,7 +30,6 @@ import { spotFree } from '../farming-lab/goods.sim.ts';
 import { boxKept } from '../farming-lab/bees.sim.ts';
 import { comeUpOn } from '../farming-lab/burrower.sim.ts';
 import { BEE, BURROWER, FOX, FROG, GEARLING, LANTERNFLY, LIGHT, MOSS, ROOTSNARE, THISTLEHOG, WATER, steps } from '../farming-lab/numbers.sim.ts';
-import { wheelTurns } from '../farming-lab/parts.sim.ts';
 import { ITEMS, type Actor, type Item, type Species } from '../farming-lab/state.sim.ts';
 import { touchDevice } from '../shell/keys.ts';
 import { spriteHeight } from '../shell/art.ts';
@@ -77,6 +81,20 @@ const BUBBLE_EVERY = 10;
 /** How far round a creature its need is looked for, in tiles. */
 const NEED_REACH = 14;
 const SLOTS = 4096, GOOD_SLOTS = 1024, SOUNDS = 32;
+/** `wheelTurns` of parts.sim.ts written as a loop: its `some` makes a closure each time it is asked. */
+function wheelTurns(r: Board['run'], i: number): boolean {
+  if (r.s.tiles[i].part !== 'wheel' || r.land.flow[i] < 0) return false;
+  for (let n = 0; n < r.s.actors.length; n++) {
+    const a = r.s.actors[n];
+    if (a.kind === 'gearling' && a.target === i && a.mood === 'blocked') return false;
+  }
+  return true;
+}
+/** True when tile `i` of a board `width` wide lies within NEED_REACH of the creature. */
+const near = (a: Actor, width: number, i: number): boolean =>
+  Math.abs((i % width) - a.x) <= NEED_REACH && Math.abs(Math.floor(i / width) - a.z) <= NEED_REACH;
+/** three.js empties an attribute's update ranges after each upload. The decals keep their one range instead. */
+function keepRanges(): void {}
 /** The sprite layer's glide toward the actor's position, so the marks stay on the drawn body. */
 const GLIDE = 24, SNAP = 3;
 
@@ -154,8 +172,31 @@ export function install(view: GameView): void {
   const group = new THREE.Group();
   group.name = 'farmland';
   scene.add(group);
+  // The chunks under the land and one round it. Looking a chunk up builds a key too big for a small integer, which
+  // V8 boxes, so they are looked up again only for a new board or when the hero walks into another chunk.
+  const stampChunks: (Chunk | undefined)[] = [];
+  let stampBoard: Board | null = null, stampHeroX = 0, stampHeroZ = 0;
+  /** A number that moves when any block under the land changes: the field then reads the drawn ground again. */
+  function stamp(): number {
+    const b = landOf(game)?.board() ?? null;
+    if (!b) return 0;
+    const hx = Math.floor(view.playerPosition.x) >> 4, hz = Math.floor(view.playerPosition.z) >> 4;
+    if (b !== stampBoard || hx !== stampHeroX || hz !== stampHeroZ) {
+      stampBoard = b;
+      stampHeroX = hx;
+      stampHeroZ = hz;
+      stampChunks.length = 0;
+      const { x0, z0, width, depth } = b.grid, sim = view.world.sim;
+      for (let cz = (z0 >> 4) - 1; cz <= ((z0 + depth - 1) >> 4) + 1; cz++)
+        for (let cx = (x0 >> 4) - 1; cx <= ((x0 + width - 1) >> 4) + 1; cx++) stampChunks.push(sim.chunkAt(cx, cz));
+    }
+    let sum = 0;
+    for (let k = 0; k < stampChunks.length; k++) sum = (Math.imul(sum, 31) + (stampChunks[k]?.rev ?? -1) + 1) | 0;
+    return sum;
+  }
   const field = createFarmland(view.ctx, {
     groundAt: view.groundAt,
+    stamp,
     reach: WATER.reach,
     mossGrowSteps: steps(MOSS.grow),
     mossFadeSteps: steps(MOSS.fade),
@@ -362,6 +403,12 @@ export function install(view: GameView): void {
   decalMaterial.polygonOffsetUnits = -2;
   let decalCap = 0;
   let decalPos = new Float32Array(0), decalUv = new Float32Array(0), decalOpacity = new Float32Array(0);
+  /** Each attribute's one upload range: the quads written this refresh. */
+  const quadUploads = [
+    { name: 'position', stride: 12, range: { start: 0, count: 0 } },
+    { name: 'uv', stride: 8, range: { start: 0, count: 0 } },
+    { name: 'opacity', stride: 4, range: { start: 0, count: 0 } },
+  ];
   const decalGeometry = new THREE.BufferGeometry();
   const decals = new THREE.Mesh(decalGeometry, decalMaterial);
   decals.name = 'farmland-plants-and-pools';
@@ -378,9 +425,14 @@ export function install(view: GameView): void {
     const index = new Uint32Array(cap * 6);
     for (let k = 0; k < cap; k++) index.set([k * 4, k * 4 + 2, k * 4 + 1, k * 4 + 1, k * 4 + 2, k * 4 + 3], k * 6);
     decalGeometry.setIndex(new THREE.BufferAttribute(index, 1));
-    decalGeometry.setAttribute('position', new THREE.BufferAttribute(decalPos, 3).setUsage(THREE.DynamicDrawUsage));
-    decalGeometry.setAttribute('uv', new THREE.BufferAttribute(decalUv, 2).setUsage(THREE.DynamicDrawUsage));
-    decalGeometry.setAttribute('opacity', new THREE.BufferAttribute(decalOpacity, 1).setUsage(THREE.DynamicDrawUsage));
+    for (const upload of quadUploads) {
+      const array = upload.name === 'position' ? decalPos : upload.name === 'uv' ? decalUv : decalOpacity;
+      const attr = new THREE.BufferAttribute(array, upload.stride / 4).setUsage(THREE.DynamicDrawUsage);
+      // three empties the ranges after each upload; the one range is kept and only its count moves.
+      attr.updateRanges.push(upload.range);
+      attr.clearUpdateRanges = keepRanges;
+      decalGeometry.setAttribute(upload.name, attr);
+    }
     decalGeometry.setDrawRange(0, 0);
   }
   sizeDecals(q.farmlandReach);
@@ -396,30 +448,39 @@ export function install(view: GameView): void {
     marks.mesh.dispose();
     marks = layer(q.farmlandMarks);
     sizeDecals(q.farmlandReach);
-    decalsAt = -Infinity;
+    kept[DECALS_AT] = -Infinity;
   }
 
   // ------------------------------------------------------------------------------------------------ the ground
-  /** Where the drawn ground is at a corner, near a column whose block top is `top`. */
-  const groundNear = (x: number, z: number, top: number): number => {
-    const g = view.groundAt(x, z);
-    return g === g && Math.abs(g - top) <= 0.75 ? g : top;
-  };
+  /**
+   * Makes tile `i`'s drawn ground current in the field's cache and returns the cache: its corners at `i * 5` to
+   * `i * 5 + 3`, its middle at `i * 5 + 4`, NaN where the land is not drawn. Integer arguments only.
+   */
+  function groundOf(b: Board, i: number): Float32Array {
+    field.ground.read(i, b.colX(i), b.colZ(i));
+    return field.ground.heights;
+  }
   let decalCount = 0;
-  function quad(cell: number, x0: number, z0: number, size: number, top: number, smooth: boolean, alpha: number, tileU = 0, tileV = 0, tiles = 1) {
+  /** A one-tile quad on tile `i` whose block top is `top`, its corners on the drawn ground when `smooth`. */
+  function quad(b: Board, i: number, cell: number, top: number, smooth: boolean, tileU: number, tileV: number, tiles: number) {
     if (decalCount >= decalCap) return;
     const k = decalCount++;
-    const x1 = x0 + size, z1 = z0 + size;
+    const x0 = b.colX(i), z0 = b.colZ(i), x1 = x0 + 1, z1 = z0 + 1;
     const p = k * 12;
     decalPos[p] = x0; decalPos[p + 2] = z0;
     decalPos[p + 3] = x1; decalPos[p + 5] = z0;
     decalPos[p + 6] = x0; decalPos[p + 8] = z1;
     decalPos[p + 9] = x1; decalPos[p + 11] = z1;
-    decalPos[p + 1] = (smooth ? groundNear(x0, z0, top) : top) + LIFT;
-    decalPos[p + 4] = (smooth ? groundNear(x1, z0, top) : top) + LIFT;
-    decalPos[p + 7] = (smooth ? groundNear(x0, z1, top) : top) + LIFT;
-    decalPos[p + 10] = (smooth ? groundNear(x1, z1, top) : top) + LIFT;
-    quadInk(k, cell, alpha, tileU, tileV, tiles);
+    if (smooth) {
+      // The drawn ground, where it lies within three quarters of a block of the top.
+      const g = groundOf(b, i), at = i * 5;
+      const g0 = g[at], g1 = g[at + 1], g2 = g[at + 2], g3 = g[at + 3];
+      decalPos[p + 1] = (Math.abs(g0 - top) <= 0.75 ? g0 : top) + LIFT;
+      decalPos[p + 4] = (Math.abs(g1 - top) <= 0.75 ? g1 : top) + LIFT;
+      decalPos[p + 7] = (Math.abs(g2 - top) <= 0.75 ? g2 : top) + LIFT;
+      decalPos[p + 10] = (Math.abs(g3 - top) <= 0.75 ? g3 : top) + LIFT;
+    } else decalPos[p + 1] = decalPos[p + 4] = decalPos[p + 7] = decalPos[p + 10] = top + LIFT;
+    quadInk(k, cell, 1, tileU, tileV, tiles);
   }
   function quadInk(k: number, cell: number, alpha: number, tileU = 0, tileV = 0, tiles = 1) {
     const span = (SIDE - 1) / tiles;
@@ -432,7 +493,6 @@ export function install(view: GameView): void {
     decalUv[u + 6] = u1; decalUv[u + 7] = v0;
     decalOpacity.fill(alpha, k * 4, k * 4 + 4);
   }
-  let decalsAt = -Infinity, decalsX = NaN, decalsZ = NaN;
   function drawLampPools(b: Board, cx: number, cz: number) {
     const { s, land } = b.run;
     if (!land.lamps.length) return;
@@ -447,14 +507,15 @@ export function install(view: GameView): void {
         const wx = x0 + tx, wz = z0 + tz, top = t.h + 1;
         if (land.light[i] === LIGHT_LAMP && !land.water[i]) {
           // Each lit tile samples its part of one pool centred on the closest lamp.
-          let closest = -1, distance = Infinity;
-          for (const lamp of land.lamps) {
+          let closest = -1, distance = 1e9;
+          for (let n = 0; n < land.lamps.length; n++) {
+            const lamp = land.lamps[n];
             const dx = wx - b.colX(lamp), dz = wz - b.colZ(lamp);
             if (Math.max(Math.abs(dx), Math.abs(dz)) > LIGHT.lampRadius) continue;
             const d = dx * dx + dz * dz;
             if (d < distance) { closest = lamp; distance = d; }
           }
-          if (closest >= 0) quad(POOL, wx, wz, 1, top, t.surface === 'grass', 1,
+          if (closest >= 0) quad(b, i, POOL, top, t.surface === 'grass',
             wx - b.colX(closest) + LIGHT.lampRadius, wz - b.colZ(closest) + LIGHT.lampRadius, 2 * LIGHT.lampRadius + 1);
         }
       }
@@ -477,7 +538,8 @@ export function install(view: GameView): void {
             cell = t.stage ? BERRIES : HEDGE; height = 1.2; break;
           default: continue;
         }
-        const y = groundNear(x + 0.5, z + 0.5, t.h + 1);
+        const i = (z - z0) * width + x - x0, top = t.h + 1, g = groundOf(b, i)[i * 5 + 4];
+        const y = Math.abs(g - top) <= 0.75 ? g : top;
         for (let side = 0; side < 2; side++) {
           if (decalCount === decalCap) return;
           const k = decalCount++, j = k * 12, za = z + (side ? 0.85 : 0.15), zb = z + (side ? 0.15 : 0.85);
@@ -492,51 +554,60 @@ export function install(view: GameView): void {
       }
     }
   }
-  const quadUploads = [
-    { name: 'position', stride: 12, range: { start: 0, count: 0 } },
-    { name: 'uv', stride: 8, range: { start: 0, count: 0 } },
-    { name: 'opacity', stride: 4, range: { start: 0, count: 0 } },
-  ];
   function commitQuads() {
     decals.visible = decalCount > 0;
     decalGeometry.setDrawRange(0, decalCount * 6);
     if (!decalCount) return;
-    for (const { name, stride, range } of quadUploads) {
+    for (let k = 0; k < quadUploads.length; k++) {
+      const { name, stride, range } = quadUploads[k];
       const attr = decalGeometry.getAttribute(name) as THREE.BufferAttribute;
       range.count = decalCount * stride;
-      attr.clearUpdateRanges();
-      attr.updateRanges.push(range);
       attr.needsUpdate = true;
     }
   }
 
   // ------------------------------------------------------------------------------------------------ marks
-  const pen = new THREE.Object3D();
+  // A mark's numbers travel in these two arrays, not as arguments: V8 boxes a fractional number handed to a
+  // function it does not inline, and these are called hundreds of times a frame.
+  /** The next `put`: centre x, y, z, width, height, alpha, turn about the view axis. */
+  const mark = new Float64Array(7);
+  const MX = 0, MY = 1, MZ = 2, MW = 3, MH = 4, MA = 5, MT = 6;
+  /** The next `beside`: the point x, y, z it is beside, how far across and up the screen, its size. */
+  const by = new Float64Array(6);
+  const BX = 0, BY = 1, BZ = 2, ACROSS = 3, UP = 4, SIZE = 5;
+  /** The camera's right, up and toward, then the ground's (for flat marks): each mark's matrix is built from them. */
+  const camAxes = new Float64Array(9), flatAxes = new Float64Array([1, 0, 0, 0, 0, -1, 0, 1, 0]);
   const camQ = new THREE.Quaternion();
-  const flatQ = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0));
   const right = new THREE.Vector3(), up = new THREE.Vector3(), toward = new THREE.Vector3();
-  const _turn = new THREE.Quaternion(), _z = new THREE.Vector3(0, 0, 1);
-  function put(cell: number, x: number, y: number, z: number, w: number, h: number, alpha = 1, angle = 0, flat = false) {
+  /** Sets `mark`'s alpha to 1 and turn to 0, the usual, and returns nothing. */
+  function plain() { mark[MA] = 1; mark[MT] = 0; }
+  /** Writes one mark from `mark`: its matrix straight into the instance array, its cell and alpha beside it. */
+  function put(cell: number, flat: boolean) {
     const { mesh } = marks;
-    if (mesh.count >= marks.limit) return;
-    pen.position.set(x, y, z);
-    pen.quaternion.copy(flat ? flatQ : camQ);
-    if (angle) pen.quaternion.multiply(_turn.setFromAxisAngle(_z, angle));
-    pen.scale.set(w, h, 1);
-    pen.updateMatrix();
-    marks.cell.setX(mesh.count, cell);
-    marks.alpha.setX(mesh.count, alpha);
-    mesh.setMatrixAt(mesh.count++, pen.matrix);
+    const n = mesh.count;
+    if (n >= marks.limit) return;
+    const axes = flat ? flatAxes : camAxes, w = mark[MW], h = mark[MH], turn = mark[MT];
+    const c = turn ? Math.cos(turn) : 1, s = turn ? Math.sin(turn) : 0;
+    // Columns: the turned right times the width, the turned up times the height, toward, the centre.
+    const m = mesh.instanceMatrix.array as Float32Array, o = n * 16;
+    m[o] = (c * axes[0] + s * axes[3]) * w; m[o + 1] = (c * axes[1] + s * axes[4]) * w; m[o + 2] = (c * axes[2] + s * axes[5]) * w; m[o + 3] = 0;
+    m[o + 4] = (c * axes[3] - s * axes[0]) * h; m[o + 5] = (c * axes[4] - s * axes[1]) * h; m[o + 6] = (c * axes[5] - s * axes[2]) * h; m[o + 7] = 0;
+    m[o + 8] = axes[6]; m[o + 9] = axes[7]; m[o + 10] = axes[8]; m[o + 11] = 0;
+    m[o + 12] = mark[MX]; m[o + 13] = mark[MY]; m[o + 14] = mark[MZ]; m[o + 15] = 1;
+    (marks.cell.array as Float32Array)[n] = cell;
+    (marks.alpha.array as Float32Array)[n] = mark[MA];
+    mesh.count = n + 1;
   }
-  /** A billboard whose centre lies `across` right and `lift` up on the screen from a point, nudged toward the camera. */
-  function beside(cell: number, x: number, y: number, z: number, across: number, lift: number, size: number, mirror = false) {
-    put(
-      cell,
-      x + right.x * across + up.x * lift + toward.x * 0.05,
-      y + right.y * across + up.y * lift + toward.y * 0.05,
-      z + right.z * across + up.z * lift + toward.z * 0.05,
-      mirror ? -size : size, size,
-    );
+  /** A billboard from `by`: its centre `across` right and `up` up the screen from the point, nudged toward the camera. */
+  function beside(cell: number, mirror: boolean) {
+    const across = by[ACROSS], lift = by[UP], size = by[SIZE];
+    mark[MX] = by[BX] + camAxes[0] * across + camAxes[3] * lift + camAxes[6] * 0.05;
+    mark[MY] = by[BY] + camAxes[1] * across + camAxes[4] * lift + camAxes[7] * 0.05;
+    mark[MZ] = by[BZ] + camAxes[2] * across + camAxes[5] * lift + camAxes[8] * 0.05;
+    mark[MW] = mirror ? -size : size;
+    mark[MH] = size;
+    plain();
+    put(cell, false);
   }
   function begin(l: Layer) { l.mesh.count = 0; }
   function finish(l: Layer) {
@@ -570,6 +641,8 @@ export function install(view: GameView): void {
     return has;
   };
   let simTicks = 0;
+  /** How far each creature's marks are lifted onto the drawn land, by slot, and the tile and ground it was read for. */
+  const liftOf = new Float32Array(SLOTS), liftTile = new Int32Array(SLOTS).fill(-1), liftGen = new Int32Array(SLOTS);
 
   function needOf(b: Board, a: Actor): number {
     if (a.kind === 'bramble' || a.kind === 'hobb' || a.kind === 'wren' || a.kind === 'dax') return -1;
@@ -577,13 +650,12 @@ export function install(view: GameView): void {
     if (a.mood !== 'seek') return -1;
     const { s, land } = b.run;
     const { width } = b.grid;
-    const near = (i: number) => Math.abs((i % width) - a.x) <= NEED_REACH && Math.abs(Math.floor(i / width) - a.z) <= NEED_REACH;
     switch (a.kind) {
       case 'mossling': {
         // A damp stone in shade it could use means another one holds it: it needs room.
         let damp = false;
-        for (const i of land.busy) {
-          if (s.tiles[i].surface !== 'stone' || !land.damp[i] || land.water[i] || !near(i)) continue;
+        for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n];
+          if (s.tiles[i].surface !== 'stone' || !land.damp[i] || land.water[i] || !near(a, width, i)) continue;
           if (land.light[i] === LIGHT_NONE) return NEEDS.indexOf('room');
           damp = true;
         }
@@ -591,14 +663,14 @@ export function install(view: GameView): void {
       }
       case 'thistlehog': case 'fox': case 'bee': return NEEDS.indexOf('food');
       case 'burrower':
-        for (const i of land.busy) if (s.tiles[i].plant === 'carrot' && b.run.g.within(a.at, i, BURROWER.smell)) return NEEDS.indexOf('shade');
+        for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n]; if (s.tiles[i].plant === 'carrot' && b.run.g.within(a.at, i, BURROWER.smell)) return NEEDS.indexOf('shade'); }
         return NEEDS.indexOf('food');
       case 'lanternfly': return NEEDS.indexOf('light');
       case 'frog':
-        for (const i of land.wet) if (stillEnd(s.tiles, land, i) && near(i)) return NEEDS.indexOf('light');
+        for (let n = 0; n < land.wet.length; n++) { const i = land.wet[n]; if (stillEnd(s.tiles, land, i) && near(a, width, i)) return NEEDS.indexOf('light'); }
         return NEEDS.indexOf('water');
       case 'gearling':
-        for (const i of land.busy) if (b.run.g.within(a.at, i, GEARLING.hearWheel) && wheelTurns(b.run, i)) return -1;
+        for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n]; if (b.run.g.within(a.at, i, GEARLING.hearWheel) && wheelTurns(b.run, i)) return -1; }
         return NEEDS.indexOf('food');
       case 'rootsnare': return NEEDS.indexOf('sun');
       default: return -1;
@@ -616,7 +688,8 @@ export function install(view: GameView): void {
     simTicks++;
     const { s } = b.run;
     const fresh = simTicks % BUBBLE_EVERY === 0;
-    for (const a of s.actors) {
+    for (let n = 0; n < s.actors.length; n++) {
+      const a = s.actors[n];
       const slot = a.id & (SLOTS - 1);
       let actor = actorFor[slot] === a.id ? actorOf[slot] : null;
       if (!actor || game.actors.get(actor.id) !== actor) {
@@ -638,7 +711,8 @@ export function install(view: GameView): void {
       if (a.mood !== 'seek' && a.mood !== 'blocked') need[slot] = -1;
       else if (fresh || need[slot] < 0 || a.mood === 'blocked') need[slot] = needOf(b, a);
     }
-    for (const snd of s.sounds) {
+    for (let n = 0; n < s.sounds.length; n++) {
+      const snd = s.sounds[n];
       const k = soundNext++ % SOUNDS;
       soundX[k] = b.colX(snd.at) + 0.5;
       soundZ[k] = b.colZ(snd.at) + 0.5;
@@ -654,6 +728,21 @@ export function install(view: GameView): void {
   let goodsBoard: Board | null = null;
   let occupied = new Uint8Array(0);
 
+  // ------------------------------------------------------------------------------------------------ frame numbers
+  // Fractional numbers kept from frame to frame live here and not in closure variables, which V8 boxes on each write.
+  const kept = new Float64Array(8);
+  const WAS_TIME = 0, DECALS_AT = 1, DECALS_X = 2, DECALS_Z = 3, LENS_READ = 4, DAY = 5, NIGHT = 6;
+  kept[DECALS_AT] = -Infinity; kept[DECALS_X] = kept[DECALS_Z] = NaN; kept[LENS_READ] = -Infinity; kept[DAY] = kept[NIGHT] = NaN;
+  /** What the lens key, the lens and its parts show now, so the page is written only when that changes. */
+  const SHOWN_KEY = 0, SHOWN_LENS = 1;
+  const shown = new Int8Array(2).fill(-1);
+  function show(node: HTMLElement, which: number, on: boolean) {
+    const now = on ? 1 : 0;
+    if (shown[which] === now) return;
+    shown[which] = now;
+    node.style.display = on ? '' : 'none';
+  }
+
   // ------------------------------------------------------------------------------------------------ the lens
   const lensKey = document.createElement('div');
   lensKey.className = 'fl-lens-key';
@@ -664,13 +753,13 @@ export function install(view: GameView): void {
   lens.dataset.key = 'lens';
   lens.style.display = 'none';
   view.root.append(lens, lensKey);
-  let lensHeld = false, lensX = NaN, lensY = NaN;
-  let lensTile = -1, lensRead = -Infinity, lensBoard: Board | null = null;
+  let lensHeld = false, lensX = -1e6, lensY = -1e6;
+  let lensTile = -1, lensBoard: Board | null = null;
   const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable);
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'KeyX' || e.repeat || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
     lensHeld = true;
-    lensRead = -Infinity;
+    kept[LENS_READ] = -Infinity;
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyX') lensHeld = false; });
   // The first touch already aims; a stationary hold reads that tile. A pan, another finger, or a tool stroke
@@ -687,7 +776,7 @@ export function install(view: GameView): void {
     if (!e.isPrimary || view.keys.primary || sys.build?.active || !view.started || view.paused || book.covered || game.player.busy) return;
     touchId = e.pointerId;
     touchX = e.clientX; touchY = e.clientY;
-    timer = window.setTimeout(() => { touchHeld = true; lensRead = -Infinity; }, 400);
+    timer = window.setTimeout(() => { touchHeld = true; kept[LENS_READ] = -Infinity; }, 400);
   });
   window.addEventListener('pointermove', e => {
     if (e.pointerId === touchId && Math.hypot(e.clientX - touchX, e.clientY - touchY) > 8) endTouch();
@@ -721,12 +810,21 @@ export function install(view: GameView): void {
     write(cells[k].words, words);
   }
   let checkCount = 0;
+  /** The label and answer each check shows, so its words are built only when they change. */
+  const checkLabel: string[] = ['', '', '', ''];
+  const checkMet = new Int8Array(4).fill(-1);
   function check(label: string, met: boolean) {
-    const node = checks[checkCount++];
+    const k = checkCount++;
+    const node = checks[k];
     node.hidden = false;
+    if (checkLabel[k] === label && checkMet[k] === (met ? 1 : 0)) return;
+    checkLabel[k] = label;
+    checkMet[k] = met ? 1 : 0;
     node.className = met ? 'is-yes' : 'is-no';
     write(node, (met ? '✓ ' : '✗ ') + label);
   }
+  /** The two words the heading was built from, and the flow arrow's turn in hundredths of a radian. */
+  let titleA = '', titleB = '', arrowTurn = -1e6;
   let pullAt = -1, radius = 0;
   function readCreature(b: Board, a: Actor) {
     const { s, land, g } = b.run;
@@ -744,8 +842,8 @@ export function install(view: GameView): void {
         break;
       case 'thistlehog': case 'fox': case 'burrower': {
         const plant = a.kind === 'fox' ? 'hedge' : a.kind === 'burrower' ? 'carrot' : 'thistle';
-        for (const i of land.busy)
-          if (g.within(origin, i, radius) && s.tiles[i].plant === plant && s.tiles[i].stage > 0) { ripe = true; break; }
+        for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n];
+          if (g.within(origin, i, radius) && s.tiles[i].plant === plant && s.tiles[i].stage > 0) { ripe = true; break; } }
         check(plant === 'hedge' ? 'Ripe berries' : plant === 'carrot' ? 'Carrot' : 'Thistles', ripe);
         if (a.kind === 'burrower') check('Soft, dark ground', comeUpOn(s.tiles, land, site));
         if (a.kind === 'fox') check('Den', s.tiles[a.home].part === 'den');
@@ -753,7 +851,7 @@ export function install(view: GameView): void {
       }
       case 'gearling': {
         let turns = false;
-        for (const i of land.busy) if (g.within(origin, i, radius) && wheelTurns(b.run, i)) { turns = true; break; }
+        for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n]; if (g.within(origin, i, radius) && wheelTurns(b.run, i)) { turns = true; break; } }
         check('Turning wheel', turns);
         check('Wound', a.n > 0);
         break;
@@ -767,7 +865,7 @@ export function install(view: GameView): void {
         pullAt = a.marks.length ? a.marks[a.marks.length - 1] : a.home;
         radius = a.marks.length ? LANTERNFLY.nextLamp : LANTERNFLY.lampRange;
         let lamp = false;
-        for (const i of land.lamps) if (g.within(pullAt, i, radius) && !a.marks.includes(i)) { lamp = true; break; }
+        for (let n = 0; n < land.lamps.length; n++) { const i = land.lamps[n]; if (g.within(pullAt, i, radius) && !a.marks.includes(i)) { lamp = true; break; } }
         check('Night', land.night);
         check('Lit lamp', lamp);
         break;
@@ -775,7 +873,7 @@ export function install(view: GameView): void {
       case 'frog': {
         check('Still water', stillEnd(s.tiles, land, a.home));
         let fly = false;
-        for (const other of s.actors) if (other.kind === 'lanternfly' && other.at >= 0 && g.within(origin, other.at, radius)) { fly = true; break; }
+        for (let n = 0; n < s.actors.length; n++) { const other = s.actors[n]; if (other.kind === 'lanternfly' && other.at >= 0 && g.within(origin, other.at, radius)) { fly = true; break; } }
         check('Fly in reach', fly);
         break;
       }
@@ -785,7 +883,7 @@ export function install(view: GameView): void {
         break;
       case 'bramble': case 'wren': {
         let posts = 0;
-        for (const i of land.busy) if (s.tiles[i].part === 'post') posts++;
+        for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n]; if (s.tiles[i].part === 'post') posts++; }
         check('Two posts', posts >= 2);
         break;
       }
@@ -801,14 +899,15 @@ export function install(view: GameView): void {
     const px = (1 + nx) * view.canvas.clientWidth / 2, py = (1 - ny) * view.canvas.clientHeight / 2;
     // A standing sprite may cover the tile behind it. Hit its drawn body before casting to the ground.
     let closest = Infinity, tile = -1;
-    for (const a of b.run.s.actors) {
+    for (let n = 0; n < b.run.s.actors.length; n++) {
+      const a = b.run.s.actors[n];
       const slot = a.id & (SLOTS - 1), actor = actorOf[slot];
       if (a.at < 0 || drawnFor[slot] !== a.id || !actor) continue;
       const x = drawnX[slot], y = drawnY[slot], z = drawnZ[slot];
       if (!view.project(x, y, z, point) || !view.project(x, y + heightOf(actor.sprite), z, other)) continue;
       const h = Math.max(4, point.y - other.y);
       if (py < other.y || py > point.y || Math.abs(px - point.x) > h * 0.42) continue;
-      const distance = Math.hypot(px - point.x, py - (point.y - h / 2));
+      const ex = px - point.x, ey = py - (point.y - h / 2), distance = Math.sqrt(ex * ex + ey * ey);
       if (distance < closest) { closest = distance; tile = a.at; }
     }
     if (tile >= 0) return tile;
@@ -826,19 +925,31 @@ export function install(view: GameView): void {
     showCell(2, t.surface === 'stone' ? '▦' : t.surface === 'soil' ? '≋' : wet ? '≈' : '❀', surface);
     const flow = land.flow[i];
     showCell(3, flow >= 0 ? '➜' : wet ? '•' : '–', flow >= 0 ? 'flows' : wet ? 'still' : 'no flow');
+    let turn = -1e6;
     if (flow >= 0 && view.project(b.colX(i) + 0.5, t.h + 1, b.colZ(i) + 0.5, point)
       && view.project(b.colX(flow) + 0.5, t.h + 1, b.colZ(flow) + 0.5, other))
-      cells[3].picture.style.rotate = Math.atan2(other.y - point.y, other.x - point.x) + 'rad';
-    else cells[3].picture.style.rotate = '';
-    let title: string = t.part !== 'none' ? t.part : t.plant !== 'none' ? t.plant : 'The land';
+      turn = Math.round(Math.atan2(other.y - point.y, other.x - point.x) * 100);
+    if (turn !== arrowTurn) {
+      arrowTurn = turn;
+      cells[3].picture.style.rotate = turn === -1e6 ? '' : turn / 100 + 'rad';
+    }
+    let a1: string = t.part !== 'none' ? t.part : t.plant !== 'none' ? t.plant : 'The land', a2 = '';
     checkCount = 0;
     radius = 0;
-    for (const a of s.actors) if (a.at === i) {
-      title = a.kind + ' · ' + a.mood;
+    for (let n = 0; n < s.actors.length; n++) {
+      const a = s.actors[n];
+      if (a.at !== i) continue;
+      a1 = a.kind;
+      a2 = a.mood;
       readCreature(b, a);
       break;
     }
-    write(heading, title[0].toUpperCase() + title.slice(1));
+    if (a1 !== titleA || a2 !== titleB) {
+      titleA = a1;
+      titleB = a2;
+      const title = a2 ? a1 + ' · ' + a2 : a1;
+      write(heading, title[0].toUpperCase() + title.slice(1));
+    }
     for (let k = checkCount; k < checks.length; k++) checks[k].hidden = true;
     detail.hidden = checkCount === 0;
   }
@@ -852,59 +963,81 @@ export function install(view: GameView): void {
   }
 
   // ------------------------------------------------------------------------------------------------ each frame
-  let wasTime = view.ctx.time;
+  kept[WAS_TIME] = view.ctx.time;
   view.onFrame((dt) => {
     relevel();
     const time = view.ctx.time;
     const b = view.started ? landOf(game)?.board() ?? null : null;
     const me = view.playerPosition;
+    const meX = me.x, meZ = me.z;
     // Drawn while the hero is on the land or within reach of its edge.
-    const inside = !!b && Math.abs(me.x - (b.grid.x0 + b.grid.width / 2)) < b.grid.width / 2 + q.farmlandReach
-      && Math.abs(me.z - (b.grid.z0 + b.grid.depth / 2)) < b.grid.depth / 2 + q.farmlandReach;
+    const inside = !!b && Math.abs(meX - (b.grid.x0 + b.grid.width / 2)) < b.grid.width / 2 + q.farmlandReach
+      && Math.abs(meZ - (b.grid.z0 + b.grid.depth / 2)) < b.grid.depth / 2 + q.farmlandReach;
     group.visible = !!b && inside;
     if (!b || !inside) {
-      lensKey.style.display = 'none';
-      lens.style.display = 'none';
+      show(lensKey, SHOWN_KEY, false);
+      show(lens, SHOWN_LENS, false);
       return;
     }
     field.update(dt, view.ctx);
-    const night = darkness(game.clock.timeOfDay);
-    decalMaterial.uniforms.night.value = night * 0.5;
-    (marks.mesh.material as THREE.ShaderMaterial).uniforms.night.value = night * 0.6;
+    // The night tint moves with the time of day; it is worked out again only when the day has moved a little.
+    const day = game.clock.timeOfDay;
+    if (!(Math.abs(day - kept[DAY]) < 1 / 2048)) {
+      kept[DAY] = day;
+      const night = darkness(day);
+      if (night !== kept[NIGHT]) {
+        kept[NIGHT] = night;
+        decalMaterial.uniforms.night.value = night * 0.5;
+        (marks.mesh.material as THREE.ShaderMaterial).uniforms.night.value = night * 0.6;
+      }
+    }
 
     // The ground, a few times a second or when the hero has walked a few tiles.
-    if (time - decalsAt >= q.farmlandRefresh || Math.abs(me.x - decalsX) + Math.abs(me.z - decalsZ) > 3 || time < decalsAt) {
-      decalsAt = time;
-      decalsX = me.x;
-      decalsZ = me.z;
+    if (time - kept[DECALS_AT] >= q.farmlandRefresh || Math.abs(meX - kept[DECALS_X]) + Math.abs(meZ - kept[DECALS_Z]) > 3
+      || time < kept[DECALS_AT] || kept[DECALS_X] !== kept[DECALS_X]) {
+      kept[DECALS_AT] = time;
+      kept[DECALS_X] = meX;
+      kept[DECALS_Z] = meZ;
       decalCount = 0;
-      field.refresh(b.grid, b.run.s.tiles, b.run.land, me.x, me.z, q.farmlandReach);
-      drawLampPools(b, me.x, me.z);
-      drawPlants(b, me.x, me.z);
+      const fx = Math.floor(meX), fz = Math.floor(meZ);
+      field.refresh(b.grid, b.run.s.tiles, b.run.land, fx, fz, q.farmlandReach);
+      drawLampPools(b, fx, fz);
+      drawPlants(b, fx, fz);
       commitQuads();
     }
+    const gen = field.ground.gen;
 
     const cam = view.ctx.camera;
     camQ.copy(cam.quaternion);
     right.set(1, 0, 0).applyQuaternion(camQ);
     up.set(0, 1, 0).applyQuaternion(camQ);
     toward.set(0, 0, 1).applyQuaternion(camQ);
+    camAxes[0] = right.x; camAxes[1] = right.y; camAxes[2] = right.z;
+    camAxes[3] = up.x; camAxes[4] = up.y; camAxes[5] = up.z;
+    camAxes[6] = toward.x; camAxes[7] = toward.y; camAxes[8] = toward.z;
     begin(marks);
     const { s, land } = b.run;
     const reach = q.farmlandReach + 2;
     const ease = 1 - Math.exp(-GLIDE * Math.max(0, dt));
-    if (time < wasTime) soundAt.fill(-Infinity);
-    wasTime = time;
+    if (time < kept[WAS_TIME]) soundAt.fill(-Infinity);
+    kept[WAS_TIME] = time;
 
     // Creatures: meters on the body, bubbles and marks over it.
-    for (const a of s.actors) {
+    for (let ai = 0; ai < s.actors.length; ai++) {
+      const a = s.actors[ai];
       if (a.at < 0) continue;
       const slot = a.id & (SLOTS - 1);
       const actor = actorFor[slot] === a.id ? actorOf[slot] : null;
       const tx = b.grid.x0 + a.x + 0.5, tz = b.grid.z0 + a.z + 0.5;
-      if (Math.abs(tx - me.x) > reach || Math.abs(tz - me.z) > reach) continue;
+      if (Math.abs(tx - meX) > reach || Math.abs(tz - meZ) > reach) continue;
       const ty = s.tiles[a.at].h + 1;
-      const py = ty + view.liftOnLand(tx, ty, tz);
+      // The lift onto the drawn land, read again only when the creature changes tile or the ground changes.
+      if (liftTile[slot] !== a.at || liftGen[slot] !== gen) {
+        liftTile[slot] = a.at;
+        liftGen[slot] = gen;
+        liftOf[slot] = view.liftOnLand(tx, ty, tz);
+      }
+      const py = ty + liftOf[slot];
       if (drawnFor[slot] !== a.id || Math.abs(tx - drawnX[slot]) + Math.abs(tz - drawnZ[slot]) > SNAP) {
         drawnFor[slot] = a.id;
         drawnX[slot] = tx; drawnZ[slot] = tz; drawnY[slot] = py;
@@ -913,7 +1046,7 @@ export function install(view: GameView): void {
         drawnZ[slot] += (tz - drawnZ[slot]) * ease;
         drawnY[slot] += (py - drawnY[slot]) * ease;
       }
-      const ax = drawnX[slot], ay = drawnY[slot], az = drawnZ[slot];
+      by[BX] = drawnX[slot]; by[BY] = drawnY[slot]; by[BZ] = drawnZ[slot];
       const head = actor ? heightOf(actor.sprite) : 0.7;
       const px = head / 20;
       if (a.kind === 'thistlehog' && a.n > 0) {
@@ -921,35 +1054,50 @@ export function install(view: GameView): void {
         const n = Math.min(6, a.n);
         for (let k = 0; k < n; k++) {
           const side = k === 0 ? 0 : k % 2 === 1 ? -1 : 1, ring = Math.ceil(k / 2);
-          beside(QUILL0 + (side < 0 ? 0 : side > 0 ? 2 : 1), ax, ay, az, side * ring * 3.2 * px, head * 0.86 - ring * 1.6 * px, 6 * px);
+          by[ACROSS] = side * ring * 3.2 * px; by[UP] = head * 0.86 - ring * 1.6 * px; by[SIZE] = 6 * px;
+          beside(QUILL0 + (side < 0 ? 0 : side > 0 ? 2 : 1), false);
         }
       }
       if (a.kind === 'gearling') {
         const key = a.n ? 0 : a.mood === 'go' ? Math.floor(time * 6) % 3 : a.m >= 3 ? 1 : 2;
-        beside(KEY0 + key, ax, ay, az, 2 * px, head * 0.62, 6 * px);
+        by[ACROSS] = 2 * px; by[UP] = head * 0.62; by[SIZE] = 6 * px;
+        beside(KEY0 + key, false);
       }
       if (a.kind === 'rootsnare')
         for (let k = 0; k < Math.min(3, a.marks.length); k++) {
           const v = a.marks[k];
           const dx = b.colX(v) + 0.5 - tx, dz = b.colZ(v) + 0.5 - tz;
-          const across = right.x * dx + right.z * dz;
-          put(VINE0 + (across < -0.3 ? 0 : across > 0.3 ? 2 : 1), ax + dx * 0.5, ay + 0.12, az + dz * 0.5, 0.6, 0.6);
+          const across = camAxes[0] * dx + camAxes[2] * dz;
+          mark[MX] = by[BX] + dx * 0.5; mark[MY] = by[BY] + 0.12; mark[MZ] = by[BZ] + dz * 0.5; mark[MW] = mark[MH] = 0.6;
+          plain();
+          put(VINE0 + (across < -0.3 ? 0 : across > 0.3 ? 2 : 1), false);
         }
-      if (a.mood === 'startled') beside(overhead(STARTLE), ax, ay, az, 0, head + 0.25, 0.5);
-      if (a.mood === 'give') beside(overhead(PUFF), ax, ay, az, -0.3, head * 0.4, 0.45);
+      if (a.mood === 'startled') {
+        by[ACROSS] = 0; by[UP] = head + 0.25; by[SIZE] = 0.5;
+        beside(overhead(STARTLE), false);
+      }
+      if (a.mood === 'give') {
+        by[ACROSS] = -0.3; by[UP] = head * 0.4; by[SIZE] = 0.45;
+        beside(overhead(PUFF), false);
+      }
       const n = need[slot];
       if (n >= 0) {
         const bob = 0.03 * Math.sin(time * 2.4 + a.id);
+        by[ACROSS] = 0.4; by[UP] = head + 0.42 + bob; by[SIZE] = BUBBLE_SIZE;
+        beside(overhead(BUBBLE), false);
         if (n === TAKE) {
           const good = OWN_GOOD[a.kind];
-          beside(overhead(BUBBLE), ax, ay, az, 0.4, head + 0.42 + bob, BUBBLE_SIZE);
-          if (good) beside(overhead(cellOf(good)), ax, ay, az, 0.4, head + 0.47 + bob, BUBBLE_SIZE * 0.62);
+          if (good) {
+            by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
+            beside(overhead(cellOf(good)), false);
+          }
           // The hand sits on the bubble's lower right corner, outside the good, so the two never read as one thing.
-          beside(overhead(HAND), ax, ay, az, 0.4 + BUBBLE_SIZE * 0.48, head + 0.42 - BUBBLE_SIZE * 0.3 + bob, BUBBLE_SIZE * 0.42);
+          by[ACROSS] = 0.4 + BUBBLE_SIZE * 0.48; by[UP] = head + 0.42 - BUBBLE_SIZE * 0.3 + bob; by[SIZE] = BUBBLE_SIZE * 0.42;
+          beside(overhead(HAND), false);
         } else {
-          beside(overhead(BUBBLE), ax, ay, az, 0.4, head + 0.42 + bob, BUBBLE_SIZE);
           const picture = NEEDS[n] === 'food' ? foodPictures[a.kind] ?? NEED0 + n : NEED0 + n;
-          beside(overhead(picture), ax, ay, az, 0.4, head + 0.47 + bob, BUBBLE_SIZE * 0.62);
+          by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
+          beside(overhead(picture), false);
         }
       }
     }
@@ -960,12 +1108,13 @@ export function install(view: GameView): void {
       goodSeen.fill(-1);
       occupied = new Uint8Array(b.grid.size);
     } else occupied.fill(0);
-    for (const good of s.goods) if (good.at >= 0) occupied[good.at] = 1;
+    for (let k = 0; k < s.goods.length; k++) if (s.goods[k].at >= 0) occupied[s.goods[k].at] = 1;
     goodsBoard = b;
-    for (const g of s.goods) {
+    for (let gi = 0; gi < s.goods.length; gi++) {
+      const g = s.goods[gi];
       if (g.at < 0) continue;
       const gx = b.colX(g.at) + 0.5, gz = b.colZ(g.at) + 0.5;
-      if (Math.abs(gx - me.x) > reach || Math.abs(gz - me.z) > reach) continue;
+      if (Math.abs(gx - meX) > reach || Math.abs(gz - meZ) > reach) continue;
       const slot = g.id & (GOOD_SLOTS - 1);
       if (goodSeen[slot] !== g.id) {
         goodSeen[slot] = g.id;
@@ -985,21 +1134,40 @@ export function install(view: GameView): void {
       const age = time - goodBorn[slot];
       const pop = age < POP ? 1 - age / POP : 0;
       let ground = t.h + 1;
-      if (!floating && t.surface === 'grass') ground = groundNear(x, z, ground);
+      if (!floating && t.surface === 'grass') {
+        // A good at rest lies on its tile's middle, read from the cache; one still sliding there asks the land.
+        const drawn = Math.abs(x - gx) + Math.abs(z - gz) < 0.02 ? groundOf(b, g.at)[g.at * 5 + 4] : view.groundAt(x, z);
+        if (Math.abs(drawn - ground) <= 0.75) ground = drawn;
+      }
       const y = (floating ? t.h + 0.88 + 0.05 * Math.sin(time * 3 + g.id) : ground) + (pop > 0 ? 0.3 * pop * Math.abs(Math.sin(age * 10)) : 0);
       if (g.held) {
         // A Rootsnare grips what it grabbed at its foot.
-        for (const a of s.actors)
-          if (a.id === g.held && a.at >= 0) {
-            const slotA = a.id & (SLOTS - 1);
-            beside(cellOf(g.item), drawnX[slotA], drawnY[slotA], drawnZ[slotA], 0.3, 0.2, 0.4);
-          }
+        for (let k = 0; k < s.actors.length; k++) {
+          const a = s.actors[k];
+          if (a.id !== g.held || a.at < 0) continue;
+          const slotA = a.id & (SLOTS - 1);
+          by[BX] = drawnX[slotA]; by[BY] = drawnY[slotA]; by[BZ] = drawnZ[slotA];
+          by[ACROSS] = 0.3; by[UP] = 0.2; by[SIZE] = 0.4;
+          beside(cellOf(g.item), false);
+        }
         continue;
       }
-      put(BLOB, x, (floating ? t.h + 0.9 : ground) + 0.02, z, 0.55, 0.38, floating ? 0.4 : 0.9, 0, true);
-      put(cellOf(g.item), x + up.x * 0.26, y + 0.26, z + up.z * 0.26, 0.5, 0.5, 1, g.rolling ? time * 6 : floating ? 0.18 * Math.sin(time * 2 + g.id) : 0);
-      if (g.count > 1) put(cellOf(g.item), x + right.x * 0.12 + up.x * 0.3, y + 0.34, z + right.z * 0.12 + up.z * 0.3, 0.42, 0.42, 0.9);
-      if (pop > 0) beside(overhead(PUFF), x, y, z, -0.3, 0.3, 0.25 + 0.3 * pop);
+      mark[MX] = x; mark[MY] = (floating ? t.h + 0.9 : ground) + 0.02; mark[MZ] = z;
+      mark[MW] = 0.55; mark[MH] = 0.38; mark[MA] = floating ? 0.4 : 0.9; mark[MT] = 0;
+      put(BLOB, true);
+      mark[MX] = x + camAxes[3] * 0.26; mark[MY] = y + 0.26; mark[MZ] = z + camAxes[5] * 0.26;
+      mark[MW] = mark[MH] = 0.5; mark[MA] = 1;
+      mark[MT] = g.rolling ? time * 6 : floating ? 0.18 * Math.sin(time * 2 + g.id) : 0;
+      put(cellOf(g.item), false);
+      if (g.count > 1) {
+        mark[MX] = x + camAxes[0] * 0.12 + camAxes[3] * 0.3; mark[MY] = y + 0.34; mark[MZ] = z + camAxes[2] * 0.12 + camAxes[5] * 0.3;
+        mark[MW] = mark[MH] = 0.42; mark[MA] = 0.9; mark[MT] = 0;
+        put(cellOf(g.item), false);
+      }
+      if (pop > 0) {
+        by[BX] = x; by[BY] = y; by[BZ] = z; by[ACROSS] = -0.3; by[UP] = 0.3; by[SIZE] = 0.25 + 0.3 * pop;
+        beside(overhead(PUFF), false);
+      }
     }
 
     // A ring for each sound, grown from the source to its true radius in 0.4 s.
@@ -1007,21 +1175,23 @@ export function install(view: GameView): void {
       const age = time - soundAt[k];
       if (!(age >= 0 && age < RING_GROW + RING_FADE)) continue;
       const grow = Math.min(1, age / RING_GROW);
-      const size = 2 * soundR[k] * grow;
-      const alpha = age < RING_GROW ? 1 : 1 - (age - RING_GROW) / RING_FADE;
-      put(RING, soundX[k], soundY[k] + 0.08, soundZ[k], size, size, alpha, 0, true);
+      mark[MX] = soundX[k]; mark[MY] = soundY[k] + 0.08; mark[MZ] = soundZ[k];
+      mark[MW] = mark[MH] = 2 * soundR[k] * grow;
+      mark[MA] = age < RING_GROW ? 1 : 1 - (age - RING_GROW) / RING_FADE;
+      mark[MT] = 0;
+      put(RING, true);
     }
 
     // The Mossling lesson's two digs, outlined in gold while the step is open and the tile not yet dug.
     if (lessonOpen()) {
-      const pulse = 0.7 + 0.3 * Math.sin(time * 3);
       const digs = FARM_PLAN.lesson.dig;
       for (let k = 0; k < digs.length; k++) {
-        const dx = digs[k][0], dz = digs[k][1];
-        const i = b.index(dx, dz);
+        const i = b.index(digs[k][0], digs[k][1]);
         if (i < 0 || s.tiles[i].surface === 'ditch') continue;
-        const top = s.tiles[i].h + 1;
-        put(OUTLINE, dx + 0.5, groundNear(dx + 0.5, dz + 0.5, top) + 0.06, dz + 0.5, 1, 1, pulse, 0, true);
+        const top = s.tiles[i].h + 1, g = groundOf(b, i)[i * 5 + 4];
+        mark[MX] = digs[k][0] + 0.5; mark[MY] = (Math.abs(g - top) <= 0.75 ? g : top) + 0.06; mark[MZ] = digs[k][1] + 0.5;
+        mark[MW] = mark[MH] = 1; mark[MA] = 0.7 + 0.3 * Math.sin(time * 3); mark[MT] = 0;
+        put(OUTLINE, true);
       }
     }
 
@@ -1029,33 +1199,42 @@ export function install(view: GameView): void {
     const open = !book.menuOpen && !book.covered && !game.player.busy;
     if (touchId >= 0 && (!open || view.paused || view.keys.primary || sys.build?.active)) endTouch();
     const reading = touchHeld || lensHeld;
-    lensKey.style.display = open && !reading && b.index(me.x, me.z) >= 0 ? '' : 'none';
+    show(lensKey, SHOWN_KEY, open && !reading && b.index(Math.floor(meX), Math.floor(meZ)) >= 0);
+    let lensOn = false;
     if (reading && open) {
       const i = tileUnderLens(b);
       if (i >= 0) {
-        const top = s.tiles[i].h + 1;
+        const top = s.tiles[i].h + 1, g = groundOf(b, i)[i * 5 + 4];
         const cx = b.colX(i) + 0.5, cz = b.colZ(i) + 0.5;
-        put(OUTLINE, cx, groundNear(cx, cz, top) + 0.07, cz, 1.04, 1.04, 1, 0, true);
+        mark[MX] = cx; mark[MY] = (Math.abs(g - top) <= 0.75 ? g : top) + 0.07; mark[MZ] = cz;
+        mark[MW] = mark[MH] = 1.04; plain();
+        put(OUTLINE, true);
+        const lensRead = kept[LENS_READ];
         if (i !== lensTile || lensBoard !== b || time - lensRead > 0.25 || time < lensRead) {
           lensTile = i;
           lensBoard = b;
-          lensRead = time;
+          kept[LENS_READ] = time;
           readLens(b, i);
         }
-        if (radius > 0 && pullAt >= 0)
-          put(RING, b.colX(pullAt) + 0.5, s.tiles[pullAt].h + 1.08, b.colZ(pullAt) + 0.5, radius * 2, radius * 2, 0.85, 0, true);
+        if (radius > 0 && pullAt >= 0) {
+          mark[MX] = b.colX(pullAt) + 0.5; mark[MY] = s.tiles[pullAt].h + 1.08; mark[MZ] = b.colZ(pullAt) + 0.5;
+          mark[MW] = mark[MH] = radius * 2; mark[MA] = 0.85; mark[MT] = 0;
+          put(RING, true);
+        }
         const on = view.project(cx, top + 1.4, cz, point);
         if (on) {
-          lens.style.display = '';
-          const x = Math.max(8, Math.min(view.root.clientWidth - lens.offsetWidth - 8, on.x - lens.offsetWidth / 2));
-          const y = Math.max(8, Math.min(view.root.clientHeight - lens.offsetHeight - 8, on.y - lens.offsetHeight - 18));
-          if (Math.round(x) !== lensX || Math.round(y) !== lensY) {
-            lensX = Math.round(x); lensY = Math.round(y);
+          lensOn = true;
+          show(lens, SHOWN_LENS, true);
+          const x = Math.round(Math.max(8, Math.min(view.root.clientWidth - lens.offsetWidth - 8, on.x - lens.offsetWidth / 2)));
+          const y = Math.round(Math.max(8, Math.min(view.root.clientHeight - lens.offsetHeight - 8, on.y - lens.offsetHeight - 18)));
+          if (x !== lensX || y !== lensY) {
+            lensX = x; lensY = y;
             lens.style.transform = `translate(${lensX}px, ${lensY}px)`;
           }
-        } else lens.style.display = 'none';
-      } else lens.style.display = 'none';
-    } else lens.style.display = 'none';
+        }
+      }
+    }
+    if (!lensOn) show(lens, SHOWN_LENS, false);
 
     finish(marks);
   });

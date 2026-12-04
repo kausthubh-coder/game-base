@@ -5,7 +5,9 @@
 //
 // No event tells a view that a crop is gone or that a save was loaded, so each frame the list is compared
 // with what was drawn, slot by slot, and only the rows that differ are written again.
+import type * as THREE from 'three';
 import { BLOCKS } from '../../content/blocks.ts';
+import type { Chunk } from '../../features/world/chunk.sim.ts';
 import type { Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
 import { PLANT_STRIDE, WET_STRIDE, createCropMeshes } from '../worldview/crop-mesh.ts';
@@ -35,6 +37,8 @@ export function install(view: GameView): void {
   const sim = view.world.sim;
   const meshes = createCropMeshes(sheet.texture, sheet.tile / sheet.pixels.width, sheet.tile / sheet.pixels.height);
   view.scene.add(meshes.plants, meshes.wet);
+  const plantUniforms = (meshes.plants.material as THREE.ShaderMaterial).uniforms;
+  const wetUniforms = (meshes.wet.material as THREE.ShaderMaterial).uniforms;
   const tilled = BLOCKS.find((block) => block.key === 'tilled_soil')?.id ?? -1;
 
   /** For each crop: u and v of the tile of each stage. A crop the sheet does not have borrows the first one's tiles. */
@@ -55,6 +59,13 @@ export function install(view: GameView): void {
   // What each slot showed last frame.
   let room = 64;
   let seenAt = new Int32Array(room * 3), seenStage = new Int16Array(room);
+  // Each slot's chunk, the look it was found in, and the chunk's rev when the plant's light was read. A chunk's rev
+  // moves with every block and light change in it, so a light pass reads again only the plants whose chunk changed:
+  // the world's sky light asks canopyAt, which builds a string key a call. Chunks are found again after the hero
+  // crosses into another chunk, which is when chunks are loaded and dropped.
+  const slotChunk: (Chunk | undefined)[] = [];
+  let slotLook = new Int32Array(room).fill(-1), slotRev = new Int32Array(room);
+  let looks = 0, heroChunk = 0;
   let drawn = 0, wetCount = 0, frames = 0;
 
   // Wet soil is drawn from the crops system's own list, crop or no crop. Nothing tells a view that soil dried
@@ -66,7 +77,8 @@ export function install(view: GameView): void {
 
   function writeLight(row: number, x: number, y: number, z: number): boolean {
     const data = meshes.plantData;
-    const sky = sim.skyLightAt(x + 0.5, y + 1.5, z + 0.5) / 15, lamp = sim.blockLightAt(x + 0.5, y + 1.5, z + 0.5) / 15;
+    // The cell over the plant's block. Whole numbers: the light reader floors them, and a fraction would be boxed.
+    const sky = sim.skyLightAt(x, y + 1, z) / 15, lamp = sim.blockLightAt(x, y + 1, z) / 15;
     if (data[row + 8] === sky && data[row + 9] === lamp) return false;
     data[row + 8] = sky;
     data[row + 9] = lamp;
@@ -82,8 +94,9 @@ export function install(view: GameView): void {
     if (count > room) {
       while (room < count) room *= 2;
       const at = new Int32Array(room * 3), stage = new Int16Array(room);
-      at.set(seenAt); stage.set(seenStage);
-      seenAt = at; seenStage = stage;
+      const look = new Int32Array(room).fill(-1), rev = new Int32Array(room);
+      at.set(seenAt); stage.set(seenStage); look.set(slotLook); rev.set(slotRev);
+      seenAt = at; seenStage = stage; slotLook = look; slotRev = rev;
     }
     const soil = crops?.soil?.();
     let wetNow = 0;
@@ -91,6 +104,9 @@ export function install(view: GameView): void {
     meshes.reserve(count, wetNow);
     const data = meshes.plantData;
     const lightPass = ++frames % LIGHT_EVERY === 0;
+    const me = view.playerPosition;
+    const hero = (Math.floor(me.x) >> 4) * 4096 + (Math.floor(me.z) >> 4);
+    if (hero !== heroChunk) { heroChunk = hero; looks++; }
     let plantsChanged = false;
     const wetChanged = wetStale || wetNow !== wetSeen || frames % WET_EVERY === 0;
 
@@ -110,9 +126,22 @@ export function install(view: GameView): void {
         data[row + 6] = same && state.stage > seenStage[slot] ? now : NEVER;
         data[row + 7] = 0;
         writeLight(row, crop.x, crop.y, crop.z);
+        const chunk = sim.chunkAt(crop.x >> 4, crop.z >> 4);
+        slotChunk[slot] = chunk;
+        slotLook[slot] = looks;
+        slotRev[slot] = chunk ? chunk.rev : -1;
         plantsChanged = true;
-      } else if (lightPass && writeLight(row, crop.x, crop.y, crop.z)) {
-        plantsChanged = true;
+      } else if (lightPass) {
+        if (slotLook[slot] !== looks) {
+          slotChunk[slot] = sim.chunkAt(crop.x >> 4, crop.z >> 4);
+          slotLook[slot] = looks;
+          slotRev[slot] = -1;
+        }
+        const chunk = slotChunk[slot];
+        if (chunk && chunk.rev !== slotRev[slot]) {
+          slotRev[slot] = chunk.rev;
+          if (writeLight(row, crop.x, crop.y, crop.z)) plantsChanged = true;
+        }
       }
       seenAt[slot * 3] = crop.x; seenAt[slot * 3 + 1] = crop.y; seenAt[slot * 3 + 2] = crop.z;
       seenStage[slot] = state.stage;
@@ -135,7 +164,15 @@ export function install(view: GameView): void {
     }
 
     meshes.commit(upright, wetCount, plantsChanged, wetChanged);
-    const a = view.ctx.ambient;
-    meshes.frame(now, Math.cos(a.windDir), Math.sin(a.windDir), a.wind, view.sky.look.light);
+    // What meshes.frame does, written here field by field: its four number arguments would be boxed each frame.
+    // The time is the one number a frame still hands three.js.
+    const a = view.ctx.ambient, sky = view.sky.look.light;
+    plantUniforms.uTime.value = now;
+    const wind = plantUniforms.uWind.value as THREE.Vector3;
+    wind.x = Math.cos(a.windDir);
+    wind.y = Math.sin(a.windDir);
+    wind.z = a.wind;
+    (plantUniforms.uSky.value as THREE.Color).copy(sky);
+    (wetUniforms.uSky.value as THREE.Color).copy(sky);
   });
 }
