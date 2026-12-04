@@ -1,10 +1,11 @@
 {
-  "commit": "8aa7f44971d30588a955e635a01499de5d1cbe2e",
+  "commit": "931716c0ffae6490f042f96014bd5428296c80fc",
   "paths": [
     "src/game/build",
     "src/game/shell/keys.ts",
     "src/game/views/touch-controls.ts",
     "src/game/views/ui-touch.view.ts",
+    "src/game/trees/aim.sim.ts",
     "src/game/views/world-build.view.ts",
     "docs/verify/build-stroke"
   ]
