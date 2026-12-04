@@ -167,6 +167,11 @@ export interface Land {
   light: Uint8Array;
   night: boolean;
   /**
+   * How many times `derive` worked this land out. Water, flow, damp, shade and light change only then (and damp
+   * where a damp list is laid over it), so a reader that copies them can skip a step on which this did not move.
+   */
+  derived: number;
+  /**
    * The tiles where a rule has something to do, in tile order: stone or moss, a plant, churned soil, a part or a
    * hatch. The rules that would scan every tile scan these. A rule that makes a tile busy between two workings
    * out calls `markBusy`; one that makes it idle may leave it listed, as a listed idle tile does nothing.
@@ -191,6 +196,7 @@ export function emptyLand(grid: Grid = LAB_GRID): Land {
     lamp: new Uint8Array(n),
     light: new Uint8Array(n),
     night: false,
+    derived: 0,
     busy: [],
     lamps: [],
     wet: [],
@@ -233,6 +239,7 @@ export function derive(tiles: readonly Tile[], night: boolean, land: Land) {
   const { grid, water, flow, dist, reach, damp, shade, lamp, light, queue } = land;
   const { size, neighbors } = grid;
   land.night = night;
+  land.derived++;
   water.fill(0);
   flow.fill(-1);
   dist.fill(-1);

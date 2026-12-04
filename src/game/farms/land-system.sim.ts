@@ -529,8 +529,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     let took = false;
     for (const g of s.goods) {
       if (g.held || g.at < 0) continue;
+      if (Math.hypot(b.colX(g.at) + 0.5 - p.x, b.colZ(g.at) + 0.5 - p.z) > PICKUP_REACH) continue;
       const at = worldAt(b, g.at);
-      if (Math.hypot(at.x - p.x, at.z - p.z) > PICKUP_REACH) continue;
       // A good is picked up whole or not at all: what did not fit goes back out of the bag.
       const left = inv.add(g.item as ItemId, g.count, at);
       if (left > 0) {
@@ -564,8 +564,14 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
   }
   /** Which ditches hold water, to see what changed since the last step. */
   let wetBefore: Uint8Array | null = null;
+  /** The board's working-out `wetBefore` was taken from: water changes only when the board is worked out again. */
+  let wetSeen = -1;
+  let wetBoard: Board | null = null;
   function waterChanged(b: Board) {
     const water = b.run.land.water;
+    if (wetBefore && wetBoard === b && wetSeen === b.run.land.derived) return;
+    wetSeen = b.run.land.derived;
+    wetBoard = b;
     if (!wetBefore || wetBefore.length !== water.length) wetBefore = new Uint8Array(water.length);
     for (let i = 0; i < water.length; i++)
       if (wetBefore[i] !== water[i]) {
@@ -574,9 +580,16 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       }
   }
 
+  /** The board's actors seen this step, kept across steps so a step allocates no set. */
+  const live = new Set<number>();
+  const forgetGone = (actor: GameActor, id: number) => {
+    if (live.has(id)) return;
+    game.actors.delete(actor.id);
+    drawn.delete(id);
+  };
   function draw(b: Board) {
     const { s } = b.run;
-    const live = new Set<number>();
+    live.clear();
     for (const a of s.actors) {
       live.add(a.id);
       let actor = drawn.get(a.id);
@@ -601,11 +614,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       actor.anim = moved ? 'walk' : 'idle';
       actor.visible = true;
     }
-    for (const [id, actor] of drawn)
-      if (!live.has(id)) {
-        game.actors.delete(actor.id);
-        drawn.delete(id);
-      }
+    drawn.forEach(forgetGone);
   }
 
   // ------------------------------------------------------------------------------------ the lens and the lists
@@ -783,6 +792,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       drawn.clear();
       board = null;
       wetBefore = null;
+      wetSeen = -1;
       unwritten.clear();
       stale.clear();
       computed.clear();

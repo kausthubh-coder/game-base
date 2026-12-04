@@ -1,52 +1,15 @@
 // The Farming Lab's rules in one run: a meadow's tiles, the board worked out from them, and every rule stepped
 // at the kernel's 20 steps a second. The page and the tier runner both drive a lab through `createLab`.
 import { spawnActor } from './actors.sim.ts';
-import { cell, stepMoss, type Tile } from './board.sim.ts';
-import { stepCreatures } from './creatures.sim.ts';
-import { stepCrops } from './crops.sim.ts';
-import { periodOf, trimEvents } from './farms.sim.ts';
-import { stepGoods } from './goods.sim.ts';
-import { stepParts } from './parts.sim.ts';
-import { stepStorage } from './storage.sim.ts';
+import { cell } from './board.sim.ts';
 import { newChute } from '../storage/chute.sim.ts';
 import { Ground, PLACES, type Meadow, type PlaceId, type Tier } from './meadows.sim.ts';
-import { blankTiles, newRun, newState, refresh, type Dial, type LabState, type Run, type RunOptions, type Species } from './state.sim.ts';
+import { play, stepRun } from './run.sim.ts';
+import { blankTiles, newRun, newState, refresh, type Dial, type LabState, type Run, type Species } from './state.sim.ts';
 import { skip } from './skip.sim.ts';
-import { stroke, type Stroke } from './strokes.sim.ts';
+import type { Stroke } from './strokes.sim.ts';
 
-/** A run on bare tiles, for tests of single rules, or on a board of another size with `options.grid`. */
-export function createRun(tiles: Tile[], dial: Dial = 'day', untouched?: Tile[], meadow = 'test', options?: RunOptions) {
-  return newRun(newState(meadow, tiles, dial), untouched ?? structuredClone(tiles), options);
-}
-
-export function stepRun(r: Run) {
-  const s = r.s;
-  const night = r.isNight(s);
-  s.tick++;
-  r.heard = s.sounds;
-  s.sounds = [];
-  if (r.dirty || night !== r.isNight(s)) refresh(r);
-  if (r.land.night) {
-    const p = periodOf(s.tick);
-    s.darkSteps[p] = (s.darkSteps[p] ?? 0) + 1;
-  }
-  stepParts(r);
-  if (r.dirty) refresh(r);
-  stepMoss(s.tiles, r.land);
-  stepCrops(r);
-  if (r.dirty) refresh(r);
-  stepCreatures(r);
-  if (r.dirty) refresh(r);
-  stepGoods(r);
-  stepStorage(r);
-  if (s.tick % 20 === 0) trimEvents(s, r.profile);
-}
-
-export function play(r: Run, st: Stroke) {
-  const why = stroke(r, st);
-  if (r.dirty) refresh(r);
-  return why;
-}
+export { createRun, play, stepRun } from './run.sim.ts';
 
 /** A lesson meadow, unbuilt or with one of its reference builds. V1 is played as its strokes. */
 export function createLab(

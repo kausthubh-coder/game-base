@@ -1,8 +1,24 @@
 // Starts the sound engine on the first click or key, since a browser will not let a page make sound
 // before that, and keeps the volumes from before it started. What each game event sounds like is in
 // src/game/views/core-sound.view.ts.
-import { greenhollowPalettes } from '../../content/palettes/index.ts';
-import { createAudio, type AudioSystem, type BusName } from '../../features/audio/index.ts';
+//
+// The engine's code (src/features/audio and the palettes, about 150 KB) is not in the game's first script: it is
+// fetched beside it when the shell starts, as nothing can sound before the first click. A start or a prepare that
+// comes before it has arrived is kept and done when it does.
+import type { AudioSystem, BusName, createAudio } from '../../features/audio/index.ts';
+import type { greenhollowPalettes } from '../../content/palettes/index.ts';
+
+/** The sound engine's code. */
+export interface SoundEngine {
+  createAudio: typeof createAudio;
+  palettes: typeof greenhollowPalettes;
+}
+
+/** Fetches the engine's code as its own chunk. */
+export async function loadSoundEngine(): Promise<SoundEngine> {
+  const [audio, palettes] = await Promise.all([import('../../features/audio/index.ts'), import('../../content/palettes/index.ts')]);
+  return { createAudio: audio.createAudio, palettes: palettes.greenhollowPalettes };
+}
 
 export const BUSES: readonly BusName[] = ['master', 'music', 'ambience', 'effects', 'voice'];
 export const DEFAULT_VOLUMES: Readonly<Record<BusName, number>> = { master: 0.9, music: 0.8, ambience: 0.7, effects: 0.8, voice: 0.8 };
@@ -27,8 +43,20 @@ export interface Sound {
   dispose(): void;
 }
 
-export function createSound(volumes: Record<BusName, number>): Sound {
+/** `engine` is the code itself in a test, or the promise of it in the game. */
+export function createSound(volumes: Record<BusName, number>, engine: SoundEngine | Promise<SoundEngine> = loadSoundEngine()): Sound {
   const stop = new AbortController();
+  let code: SoundEngine | null = engine instanceof Promise ? null : engine;
+  /** A start or a prepare came before the code: make the engine when it arrives. */
+  let makeWhenLoaded = false;
+  if (engine instanceof Promise)
+    engine.then(
+      (loaded) => {
+        code = loaded;
+        if (makeWhenLoaded && !audio && !stop.signal.aborted) make();
+      },
+      (error) => console.warn('[game] the sound engine did not load:', error),
+    );
   const waiting: ((audio: AudioSystem) => void)[] = [];
   let context: AudioContext | null = null;
   let audio: AudioSystem | null = null;
@@ -45,13 +73,17 @@ export function createSound(volumes: Record<BusName, number>): Sound {
   }
 
   function make(): AudioSystem | null {
+    if (!code) {
+      makeWhenLoaded = true;
+      return null;
+    }
     try {
       context = new AudioContext();
       // Greenhollow's regions, each with its music: src/game/views/core-sound.view.ts says where the hero is.
       output = context.createGain();
       output.gain.value = mutedBy.size ? 0 : 1;
       output.connect(context.destination);
-      audio = createAudio(context, { palettes: greenhollowPalettes, destination: output });
+      audio = code.createAudio(context, { palettes: code.palettes, destination: output });
       for (const bus of BUSES) audio.setVolume(bus, effectiveVolume(bus));
       audio.start();
       // A page the browser lets play sound at once would start it here: a prepared engine waits for the click.

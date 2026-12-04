@@ -61,6 +61,8 @@ The board's rules, on the day clock (the campaign profile in `farming-lab/number
 - Carrot and sunroot are grown after 1,200 s of damp sun. A hedge fruits after 10 s of damp sun.
 - A sleep or a wait: the board's skip grows what stays damp by the skipped light; the can's soil grows for the light of as long as its water lasts, and a sleep dries it.
 
+A step looks only at what can change: the board's busy tiles (every plant is one) and the can's soil. When the board was worked out again (`land.derived` moved: water, damp or shade may have changed anywhere) it looks at every tile. `land-steps.test.ts` holds the two against each other on the full land; `bun tools/farm-step-bench.ts` times the step.
+
 A crop the old rules hold inside the land (a save from before the land, or a seed sown before the farms system's first step) moves onto the board once it is there. Until the board is back after a load, `all()` and `at()` show the land's crops from this system's save.
 
 ## Events it sends
