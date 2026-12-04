@@ -342,7 +342,7 @@ try {
   record({type:'reload'});await page.reload();await page.waitForFunction(()=>!!window.__game);await observeScenes();await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started&&!s.player.busy,'Continue');
   const after=await save('middle-continued');
   for(const key of ['inventory','bench','placeables','settlement','quests'])must(JSON.stringify(before.game.systems[key])===JSON.stringify(after.game.systems[key]),key+' changed on Continue');
-  const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints});must(continued.ok,continueFlagsWhy(continued));
+  const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints,grew:continued.grew});must(continued.ok,continueFlagsWhy(continued));
   must(JSON.stringify(before.world)===JSON.stringify(after.world),'world changed on Continue');await shot('06-middle-continued');
 
   current='first-strip';await gather('quill',2,'more quills for the strip',{near:[-22,-245,5]});

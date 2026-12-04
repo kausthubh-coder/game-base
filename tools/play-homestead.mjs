@@ -351,7 +351,7 @@ try {
     current='middle-Continue';const before=await save('mid-construction');record({type:'reload'});await page.reload();await page.waitForFunction(()=>!!window.__game);await observeScenes();
     await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started&&!s.player.busy,'Continue');
     const after=await save('mid-continued');
-    const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints});must(continued.ok,continueFlagsWhy(continued));
+    const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints,grew:continued.grew});must(continued.ok,continueFlagsWhy(continued));
     for(const key of ['inventory','placeables','settlement','quests'])must(JSON.stringify(before.game.systems[key])===JSON.stringify(after.game.systems[key]),key+' changed on Continue');
     must(JSON.stringify(before.world)===JSON.stringify(after.world),'world edits changed on Continue');
     const modes=save=>farmRecords(save).map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));

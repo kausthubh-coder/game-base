@@ -187,7 +187,7 @@ try {
   record({ type: 'click', text: 'Begin', intent: 'Continue saved game' }); await page.getByRole('button', { name: 'Begin', exact: true }).click();
   const after = await wait(s => s.started && s.opening.bout.on && !s.player.busy, 'Continue restores spar');
   must(after.opening.bout.guard === 2, 'guard lost on Continue');
-  const continued = flagsAcrossContinue(before.flags, after.flags); record({ type: 'continue-flags', hints: continued.hints }); must(continued.ok, continueFlagsWhy(continued));
+  const continued = flagsAcrossContinue(before.flags, after.flags); record({ type: 'continue-flags', hints: continued.hints, grew: continued.grew }); must(continued.ok, continueFlagsWhy(continued));
   must(JSON.stringify(before.bag) === JSON.stringify(after.bag), 'bag changed across Continue');
   await shot('13-spar-restored');
   current = 'spar-remaining-hits'; await practiceHit(1);

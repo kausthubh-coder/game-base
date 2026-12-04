@@ -203,7 +203,7 @@ try {
   await page.getByText('Carries on from your save.',{exact:true}).waitFor();
   record({type:'click',text:'Begin',intent:'middle Continue'});await page.getByRole('button',{name:'Begin',exact:true}).click();
   const after=await wait(s=>s.started&&!s.player.busy,'middle Continue');
-  const continued=flagsAcrossContinue(before.flags,after.flags);record({type:'continue-flags',hints:continued.hints});must(continued.ok,continueFlagsWhy(continued));
+  const continued=flagsAcrossContinue(before.flags,after.flags);record({type:'continue-flags',hints:continued.hints,grew:continued.grew});must(continued.ok,continueFlagsWhy(continued));
   must(JSON.stringify(before.bag)===JSON.stringify(after.bag),'inventory changed on Continue');
   must(JSON.stringify(holesBefore)===JSON.stringify(await page.evaluate(()=>window.__game.view.game.systems.machines.holes())),'ditch lost on Continue');
   await shot('03-ditch-continued');
