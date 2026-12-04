@@ -1,8 +1,9 @@
-// One fixed mesh per yard. Each kind of moving piece instances across the whole yard,
-// including one shared pair of lid/load batches for both sizes of chest.
+// One yard mesh includes the roof thatch and lift gates. Clocks, chest lids and hatch slats
+// instance across the whole yard, including one pair of lid/load batches for both chest sizes.
 import * as THREE from 'three';
 import { Shape } from '../../shape.ts';
-import { bodies, fadeCanopy, type FarmPart, type Moving, moving, poseFarmPart, sizeOf } from './index.ts';
+import { addPanel, bindPanels, type PanelCorners } from './panels.ts';
+import { bodies, type FarmPart, type Moving, moving, poseFarmPart, sizeOf } from './index.ts';
 
 export interface FarmPartPlacement {
   kind: FarmPart;
@@ -26,13 +27,19 @@ export function createFarmPartBatch(parts: readonly FarmPartPlacement[], detail:
   const capacities = new Map<Moving, number>();
   const states = new Float64Array(parts.length);
   const animated: number[] = [];
+  const panelCorners: PanelCorners[] = [];
   const transforms: THREE.Matrix4[] = [];
   const pen = new THREE.Object3D();
   const reserve = (piece: Moving) => capacities.set(piece, (capacities.get(piece) ?? 0) + 1);
   for (const [i, p] of parts.entries()) {
     const scale = sizeOf(p.kind), turn = p.turn ?? 0;
-    fixed.at(p.x, p.y, p.z, { ry: turn, scale }, () => bodies[p.kind](fixed, p.variant ?? 0));
-    // The two endpoints cover all pieces, including the alternate canopy and the chest contents.
+    states[i] = p.state ?? 0;
+    fixed.at(p.x, p.y, p.z, { ry: turn, scale }, () => {
+      bodies[p.kind](fixed, p.variant ?? 0);
+      if (p.kind === 'farmRoofPanel' || p.kind === 'farmFloodgate') panelCorners.push(addPanel(fixed, p.kind, i));
+    });
+    if (p.kind === 'farmRoofPanel' || p.kind === 'farmFloodgate') continue;
+    // Both endpoints reserve room for pieces that appear only when filled.
     let hasMotion = false;
     poseFarmPart(p.kind, 0, piece => { hasMotion = true; reserve(piece); });
     poseFarmPart(p.kind, 1, reserve);
@@ -44,16 +51,15 @@ export function createFarmPartBatch(parts: readonly FarmPartPlacement[], detail:
       pen.updateMatrix();
       transforms[i] = pen.matrix.clone();
     }
-    states[i] = p.state ?? 0;
   }
   const base = new THREE.Mesh(fixed.done(), material);
+  const panels = bindPanels(base.geometry, panelCorners, states);
   if (parts.length) group.add(base);
   const batches = new Map<Moving, THREE.InstancedMesh>();
   for (const [piece, capacity] of capacities) {
     const s = new Shape(330, detail);
     moving[piece](s);
     const geometry = s.done();
-    if (piece === 'veiledThatch') fadeCanopy(geometry);
     const mesh = new THREE.InstancedMesh(geometry, material, capacity);
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     // Every pivot stays inside its tile, above the fixed mesh, even as a lid or slat tips.
@@ -88,6 +94,12 @@ export function createFarmPartBatch(parts: readonly FarmPartPlacement[], detail:
   return {
     group,
     update(stateAt: (placement: number) => number) {
+      for (const panel of panels) {
+        const next = stateAt(panel.placement);
+        if (next === states[panel.placement]) continue;
+        states[panel.placement] = next;
+        panel.apply(next);
+      }
       let changed = false;
       for (const i of animated) {
         const next = stateAt(i);

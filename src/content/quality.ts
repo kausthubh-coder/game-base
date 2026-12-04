@@ -155,6 +155,10 @@ const TABLE = {
   // ---------------------------------------------------------------- sound (src/features/audio)
   /** The music's sparkle and town arrangement, and the forest and stone spaces of the mix. */
   richSound: [false, true, true, true] as Row<boolean>,
+
+  // The homestead stream. The step face stays visible at every level.
+  farmlandFoam: [false, true, true, true] as Row<boolean>,
+  farmlandStreakSpeed: [0.5, 1, 1, 1] as Row<number>,
 } as const;
 
 /** The name of a row of the table. */

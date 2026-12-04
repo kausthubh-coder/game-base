@@ -52,3 +52,53 @@ test('every good lifts a hinged lid, and the shared batches scale and rotate eac
   batch.dispose();
   mat.dispose();
 });
+
+test('a mixed yard leaves four of the ten low draws for ground, lamp pools, marks and bubbles', () => {
+  const states: Pick<FarmPartPlacement, 'x' | 'kind' | 'state'>[] = [
+    { kind: 'farmRoofPanel', x: 0, state: 0 }, { kind: 'farmRoofPanel', x: 2, state: 1 },
+    { kind: 'farmFloodgate', x: 4, state: 0 }, { kind: 'farmFloodgate', x: 6, state: 1 },
+    { kind: 'farmWaterClock', x: 8, state: .6 }, { kind: 'farmHatch', x: 10, state: 1 },
+    { kind: 'farmBigChest', x: 12, state: .5 },
+  ];
+  const parts = states.map(p => ({ ...p, y: 3, z: 1 }));
+  const mat = new THREE.MeshBasicMaterial();
+  const batch = createFarmPartBatch(parts, QUALITY.low.propDetail, mat);
+  expect(batch.group.children.filter(m => m.visible).length).toBeLessThanOrEqual(6);
+  batch.update(i => i < 4 ? 1 - parts[i].state! : parts[i].state!);
+  expect(batch.group.children.filter(m => m.visible).length).toBeLessThanOrEqual(6);
+  batch.dispose();
+  mat.dispose();
+});
+
+test('the occupied canopy and rising shutter change independently and return to their original poses', () => {
+  const material = new THREE.MeshBasicMaterial();
+  const batch = createFarmPartBatch([
+    { kind: 'farmRoofPanel', x: 0, y: 0, z: 0 },
+    { kind: 'farmFloodgate', x: 3, y: 0, z: 0, turn: Math.PI / 2 },
+  ], QUALITY.high.propDetail, material);
+  const mesh = batch.group.children[0] as THREE.Mesh<THREE.BufferGeometry>;
+  const pos = mesh.geometry.getAttribute('position'), color = mesh.geometry.getAttribute('color');
+  const rest = pos.array.slice();
+  batch.update(i => i === 0 ? 1 : .5);
+  let lifted = 0, faded = 0;
+  for (let i = 0; i < pos.count; i++) {
+    const rise = pos.getY(i) - rest[i * 3 + 1];
+    if (rise > .001) {
+      expect(pos.getX(i)).toBeGreaterThan(2);
+      expect(rise).toBeCloseTo(.24);
+      lifted++;
+    }
+    if (color.getW(i) < 1) {
+      expect(pos.getX(i)).toBeLessThan(1);
+      expect(pos.getY(i)).toBeGreaterThanOrEqual(EAVES - .0001);
+      faded++;
+    }
+  }
+  expect(lifted).toBeGreaterThan(0);
+  expect(faded).toBeGreaterThan(0);
+  batch.update(() => 0);
+  expect(pos.array).toEqual(rest);
+  for (let i = 0; i < pos.count; i++) expect(color.getW(i)).toBe(1);
+  batch.dispose();
+  material.dispose();
+});

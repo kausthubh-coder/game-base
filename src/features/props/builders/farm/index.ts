@@ -5,6 +5,7 @@ import { chestBody, CHEST_HINGE, chestLid, chute, filterSign, load, storehouse }
 import { board, bridge, clockStand, den, EAVES, gateFrame, jobPost, roofPosts, shutter, thatch, trough } from './structures.ts';
 
 /** Hinged pieces are built at their pivots. Both the registry and the live instances use the same poses. */
+export const GATE_LIFT = 0.48;
 export const moving = {
   thatch, veiledThatch: thatch, shutter, trough,
   water: (s: Shape) => s.poly([[-0.21, 0, -0.098], [0.43, 0, -0.098], [0.43, 0, 0.098], [-0.21, 0, 0.098]], P.ice, { toward: [0, 1, 0], skin: 'flat' }),
@@ -31,7 +32,7 @@ export function poseFarmPart(kind: FarmPart, state: number, put: Pose) {
       put(state ? 'veiledThatch' : 'thatch', 0, EAVES, 0);
       break;
     case 'farmFloodgate':
-      put('shutter', 0, 0.48 * fraction, 0);
+      put('shutter', 0, GATE_LIFT * fraction, 0);
       break;
     case 'farmHatch':
       // Hinged pairs fold toward their shared rail, leaving strips of sky between pairs.
