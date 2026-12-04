@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { chapterRuntime } from './lib/beta-chain.mjs';
 // Blessing and kitchen from an unedited earned morning save. Required actions use browser keys and mouse.
 // PLAY_PORT=5559 bun tools/play-homestead.mjs --save <earned.save.json> --out <new-directory>
@@ -333,7 +334,7 @@ try {
     must(JSON.stringify(before.game.flags)===JSON.stringify(after.game.flags),'flags changed on Continue');
     for(const key of ['inventory','placeables','settlement','quests'])must(JSON.stringify(before.game.systems[key])===JSON.stringify(after.game.systems[key]),key+' changed on Continue');
     must(JSON.stringify(before.world)===JSON.stringify(after.world),'world edits changed on Continue');
-    const modes=save=>(save.game.systems.farms.legacy??save.game.systems.farms).farms.map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));
+    const modes=save=>farmRecords(save).map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));
     must(JSON.stringify(modes(before))===JSON.stringify(modes(after)),'farm choices changed on Continue');await shot('continued');
     if(!(await read()).flags['step.kitchen.meal']){
     current='meal';const ovenDoor=await page.evaluate(()=>{const g=window.__game.view.game,p=g.systems.placeables.all().find(p=>p.kind==='oven'),d=g.systems.placeables.defs().find(d=>d.kind==='oven');const [sx,sy,sz]=p.quarterTurns&1?[d.size[2],d.size[1],d.size[0]]:d.size;const t=p.quarterTurns&3;return{x:p.x+sx/2+(t===1?1:t===3?-1:0)*(sx/2+1),z:p.z+sz/2+(t===0?-1:t===2?1:0)*(sz/2+1)};});await walk(ovenDoor.x,ovenDoor.z,.15);await wait(s=>s.prompt==="Eat Hobb's cooking",'meal prompt');await press('KeyE');await shot('meal');

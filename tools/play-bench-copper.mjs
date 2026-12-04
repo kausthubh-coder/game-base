@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { requireBetaHash, chapterRuntime } from './lib/beta-chain.mjs';
 // Bench and copper from the exact unedited earned grey-wood save. Required actions use browser keys and mouse.
 // PLAY_PORT=5559 bun tools/play-bench-copper.mjs --save <earned.save.json> --out <new-directory>
@@ -369,7 +370,7 @@ try {
     record({type:'import-earned-pre-choice',mode,sha256:choiceHash});await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started,'fork Continue');await wait(s=>!!s.talk,'choice restored');
     const goods=()=>page.evaluate(()=>{const s=window.__game.view.game.systems;return s.inventory.count('copper')+s.machines.loose().filter(g=>g.item==='copper').reduce((n,g)=>n+g.count,0)});const beforeGoods=await goods(),lump=(await read()).farms.find(f=>f.id==='copper').take;
     current='choice-'+mode;await settleDialogue(page);await click(mode==='take'?'[data-choice="1"]':'[data-choice="0"]');for(let i=0;i<10&&(await read()).talk;i++){await settleDialogue(page);await press('KeyE');}await wait(s=>!s.talk,'choice ended');await shot('13-'+mode);
-    const result=await save('earned-'+mode),farm=result.game.systems.farms.farms.find(f=>f.id==='copper');
+    const result=await save('earned-'+mode),farm=farmRecord(result,'copper');
     must(Object.fromEntries(result.game.flags)['choice.burrowers']===mode,'dialogue choice missing');
     must(farm.mode===mode,'dialogue '+mode+' did not change actual copper farm mode');
     must(mode==='take'?farm.away>0:farm.away===0,'wrong farm absence consequence');

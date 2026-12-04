@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { requireBetaHash } from './lib/beta-chain.mjs';
 import { reconcilePumpScope } from './pump-reconcile.mjs';
 // Read raw browser exports. Never supplies or rewrites game state.
@@ -93,18 +94,18 @@ for (const p of sys(input).placeables.placed)
     sys(end).placeables.placed.some((q) => JSON.stringify(q) === JSON.stringify(p)),
     'building ' + p.id,
   );
-for (const c of sys(input).crops.crops)
+for (const c of cropRows(input))
   must(
-    sys(end).crops.crops.some((q) => q.slice(0, 4).join() === c.slice(0, 4).join()),
+    cropRows(end).some((q) => q.slice(0, 4).join() === c.slice(0, 4).join()),
     'crop ' + c.slice(0, 4),
   );
 for (const pet of sys(input).pets.pets) {
   const p = sys(end).pets.pets.find((p) => p.id === pet.id);
   must(p && p.bonded === pet.bonded && p.trust === pet.trust, 'companion');
 }
-for (const farm of sys(input).farms.farms)
+for (const farm of farmRecords(input))
   must(
-    sys(end).farms.farms.find((f) => f.id === farm.id)?.mode === farm.mode,
+    farmRecords(end).find((f) => f.id === farm.id)?.mode === farm.mode,
     'farm mode ' + farm.id,
   );
 for (const who of sys(input).settlement.settlers)

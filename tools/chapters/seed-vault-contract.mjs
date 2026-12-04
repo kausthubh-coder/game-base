@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from '../lib/farm-save.mjs';
 import {createHash} from 'node:crypto';
 import {readFileSync, realpathSync} from 'node:fs';
 export const sha256 = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -43,8 +44,8 @@ export function assertSeedBoundary(before,after,{weapon,fitting,final=true}={}) 
   for(const p of a.settlement.settlers) {const q=b.settlement.settlers.find(q=>q.who===p.who);must(q,'missing resident');for(const k of ['who','job','day'])same(p[k],q[k],'resident '+k);}
   must(a.settlement.settlers.length===b.settlement.settlers.length,'unexpected resident');
   for(const p of a.pets.pets) {const q=b.pets.pets.find(q=>q.id===p.id);must(q,'missing pet');for(const k of ['id','bonded','trust','bed'])same(p[k],q[k],'pet '+k);}
-  same(a.crops.crops.map(c=>c.slice(0,4)),b.crops.crops.map(c=>c.slice(0,4)),'soil/crop identity');
-  for(const p of a.farms.farms) {const q=b.farms.farms.find(q=>q.id===p.id);must(q,'missing farm');for(const k of ['mode','away'])same(p[k],q[k],'farm '+p.id+' '+k);}
+  same(cropRows(before).map(c=>c.slice(0,4)),cropRows(after).map(c=>c.slice(0,4)),'soil/crop identity');
+  for(const p of farmRecords(before)) {const q=farmRecords(after).find(q=>q.id===p.id);must(q,'missing farm');for(const k of ['mode','away'])same(p[k],q[k],'farm '+p.id+' '+k);}
   same(a.goods.ledger,b.goods.ledger,'Light ledger');
   for(const k of ['machines','deepest','first','eyes']) same(a.ruins[k],b.ruins[k],'ruins '+k);
   const expected=structuredClone(a.bench.weapons), selected=expected.find(w=>w.weapon===weapon);

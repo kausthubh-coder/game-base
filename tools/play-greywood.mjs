@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { requireBetaHash, chapterRuntime } from './lib/beta-chain.mjs';
 // Grey wood from an unedited earned morning save. Required actions use browser keys and mouse.
 // PLAY_PORT=5559 bun tools/play-greywood.mjs --save <earned.save.json> --out <new-directory>
@@ -212,7 +213,7 @@ try {
   for(const key of ['placeables','settlement'])must(JSON.stringify(baseline.game.systems[key])===JSON.stringify(final.game.systems[key]),key+' did not persist away');
   must(JSON.stringify(baseline.world)===JSON.stringify(final.world),'home world edits lost');
   must(final.game.flags.heartstone===baseline.game.flags.heartstone,'legitimate Heartstone changed');
-  const modes=s=>s.game.systems.farms.farms.map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));must(JSON.stringify(modes(baseline))===JSON.stringify(modes(final)),'farm choices changed');
+  const modes=s=>farmRecords(s).map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));must(JSON.stringify(modes(baseline))===JSON.stringify(modes(final)),'farm choices changed');
   const pets=await page.evaluate(()=>window.__game.view.game.systems.pets.all());record({type:'final-pets',pets});must(pets.some(p=>p.kind==='leaftail'&&p.bonded),'bonded leaftail missing');
   const end=await read();for(const n of [20,21]){must(end.flags['scene.'+n]===true,'scene missing '+n);must(scenes.filter(s=>s.scene===n).length===1,'scene count '+n);}
   must(!end.talk&&!end.player.busy,'controls released');must(!errors.length,errors.join('\n'));

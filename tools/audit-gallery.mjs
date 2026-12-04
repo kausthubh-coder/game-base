@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
@@ -349,9 +350,9 @@ export function auditGallery(initial, final) {
       b.placeables.placed.some((q) => JSON.stringify(p) === JSON.stringify(q)),
       'building ' + p.id,
     );
-  for (const c of a.crops.crops)
+  for (const c of cropRows(initial))
     must(
-      b.crops.crops.some((q) => q.slice(0, 4).every((v, i) => v === c[i])),
+      cropRows(final).some((q) => q.slice(0, 4).every((v, i) => v === c[i])),
       'crop identity',
     );
   for (const p of a.pets.pets) {
@@ -362,8 +363,8 @@ export function auditGallery(initial, final) {
     const restored = b.settlement.settlers.find(s => s.who === settler.who);
     must(restored && restored.day === settler.day && restored.job === settler.job, 'settler job ' + settler.who);
   }
-  for (const farm of a.farms.farms) {
-    const restored = b.farms.farms.find(f => f.id === farm.id);
+  for (const farm of farmRecords(a)) {
+    const restored = farmRecords(b).find(f => f.id === farm.id);
     must(restored && restored.mode === farm.mode, 'farm identity/mode ' + farm.id);
   }
   for (const [k, v] of Object.entries(af))

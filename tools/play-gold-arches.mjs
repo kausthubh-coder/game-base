@@ -256,7 +256,7 @@ try{
  current='grow-wheat';
  for(let cycle=0;cycle<9;cycle++){
    for(const [x,y,z] of cells.filter(([x,,z])=>(x===1||x===4)&&z===-234)){await walk(x+.5,z+2,.3);await equip('watering_can');await point(x,y,z);const p=await pointer(x,y,z);await page.mouse.click(p.x,p.y,{button:'right'});}
-   if(await page.evaluate(()=>window.__game.view.game.systems.crops.all().filter(c=>c.def.id==='wheat').every(c=>c.state.ripe)))break;
+   if(await page.evaluate(()=>window.__game.view.game.systems.crops.all().filter(c=>c.state.crop==='wheat').every(c=>c.state.ripe)))break;
    await idleUntil(async()=>false,'watered wheat growth',150).catch(e=>{if(!String(e).includes('bounded wait exhausted'))throw e;});
  }
  await shot('04-grown');
