@@ -225,6 +225,20 @@ describe('the land', () => {
     expect(n(p, FARM_FLAG.got('copper'))).toBeGreaterThanOrEqual(3);
   });
 
+  test('one fence by the dry lesson stone does nothing: no moss, no pen step, and the moss farm is not living (FC-S9 check 2)', () => {
+    const p = homestead();
+    const [lx, lz] = FARM_PLAN.lesson.stone;
+    p.sys.inventory.add('fence', 1);
+    p.teleport({ x: lx + 3.5, z: lz + 0.5 });
+    p.take('fence');
+    expect(p.use(lx + 1, G, lz)).toBe(true);
+    p.advance(60);
+    expect(p.sys.farms.tile!(lx, lz)!.water).toBe('dry');
+    expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
+    // The old reader calls the fence a built pen; on the land its word no longer makes a farm living.
+    expect(p.game.flags.get(FARM_FLAG.living('moss')) ?? false).toBe(false);
+  });
+
   test('the day-one trench, dug as the replay digs it, waters the field and sets farm.soil.earned', () => {
     const p = homestead();
     trench(p);

@@ -333,7 +333,10 @@ try {
     // A farm is living once it has made earned goods in two different 60 s periods (1.8); the Heartstone's second
     // level asks for one. Stay by the stone and pick up each tuft, as a player would.
     current='moss-living';const livingFrom=Date.now();
-    while(!(await read()).flags['farm.moss.living']){
+    // The land's own count, not the flag: before the fix in src/game/farms/index.sim.ts the old reader set
+    // farm.moss.living from one fence (docs/bugs/2026-12-03-fence-made-moss-farm-living.md).
+    const landLiving=()=>page.evaluate(()=>window.__game.view.game.systems.farms.found().some(f=>f.id==='moss'&&f.living));
+    while(!(await landLiving())){
       must(Date.now()-livingFrom<240000,'moss farm not living within 240 s');
       const next=await page.evaluate(([x,z])=>window.__game.view.game.systems.farms.goods().find(g=>g.item==='moss_fiber'&&Math.abs(Math.floor(g.x)-x)<=2&&Math.abs(Math.floor(g.z)-z)<=2&&g.state!=='held'),[LX,LZ]);
       if(next){await walk(next.x+.5,next.z+.5,.3);await walk(LX+2.5,LZ+2.5,.4);}else await page.waitForTimeout(1000);
