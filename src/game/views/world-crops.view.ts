@@ -5,6 +5,7 @@
 //
 // No event tells a view that a crop is gone or that a save was loaded, so each frame the list is compared
 // with what was drawn, slot by slot, and only the rows that differ are written again.
+import type * as THREE from 'three';
 import { BLOCKS } from '../../content/blocks.ts';
 import type { Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
@@ -35,6 +36,8 @@ export function install(view: GameView): void {
   const sim = view.world.sim;
   const meshes = createCropMeshes(sheet.texture, sheet.tile / sheet.pixels.width, sheet.tile / sheet.pixels.height);
   view.scene.add(meshes.plants, meshes.wet);
+  const plantUniforms = (meshes.plants.material as THREE.ShaderMaterial).uniforms;
+  const wetUniforms = (meshes.wet.material as THREE.ShaderMaterial).uniforms;
   const tilled = BLOCKS.find((block) => block.key === 'tilled_soil')?.id ?? -1;
 
   /** For each crop: u and v of the tile of each stage. A crop the sheet does not have borrows the first one's tiles. */
@@ -66,7 +69,8 @@ export function install(view: GameView): void {
 
   function writeLight(row: number, x: number, y: number, z: number): boolean {
     const data = meshes.plantData;
-    const sky = sim.skyLightAt(x + 0.5, y + 1.5, z + 0.5) / 15, lamp = sim.blockLightAt(x + 0.5, y + 1.5, z + 0.5) / 15;
+    // The cell over the plant's block. Whole numbers: the light reader floors them, and a fraction would be boxed.
+    const sky = sim.skyLightAt(x, y + 1, z) / 15, lamp = sim.blockLightAt(x, y + 1, z) / 15;
     if (data[row + 8] === sky && data[row + 9] === lamp) return false;
     data[row + 8] = sky;
     data[row + 9] = lamp;
@@ -135,7 +139,15 @@ export function install(view: GameView): void {
     }
 
     meshes.commit(upright, wetCount, plantsChanged, wetChanged);
-    const a = view.ctx.ambient;
-    meshes.frame(now, Math.cos(a.windDir), Math.sin(a.windDir), a.wind, view.sky.look.light);
+    // What meshes.frame does, written here field by field: its four number arguments would be boxed each frame.
+    // The time is the one number a frame still hands three.js.
+    const a = view.ctx.ambient, sky = view.sky.look.light;
+    plantUniforms.uTime.value = now;
+    const wind = plantUniforms.uWind.value as THREE.Vector3;
+    wind.x = Math.cos(a.windDir);
+    wind.y = Math.sin(a.windDir);
+    wind.z = a.wind;
+    (plantUniforms.uSky.value as THREE.Color).copy(sky);
+    (wetUniforms.uSky.value as THREE.Color).copy(sky);
   });
 }

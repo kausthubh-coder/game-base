@@ -519,7 +519,8 @@ export function install(view: GameView): void {
 
   // ---------------------------------------------------------------- the rate tags over the world
   // One tag a farm the land found: the good's picture, the farm's name, one number, pips, and hands-free.
-  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; place: (x: number, y: number, reach?: number) => boolean }
+  // The leader's left, top, width and turn as last written, in hundredths: the page is written only when one moves.
+  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; shown: boolean; line: Int32Array; place: (x: number, y: number, reach?: number) => boolean }
   const tags = new Map<number, Tag>();
   const spareTags: Tag[] = [];
   const layout = worldLabelLayout(view.root);
@@ -548,49 +549,81 @@ export function install(view: GameView): void {
       const leader = el('span', { class: 'fm-leader', 'aria-hidden': 'true' });
       root.append(leader);
       view.root.append(root);
-      tag = { leader, root, good, title, sub, pips: dots, free, good0: '', tenths: -1, pip: -1, handsFree: false, seen: 0, alive: 0, place: layout.register(root) };
+      tag = { leader, root, good, title, sub, pips: dots, free, good0: '', tenths: -1, pip: -1, handsFree: false, seen: 0, alive: 0, shown: true, line: new Int32Array(4).fill(-1 << 30), place: layout.register(root) };
       tags.set(key, tag);
     }
     return tag;
   }
-  let activeFarm = '';
-  const distance = (f: FoundFarm): number => {
-    const me = view.playerPosition;
-    return Math.hypot(f.origin.x + 0.5 - me.x, f.origin.z + 0.5 - me.z);
-  };
-  function byDistance(a: FoundFarm, b: FoundFarm) {
-    return Number(b.id === activeFarm) - Number(a.id === activeFarm) || distance(a) - distance(b);
-  }
+  /** The interactable the hero faces, `farm:<id>` when it is a farm. */
+  let active = '';
+  /** True for the farm the hero faces: compared in place, so no id is cut out of `active`. */
+  const isActive = (f: FoundFarm): boolean =>
+    !!f.id && active.length === f.id.length + 5 && active.startsWith('farm:') && active.endsWith(f.id);
+  /** Each of `ordered`'s distance from the hero, in the same order; the faced farm counts as nearest. */
+  let orderedBy = new Float64Array(16);
   view.onSimStep(() => {
     ordered.length = 0;
     const found = sys.farms?.found?.();
     if (!found?.length) return;
-    for (const farm of found) ordered.push(farm);
-    const active = sys.interact?.nearest()?.id;
-    activeFarm = active?.startsWith('farm:') ? active.slice(5) : '';
-    ordered.sort(byDistance);
+    active = sys.interact?.nearest()?.id ?? '';
+    if (found.length > orderedBy.length) orderedBy = new Float64Array(found.length * 2);
+    const me = view.playerPosition;
+    // Nearest first, the faced farm before all, by insertion: there are few farms, and sort() would allocate.
+    for (let i = 0; i < found.length; i++) {
+      const farm = found[i];
+      const dx = farm.origin.x + 0.5 - me.x, dz = farm.origin.z + 0.5 - me.z;
+      const d = isActive(farm) ? -1 : Math.sqrt(dx * dx + dz * dz);
+      let k = ordered.length;
+      ordered.push(farm);
+      while (k > 0 && orderedBy[k - 1] > d) {
+        ordered[k] = ordered[k - 1];
+        orderedBy[k] = orderedBy[k - 1];
+        k--;
+      }
+      ordered[k] = farm;
+      orderedBy[k] = d;
+    }
   });
+  /** Hides a tag no longer found, and keeps it for the next farm; one only out of reach is hidden. */
+  function sweep(tag: Tag, key: number): void {
+    if (tag.seen === pass) return;
+    hide(tag);
+    if (tag.alive !== pass) {
+      spareTags.push(tag);
+      tags.delete(key);
+    }
+  }
+  function hide(tag: Tag): void {
+    if (!tag.shown) return;
+    tag.shown = false;
+    tag.root.style.display = 'none';
+  }
   view.onFrame(() => {
     const board = landOf(game)?.board() ?? null;
     const me = view.playerPosition;
     const hidden = !view.started || open !== null || book.covered || book.menuOpen || game.player.busy;
     if (ordered.length) layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
     pass++;
-    for (const farm of ordered) {
-      const tag = tags.get(keyOf(farm));
+    for (let k = 0; k < ordered.length; k++) {
+      const tag = tags.get(keyOf(ordered[k]));
       if (tag) tag.alive = pass;
     }
     let shown = 0;
-    for (const farm of ordered) {
+    for (let k = 0; k < ordered.length; k++) {
+      const farm = ordered[k];
       const x = farm.origin.x + 0.5, z = farm.origin.z + 0.5;
       const i = board ? board.index(farm.origin.x, farm.origin.z) : -1;
       const y = board && i >= 0 ? board.run.s.tiles[i].h + 1 : me.y;
-      const near = !hidden && Math.hypot(x - me.x, z - me.z) <= TAG_NEAR;
+      const dx = x - me.x, dz = z - me.z;
+      const near = !hidden && dx * dx + dz * dz <= TAG_NEAR * TAG_NEAR;
       const on = near ? view.project(x, y + 1.1 + view.lift(x, y, z), z, point) : null;
       if (!on) continue;
       const tag = tagFor(farm);
       tag.seen = pass;
-      tag.root.style.display = '';
+      if (!tag.shown) {
+        tag.shown = true;
+        tag.root.style.display = '';
+      }
       const tenths = Math.round(farm.perMinute * 10);
       if (tag.good0 !== farm.good || tag.tenths !== tenths || tag.pip !== farm.pips || tag.handsFree !== farm.handsFree) {
         tag.good0 = farm.good;
@@ -613,19 +646,17 @@ export function install(view: GameView): void {
         const lx = Math.max(0, Math.min(rect.width, on.x - rect.x));
         const ly = on.y >= rect.bottom ? rect.height : on.y <= rect.top ? 0 : on.y - rect.y;
         const dx = on.x - rect.x - lx, dy = on.y - rect.y - ly;
-        tag.leader.style.left = `${lx}px`; tag.leader.style.top = `${ly}px`;
-        tag.leader.style.width = `${Math.hypot(dx, dy)}px`;
-        tag.leader.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-      } else tag.root.style.display = 'none';
+        // In hundredths of a pixel and of a radian: each style is written, and its words built, only when it moves.
+        const line = tag.line;
+        const left = Math.round(lx * 100), top = Math.round(ly * 100);
+        const width = Math.round(Math.sqrt(dx * dx + dy * dy) * 100), turn = Math.round(Math.atan2(dy, dx) * 100);
+        if (line[0] !== left) { line[0] = left; tag.leader.style.left = `${left / 100}px`; }
+        if (line[1] !== top) { line[1] = top; tag.leader.style.top = `${top / 100}px`; }
+        if (line[2] !== width) { line[2] = width; tag.leader.style.width = `${width / 100}px`; }
+        if (line[3] !== turn) { line[3] = turn; tag.leader.style.transform = `rotate(${turn / 100}rad)`; }
+      } else hide(tag);
     }
-    for (const [key, tag] of tags) {
-      if (tag.seen === pass) continue;
-      // A farm no longer found loses its tag; one out of reach only hides it.
-      if (tag.alive !== pass) {
-        tag.root.style.display = 'none';
-        spareTags.push(tag);
-        tags.delete(key);
-      } else tag.root.style.display = 'none';
-    }
+    // A farm no longer found loses its tag; one out of reach only hides it.
+    tags.forEach(sweep);
   });
 }

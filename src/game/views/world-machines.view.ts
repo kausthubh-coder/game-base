@@ -75,6 +75,8 @@ interface Model {
   pivot: THREE.Vector3;
   /** The moving piece's resting turn about x, by the variant. */
   rest: number;
+  /** The pivot's place then the rest's turn, as one matrix. */
+  hang?: THREE.Matrix4;
 }
 
 export function install(view: GameView): void {
@@ -92,8 +94,31 @@ export function install(view: GameView): void {
   group.add(stationary.mesh);
   const models = new Map<string, Model>();
   const batches = new Map<string, Batch>();
-  /** How far each part's moving piece has turned or travelled, by its id. */
-  const phase = new Map<string, number>();
+  /** The same batches as a list, walked each frame without a Map iterator. */
+  const batchList: Batch[] = [];
+  /** How far each part's moving piece has turned or travelled: its slot by id, and the turn by slot. */
+  const phaseSlot = new Map<string, number>();
+  let phases = new Float64Array(64);
+  /**
+   * The names a model and its batches go by, `key:variant`, `key:variant:s` and `key:variant:m`, made once a key:
+   * three a variant, for variants 0 to 2.
+   */
+  const names = new Map<string, string[]>();
+  function nameOf(key: string, variant: number, which: number): string {
+    let list = names.get(key);
+    if (!list) {
+      list = [];
+      for (let v = 0; v < 3; v++) list.push(`${key}:${v}`, `${key}:${v}:s`, `${key}:${v}:m`);
+      names.set(key, list);
+    }
+    return list[variant * 3 + which];
+  }
+  /** Fractional numbers a frame hands between functions, kept here and not passed as arguments V8 would box. */
+  const frameNumbers = new Float64Array(4);
+  const DT = 0, TIME = 1, DAY = 2, NIGHT = 3;
+  frameNumbers[DAY] = frameNumbers[NIGHT] = Number.NaN;
+  /** What `farmTarget` found. */
+  const goal = new Float64Array(1);
 
   type PartKit = typeof import('../../features/props/builders/parts.ts');
   let kit: PartKit | undefined;
@@ -108,7 +133,7 @@ export function install(view: GameView): void {
   }
 
   function modelOf(kit: PartKit, key: PartKind | 'post', variant: number): Model {
-    const name = `${key}:${variant}`;
+    const name = nameOf(key, variant, 0);
     let model = models.get(name);
     if (!model) {
       if (key === 'post') {
@@ -118,6 +143,8 @@ export function install(view: GameView): void {
         const empty = !parts.moving.attributes.position || parts.moving.attributes.position.count === 0;
         model = { stationary: parts.stationary, moving: empty ? null : parts.moving, pivot: new THREE.Vector3(...parts.pivot), rest: parts.pose.rx };
       }
+      // The moving piece hangs from its pivot, turned to its variant's rest: worked out once, not each frame.
+      model.hang = new THREE.Matrix4().makeTranslation(model.pivot.x, model.pivot.y, model.pivot.z).multiply(new THREE.Matrix4().makeRotationX(model.rest));
       models.set(name, model);
     }
     return model;
@@ -134,6 +161,7 @@ export function install(view: GameView): void {
       group.add(mesh);
       batch = { mesh, capacity: 8, count: 0 };
       batches.set(name, batch);
+      batchList.push(batch);
     }
     return batch;
   }
@@ -156,8 +184,8 @@ export function install(view: GameView): void {
       group.remove(batch.mesh);
       batch.mesh.dispose();
       group.add(mesh);
-      batch = { mesh, capacity, count: batch.count };
-      batches.set(name, batch);
+      batch.mesh = mesh;
+      batch.capacity = capacity;
     }
     batch.mesh.setMatrixAt(batch.count++, matrix);
   }
@@ -167,39 +195,66 @@ export function install(view: GameView): void {
   const _station = new THREE.Matrix4();
   const _piece = new THREE.Matrix4();
   const _turn = new THREE.Matrix4();
-  const _pos = new THREE.Vector3();
-  const _q = new THREE.Quaternion();
-  const _one = new THREE.Vector3(1, 1, 1);
-  const _up = new THREE.Vector3(0, 1, 0);
 
-  /** The turn of a part's front: a station's front faces north at no turns, a model's faces south at none. */
-  const rotationOf = (part: MachinePart): number => {
-    if (part.kind === 'gear_shaft' || part.kind === 'waterwheel') {
-      // A shaft lies along the shaft it joins; a wheel's axle runs across the stream to the shaft.
-      const parts = sys.machines?.parts() ?? [];
-      const along = parts.some((o) => o !== part && o.shaft === part.shaft && o.y === part.y && o.z === part.z && Math.abs(o.x - part.x) === 1);
-      return part.kind === 'gear_shaft' ? (along ? 0 : Math.PI / 2) : along ? Math.PI / 2 : 0;
+  /** True when a shaft or wheel lies along a shaft it joins, east or west of it; a wheel's axle runs across the stream. */
+  function alongShaft(part: MachinePart, parts: readonly MachinePart[]): boolean {
+    for (let k = 0; k < parts.length; k++) {
+      const o = parts[k];
+      if (o !== part && o.shaft === part.shaft && o.y === part.y && o.z === part.z && Math.abs(o.x - part.x) === 1) return true;
     }
-    return Math.PI - (part.quarterTurns * Math.PI) / 2;
-  };
+    return false;
+  }
+  /**
+   * Sets `_station` to a part standing on its block, turned about y: a station's front faces north at no turns, a
+   * model's faces south at none. Written straight into the matrix, so no number is handed to three.js. The caller
+   * adds its model's height to element 13.
+   */
+  function stand(part: MachinePart, parts: readonly MachinePart[]): void {
+    let turn: number;
+    if (part.kind === 'gear_shaft' || part.kind === 'waterwheel') {
+      const along = alongShaft(part, parts);
+      turn = part.kind === 'gear_shaft' ? (along ? 0 : Math.PI / 2) : along ? Math.PI / 2 : 0;
+    } else turn = Math.PI - (part.quarterTurns * Math.PI) / 2;
+    const c = Math.cos(turn), s = Math.sin(turn), e = _station.elements;
+    e[0] = c; e[1] = 0; e[2] = -s; e[3] = 0;
+    e[4] = 0; e[5] = 1; e[6] = 0; e[7] = 0;
+    e[8] = s; e[9] = 0; e[10] = c; e[11] = 0;
+    e[12] = part.x + 0.5; e[13] = part.y; e[14] = part.z + 0.5; e[15] = 1;
+  }
 
-  /** Where the moving piece is now, by its model: a turn about its axis, or a push along z. */
-  function motion(key: PartKind | 'post', part: MachinePart, dt: number, t: number): void {
+  /** Where the moving piece is now, by its model: a turn about its axis, or a push along z, into `_turn`. */
+  function motion(key: PartKind | 'post', part: MachinePart): void {
     const running = part.state === 'working' || (part.state === 'starved' && part.speed > 0);
     const speed = running ? Math.max(0.15, part.speed) : 0;
-    const p = (phase.get(part.id) ?? 0) + dt * speed;
-    phase.set(part.id, p);
-    _turn.identity();
+    let slot = phaseSlot.get(part.id);
+    if (slot === undefined) {
+      slot = phaseSlot.size;
+      phaseSlot.set(part.id, slot);
+      if (slot >= phases.length) {
+        const more = new Float64Array(phases.length * 2);
+        more.set(phases);
+        phases = more;
+      }
+    }
+    const p = (phases[slot] += frameNumbers[DT] * speed);
+    // Each case writes its turn or push straight into the matrix's elements, which start as the identity.
+    const e = _turn.identity().elements;
+    let angle = 0, axis = -1;
     switch (key) {
-      case 'partWheel': _turn.makeRotationZ(-p * 1.4); break;
-      case 'partSprinkler': _turn.makeRotationY(p * 3); break;
-      case 'partShaft': _turn.makeRotationX(p * 4); break;
-      case 'partPusher': _turn.makeTranslation(0, 0, speed ? Math.max(0, Math.sin(p * Math.PI)) * 0.18 : 0); break;
-      case 'partArm': _turn.makeRotationY(speed ? Math.sin(p * 1.6) * 0.7 : 0); break;
-      case 'partSawArm': _turn.makeTranslation(0, 0, speed ? Math.sin(p * 9) * 0.08 : 0); break;
-      case 'partClapper': _turn.makeRotationX(speed ? -Math.max(0, Math.sin(t * 3)) * 0.5 : 0); break;
+      case 'partWheel': angle = -p * 1.4; axis = 2; break;
+      case 'partSprinkler': angle = p * 3; axis = 1; break;
+      case 'partShaft': angle = p * 4; axis = 0; break;
+      case 'partPusher': e[14] = speed ? Math.max(0, Math.sin(p * Math.PI)) * 0.18 : 0; break;
+      case 'partArm': angle = speed ? Math.sin(p * 1.6) * 0.7 : 0; axis = 1; break;
+      case 'partSawArm': e[14] = speed ? Math.sin(p * 9) * 0.08 : 0; break;
+      case 'partClapper': angle = speed ? -Math.max(0, Math.sin(frameNumbers[TIME] * 3)) * 0.5 : 0; axis = 0; break;
       default: break;
     }
+    if (axis < 0) return;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    if (axis === 0) { e[5] = c; e[6] = s; e[9] = -s; e[10] = c; }
+    else if (axis === 1) { e[0] = c; e[2] = -s; e[8] = s; e[10] = c; }
+    else { e[0] = c; e[1] = s; e[4] = -s; e[5] = c; }
   }
 
   // ---------------------------------------------------------------- loose goods, as icons on the ground
@@ -219,11 +274,10 @@ export function install(view: GameView): void {
     return g;
   }
   const near: LooseGood[] = [];
-  function distance(g: LooseGood) {
-    const me = view.playerPosition;
-    return Math.abs(g.x - me.x) + Math.abs(g.z - me.z);
-  }
-  const nearestFirst = (a: LooseGood, b: LooseGood) => distance(a) - distance(b);
+  /** Each of `near`'s distance from the hero, in the same order. */
+  let nearBy = new Float64Array(GOODS * 4);
+  /** What each icon was last moved to, in tenths of a pixel, and the count it shows: the page is written on change. */
+  const iconAt = new Int32Array(2 * GOODS).fill(-1 << 30), iconCount = new Int32Array(GOODS).fill(-1);
 
   // ---------------------------------------------------------------- the farm's parts, in Astra's batch
   interface FarmPlaced { id: string; kind: string; x: number; z: number }
@@ -249,7 +303,8 @@ export function install(view: GameView): void {
   /** Compare actual placements: Continue may restore a new chest at the same coordinates. */
   function layoutChanged(list: readonly Placed[], board: Board | null) {
     let n = 0;
-    for (const p of list) {
+    for (let k = 0; k < list.length; k++) {
+      const p = list[k];
       if (!FARM[p.kind]) continue;
       const line = p.kind === 'chute' ? sys.machines?.store?.lineOf(p.id) : null;
       const inlet = line?.tiles[line.tiles.indexOf(p.id) - 1];
@@ -258,7 +313,8 @@ export function install(view: GameView): void {
     }
     if (layout.length !== n || board !== boardAtBuild) return true;
     n = 0;
-    if (board) for (const i of board.run.land.busy) {
+    if (board) for (let k = 0; k < board.run.land.busy.length; k++) {
+      const i = board.run.land.busy[k];
       const t = board.run.s.tiles[i];
       if (t.part !== 'den') continue;
       if (dens[n] !== i || dens[n + 1] !== t.h || dens[n + 2] !== t.face) return true;
@@ -312,7 +368,10 @@ export function install(view: GameView): void {
       farmList.push({ id: '', kind: 'den', x, z });
     }
     farmState = new Float32Array(placements.length);
-    for (let i = 0; i < farmList.length; i++) farmState[i] = farmTarget(farmList[i], board);
+    for (let i = 0; i < farmList.length; i++) {
+      farmTarget(farmList[i], board);
+      farmState[i] = goal[0];
+    }
     farmBatch = createFarmPartBatch(placements, detail, material);
     const shadows = QUALITY[view.ctx.quality].propShadows;
     farmBatch.group.traverse((o) => {
@@ -324,8 +383,11 @@ export function install(view: GameView): void {
     farmBatch.update(stateAt);
     for (const mesh of movingParts) if (mesh.visible) updateMachineBounds(mesh);
   }
-  /** The state a farm part should show now, read off the board and the store. */
-  function farmTarget(f: FarmPlaced, board: Board | null): number {
+  /** The state a farm part should show now, read off the board and the store, into `goal[0]`. */
+  function farmTarget(f: FarmPlaced, board: Board | null): void {
+    goal[0] = targetOf(f, board);
+  }
+  function targetOf(f: FarmPlaced, board: Board | null): number {
     const machines = sys.machines;
     switch (f.kind) {
       case 'collector_chest':
@@ -368,7 +430,7 @@ export function install(view: GameView): void {
         return 0;
     }
   }
-  function drawFarm(dt: number) {
+  function drawFarm() {
     const list = sys.placeables?.all();
     if (!list) return;
     const board = landOf(game)?.board() ?? null;
@@ -378,11 +440,12 @@ export function install(view: GameView): void {
     }
     checkLayout = false;
     if (!farmBatch) return;
-    const k = 1 - Math.exp(-Math.max(0, dt) / SWING);
+    const k = 1 - Math.exp(-Math.max(0, frameNumbers[DT]) / SWING);
     let changed = false;
     for (let i = 0; i < farmList.length; i++) {
       const f = farmList[i];
-      const target = farmTarget(f, board);
+      farmTarget(f, board);
+      const target = goal[0];
       const was = farmState[i];
       // The clock's tip runs on its own count; a roof's fade and the rest swing toward their state.
       const next = f.kind === 'water_clock' || f.kind === 'roof_panel' ? target : Math.abs(target - was) < 0.002 ? target : was + (target - was) * k;
@@ -391,20 +454,30 @@ export function install(view: GameView): void {
     }
     if (!changed) return;
     farmBatch.update(stateAt);
-    for (const mesh of movingParts) if (mesh.visible) updateMachineBounds(mesh);
+    for (let i = 0; i < movingParts.length; i++) if (movingParts[i].visible) updateMachineBounds(movingParts[i]);
   }
 
   view.onFrame((dt) => {
     const machines = sys.machines;
-    if (view.started) drawFarm(dt);
+    frameNumbers[DT] = dt;
+    if (view.started) drawFarm();
     const t = game.clock.seconds;
+    frameNumbers[TIME] = t;
     uniforms.uPropTime.value = t;
-    uniforms.uPropNight.value = darkness(game.clock.timeOfDay);
+    // The night tint is worked out again only when the day has moved a little.
+    const day = game.clock.timeOfDay;
+    if (!(Math.abs(day - frameNumbers[DAY]) < 1 / 2048)) {
+      frameNumbers[DAY] = day;
+      const night = darkness(day);
+      if (night !== frameNumbers[NIGHT]) frameNumbers[NIGHT] = uniforms.uPropNight.value = night;
+    }
     uniforms.uPropPaint.value = paintedLightLive() ? 1 : 0;
     stationary.begin();
-    for (const batch of batches.values()) batch.count = 0;
+    for (let i = 0; i < batchList.length; i++) batchList[i].count = 0;
     if (machines && view.started) {
-      for (const part of machines.parts()) {
+      const parts = machines.parts();
+      for (let i = 0; i < parts.length; i++) {
+        const part = parts[i];
         const key = MODEL[part.kind];
         if (!key) continue;
         const kit = nearPart(part.x, part.z);
@@ -413,31 +486,32 @@ export function install(view: GameView): void {
         if (part.kind === 'hatch') variant = machines.hatchOpen(part.id) ? 0 : 1;
         if (part.kind === 'switch_lamp' || part.kind === 'sensor') variant = part.state === 'working' ? 0 : 1;
         const model = modelOf(kit, key, variant);
-        const offset = key === 'post' ? 0 : (kit.PART_PLACEMENT as Record<string, number>)[key] ?? 0;
-        _pos.set(part.x + 0.5, part.y + offset, part.z + 0.5);
-        _q.setFromAxisAngle(_up, rotationOf(part));
-        _station.compose(_pos, _q, _one);
-        add(`${key}:${variant}:s`, model.stationary, _station);
-        if (!model.moving) continue;
-        motion(key, part, dt, t);
+        stand(part, parts);
+        _station.elements[13] += key === 'post' ? 0 : (kit.PART_PLACEMENT as Record<string, number>)[key] ?? 0;
+        add(nameOf(key, variant, 1), model.stationary, _station);
+        if (!model.moving || !model.hang) continue;
+        motion(key, part);
         // The piece hangs from its pivot, turned to its variant's rest and then by its motion.
-        _piece.makeTranslation(model.pivot.x, model.pivot.y, model.pivot.z).multiply(_m.makeRotationX(model.rest)).multiply(_turn);
-        add(`${key}:${variant}:m`, model.moving, _m.multiplyMatrices(_station, _piece));
+        _piece.multiplyMatrices(model.hang, _turn);
+        add(nameOf(key, variant, 2), model.moving, _m.multiplyMatrices(_station, _piece));
       }
       // A filled hole has a real water block. Its bed and banks follow the
       // excavation, including elbows and junctions. Only dry pits need a prop.
-      for (const hole of machines.holes()) {
+      const holes = machines.holes();
+      for (let i = 0; i < holes.length; i++) {
+        const hole = holes[i];
         if (hole.wet) continue;
         const kit = nearPart(hole.x, hole.z);
         if (!kit) continue;
         const key: PartKind = 'partPit';
         const model = modelOf(kit, key, 0);
-        _pos.set(hole.x + 0.5, hole.y + 1 + kit.PART_PLACEMENT[key], hole.z + 0.5);
-        _station.compose(_pos, _q.identity(), _one);
-        add(`${key}:0:s`, model.stationary, _station);
+        const e = _station.identity().elements;
+        e[12] = hole.x + 0.5; e[13] = hole.y + 1 + kit.PART_PLACEMENT[key]; e[14] = hole.z + 0.5;
+        add(nameOf(key, 0, 1), model.stationary, _station);
       }
     }
-    for (const batch of batches.values()) {
+    for (let i = 0; i < batchList.length; i++) {
+      const batch = batchList[i];
       batch.mesh.count = batch.count;
       batch.mesh.visible = batch.count > 0;
       if (batch.count > 0) {
@@ -448,11 +522,29 @@ export function install(view: GameView): void {
 
     stationary.finish();
 
-    // The nearest loose goods, as icons where they lie.
+    // The nearest loose goods, as icons where they lie: kept nearest first by insertion, as they are few.
     near.length = 0;
     if (machines && view.started) {
-      for (const good of machines.loose()) if (distance(good) <= GOODS_FAR) near.push(good);
-      near.sort(nearestFirst);
+      const me = view.playerPosition, loose = machines.loose();
+      for (let i = 0; i < loose.length; i++) {
+        const good = loose[i];
+        const d = Math.abs(good.x - me.x) + Math.abs(good.z - me.z);
+        if (d > GOODS_FAR) continue;
+        let k = near.length;
+        if (k === nearBy.length) {
+          const more = new Float64Array(k * 2);
+          more.set(nearBy);
+          nearBy = more;
+        }
+        near.push(good);
+        while (k > 0 && nearBy[k - 1] > d) {
+          near[k] = near[k - 1];
+          nearBy[k] = nearBy[k - 1];
+          k--;
+        }
+        near[k] = good;
+        nearBy[k] = d;
+      }
     }
     const shown = Math.min(GOODS, near.length);
     for (let i = 0; i < Math.max(shown, goodEls.length); i++) {
@@ -471,9 +563,19 @@ export function install(view: GameView): void {
         const icon = art.iconElement(iconName);
         if (icon) g.el.prepend(icon);
       }
-      const words = good.count > 1 ? String(good.count) : '';
-      if (g.count.textContent !== words) { g.count.textContent = words; g.count.style.display = words ? '' : 'none'; }
-      g.el.style.transform = `translate(${on.x.toFixed(1)}px, ${on.y.toFixed(1)}px)`;
+      // The count and the place are written only when they change, so no string is built for a still frame.
+      const count = good.count > 1 ? good.count : 0;
+      if (iconCount[i] !== count) {
+        iconCount[i] = count;
+        g.count.textContent = count ? String(count) : '';
+        g.count.style.display = count ? '' : 'none';
+      }
+      const tx = Math.round(on.x * 10), ty = Math.round(on.y * 10);
+      if (iconAt[i * 2] !== tx || iconAt[i * 2 + 1] !== ty) {
+        iconAt[i * 2] = tx;
+        iconAt[i * 2 + 1] = ty;
+        g.el.style.transform = `translate(${tx / 10}px, ${ty / 10}px)`;
+      }
     }
   });
 }
