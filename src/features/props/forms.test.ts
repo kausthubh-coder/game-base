@@ -6,7 +6,7 @@ import type { ViewContext } from '../../engine/system.ts';
 import { calmNoon } from '../../engine/types.ts';
 import { flatWorld } from '../../engine/world-query.ts';
 import { buildProp, propExtras } from './build.ts';
-import { createProps } from './props.view.ts';
+import { createProps } from './index.ts';
 import { Shape } from './shape.ts';
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';

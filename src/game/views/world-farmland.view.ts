@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { createFarmland } from '../../features/farmland/index.ts';
 import { emptyHit } from '../../features/world/index.ts';
 import { QUALITY } from '../../content/quality.ts';
-import { darkness } from '../../features/props/index.ts';
+import { darkness } from '../../features/props/light.sim.ts';
 import type { Actor as GameActor, Systems } from '../api.sim.ts';
 import { FARM_PLAN } from '../content/region.ts';
 import type { Board } from '../farms/land.sim.ts';

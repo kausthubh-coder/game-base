@@ -8,7 +8,7 @@
 // stand. What the lab adds so a rig reads at the fight's zoom (a ring under it, a light) is drawn by `draw.ts`
 // on the ground, not here.
 import * as THREE from 'three';
-import { buildProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import type { PlacedKind, Rig } from '../fight/fight.sim.ts';
 import type { GameView } from '../shell/view.ts';
 import { worldProps } from '../worldview/props.ts';
@@ -105,7 +105,7 @@ export function createRigViews(view: GameView): RigViews {
       }
     },
     ghost(kind, x, y, z, alongX, ok) {
-      const next = kind ? ghostOf(kind, alongX, ok) : null;
+      const next = kind && !preloadProp(PROP[kind].armed) ? ghostOf(kind, alongX, ok) : null;
       if (next) next.position.set(x, y, z);
       if (next === ghostShown) return;
       if (ghostShown) view.scene.remove(ghostShown);

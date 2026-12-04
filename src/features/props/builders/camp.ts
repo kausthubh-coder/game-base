@@ -120,4 +120,4 @@ export function campfire(variant: number): THREE.BufferGeometry {
 }
 
 // Keep the legacy prop key for callers and saves, with one canonical camp model.
-export { homeTent as tent } from './settlement.ts';
+export { homeTent as tent } from './home-camp.ts';
