@@ -23,7 +23,7 @@ import { resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { launchChrome } from './lib/chrome.mjs';
 import { createKeyboardSteering } from './lib/keyboard-steering.mjs';
-import { FARM_PLAN } from '../src/game/content/region.ts';
+import { CAMP, FARM_PLAN } from '../src/game/content/region.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const args = process.argv.slice(2);
@@ -237,24 +237,26 @@ const parts = {
   },
 
   async continue(base) {
-    // Exact, through the door: paused at a moment a Mossling is mid-cycle, saved, the next 30 s played; then the
-    // save continued on a paused page and the same 30 s played.
+    // Exact, through the door: paused at a moment a Mossling is mid-cycle and saved. The board is rebuilt from a
+    // save on the first step after Continue, so both pages are read after one step and again after 30 s.
     await load(base);
     await door('stand clear', () => window.__game.teleport(14.5, 22, -224.5));
     await page.waitForFunction(() => window.__game.view.game.systems.farms.creatures().some((c) => c.kind === 'mossling' && c.state !== 'seek' && c.state !== 'rest') && window.__game.view.game.systems.farms.goods().length > 0, null, { timeout: 60000 });
     await door('pause the loop', () => window.__game.manual(true));
-    const before = await snapshot();
     const raw = await saveNow('mid-cycle');
-    await door('play 30 s', () => window.__game.advance(30));
+    await door('play one step', () => window.__game.advance(0.05));
+    const before = await snapshot();
+    await door('play the rest of 30 s', () => window.__game.advance(29.95));
     const later = await snapshot();
     await load(raw, true);
     await door('pause the loop, then Continue', async () => { window.__game.manual(true); await window.__game.continueGame(); });
-    await page.waitForFunction(() => window.__game.state().started && !!window.__game.view.game.systems.farms.tile?.(10, -232), null, { timeout: 15000 });
+    await page.waitForFunction(() => window.__game.state().started, null, { timeout: 15000 });
+    await door('play one step', () => window.__game.advance(0.05));
     const after = await snapshot();
-    await door('play 30 s', () => window.__game.advance(30));
+    await door('play the rest of 30 s', () => window.__game.advance(29.95));
     const afterLater = await snapshot();
     const strip = (s) => JSON.stringify({ goods: s.goods, creatures: s.creatures, chests: s.chests, ditches: s.ditches });
-    const exact = strip(before) === strip(after);
+    const exact = strip(before) === strip(after) && before.goods.length > 0;
     const next = strip(later) === strip(afterLater);
     writeFileSync(resolve(out, 'continue-exact.json'), JSON.stringify({ before, after, later, afterLater }, null, 2));
     // As a player does it: the title's Begin button, then a look at the stones.
@@ -266,7 +268,7 @@ const parts = {
     const goodsKept = before.goods.every((g) => played.goods.some((h) => h.id === g.id && h.item === g.item) || chestTotal(played) > chestTotal(before));
     return {
       pass: exact && next && near && goodsKept,
-      exactAtLoad: exact, sameNext30s: next, beginButtonCreaturesWithin2: near, beginButtonGoodsKeptOrChested: goodsKept,
+      exactOneStepAfterContinue: exact, sameNext30s: next, beginButtonCreaturesWithin2: near, beginButtonGoodsKeptOrChested: goodsKept,
       goods: before.goods.length, creatures: before.creatures.length, goodsIds: ids(before),
     };
   },
@@ -311,11 +313,18 @@ const parts = {
         .map((v) => ({ kind: v.kind, x: v.x, y: v.y, z: v.z, d: Math.hypot(v.x - p.x, v.z - p.z) }))
         .sort((a, b) => a.d - b.d);
     });
-    record({ type: 'beds', bed });
-    must(bed.length, 'no bed on the land');
+    // The camp's tent is the hero's bed until a bed goes under a roof: the cottage holds the settlers' beds.
+    const tent = await page.evaluate(() => window.__game.view.game.flags.is('camp.pitched'));
+    record({ type: 'beds', tent, bed });
+    must(tent || bed.length, 'no bed on the land');
     await door('evening', () => window.__game.setTime(0.8));
     let slept = null;
-    for (const b of bed) {
+    if (tent) {
+      await walk(CAMP.tentApproach.x, CAMP.tentApproach.z, 0.5);
+      await wait((s) => s.prompt === 'Sleep in your tent', 'the tent\'s Sleep prompt', 5000);
+      slept = { kind: 'tent', x: CAMP.tent.x, z: CAMP.tent.z };
+    }
+    for (const b of slept ? [] : bed) {
       for (const [dx, dz] of [[0, 2], [2, 0], [-2, 0], [0, -2], [1, 1]]) {
         try { await walk(b.x + 0.5 + dx, b.z + 0.5 + dz, 0.5); } catch (error) { record({ type: 'bed-approach', bed: b, error: String(error) }); continue; }
         const can = await page.evaluate(() => window.__game.view.game.systems.time.canSleep());
@@ -353,9 +362,9 @@ const parts = {
   async dax(base) {
     await load(base);
     await door('morning', () => window.__game.setTime(0.32));
-    // Chest A is the second build's chest at 13,-232; chest B stands five tiles east. A post north of each marks
-    // it, A's first, so Dax carries from A to B.
-    const A = [13, -232], B = [18, -232];
+    // Chest A is the second build's chest at 13,-232; chest B stands three tiles east, on the last flat ground before
+    // the bank rises (18,-232 is two blocks up). A post north of each marks it, A's first, so Dax carries from A to B.
+    const A = [13, -232], B = [16, -232];
     await door('give a chest and two job posts', () => { window.__game.give('collector_chest', 1); window.__game.give('job_post', 2); });
     await clickAt('collector_chest', B, [B[0], B[1] + 1]);
     await clickAt('job_post', [A[0], A[1] - 1], [A[0] + 1, A[1] - 1]);
