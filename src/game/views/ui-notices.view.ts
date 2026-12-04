@@ -17,6 +17,14 @@ const STYLE = /* css */ `
 .ui-book .gu-prompt { bottom: var(--ui-hud-clear) !important; }
 /* Under an open panel or the full map nothing could be read, so the hints and the toasts step out. */
 .ui-book.ui-covered .gu-top, .ui-book.ui-covered .gu-toasts { visibility: hidden; }
+/* Storage pauses with its own overlay. Give the live Almanac note a row above the scrollable panel. */
+.ui-book:has([data-panel="storehouse"]) .gu-top:has(.gu-note:not([hidden])) {
+  top: 8px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px);
+}
+.ui-book:has(.gu-top:not(.gu-held) .gu-note:not([hidden])) [data-panel="storehouse"] {
+  top: 64px; grid-template-rows: minmax(0, 1fr);
+}
+.ui-book [data-panel="storehouse"] .fm-panel { box-sizing: border-box; }
 /* Toasts keep the bottom left corner. While someone talks they sit above the dialogue box. */
 .ui-book.ui-talking .gu-toasts { bottom: var(--ui-talk-clear); }
 /* Narrower than this, a long toast would reach the quick slots: it goes above them. */

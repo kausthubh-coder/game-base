@@ -12,10 +12,13 @@ The words and numbers are content: `src/game/content/farms.ts` (each farm's name
 
 The views: `src/game/views/world-machines.view.ts` draws the parts from the `part*` models in the variant of their state with their moving piece, holes and ditches, and loose goods as icons. `src/game/views/ui-farms.view.ts` is the rate tag, the farm panel (E at a farm), a collector chest, the Workbench (the gold pill on the Make panel) and the Road kit (K).
 
+The land's plan (`FARM_PLAN` in `content/region.ts`) gives the board three wild things nothing else makes: the thistlehog's two thistle patches and the pond's reeds, planted grown on a new board and on the untouched land, and the fox's den, read into its column as the plan's own placed thing. A save from before they were seeded gets them once (`plan` in the land save). A column the player digs or builds over loses its thistle or reed, and a dug den is gone; a placed thing stood on the den hides it until it is taken away. The lab never allows any of those, and the spade cannot be refused.
+
 ## Checks
 
 - `bun test src/game/farms src/game/machines src/game/bench`. `land.test.ts` holds the land's checks of `docs/round-nov29/farming-campaign.md` 5.4.
 - `bun tools/sim.ts scenarios farm-campaign`: the Mossling stones' three builds made by clicks on the homestead, with the moss each gets in five minutes and its pips.
+- `bun tools/sim.ts scenarios wild-farms`: the fox hedge, the thistle run and the lamp pond's first builds on the land, from the plan's den, thistles and reeds.
 - `PLAY_PORT=<port> bun tools/farms-play.mjs` after `bun tools/play.mjs start`: the old three farms in Chrome, with pictures in `.artifacts/farms/`. It reads the old views.
 
 ## Where a farm stands

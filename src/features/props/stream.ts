@@ -4,6 +4,7 @@ import { buildWith } from './build-one.ts';
 import type { PropBuilder } from './builders/index.ts';
 import * as plants from './builders/plants.ts';
 import * as ground from './builders/ground.ts';
+import { FARM_BUILDERS } from './builders/farm/index.ts';
 import * as wilds from './builders/wilds.ts';
 import * as stations from './builders/stations.ts';
 import * as clutter from './builders/clutter.ts';
@@ -20,7 +21,7 @@ import { campfire, tent } from './builders/camp.ts';
 import { dawnDome, orderPump, orderEngine, watchPost } from './builders/group-5.ts';
 
 const ready: Record<string, PropBuilder> = {
-  ...plants, ...ground, ...wilds, ...stations, ...clutter,
+  ...FARM_BUILDERS, ...plants, ...ground, ...wilds, ...stations, ...clutter,
   campfire, tent, homeTent, homeFire, homeBedroll, heartstone, hallLamp, homeBench, homeChair,
   awning, bench, chimney, door, fence, gate, lampPost, sign, signpost, stall, window: townWindow, well,
   pastureFence, footbridge, mossStump, wildflowers, hayBale, harvestStall,
@@ -52,15 +53,12 @@ group('cityStall cityCart cityCrate cityBarrel cityBench cityLamp citySign cityB
 group('chapel', async () => ({ chapel: (await import('./builders/city-chapel.ts')).cityChapel }));
 group('cityBridge cityGateway cityLowWall cityStallGoods cityHangingGoods cityBaskets cityTower cityRoofCluster', () => import('./builders/city-2.ts'));
 
-// Farm additions inherit the kit's loader directly from the prop catalog.
-const farm = async () => (await import('./builders/farm/index.ts')).FARM_BUILDERS;
 const parts = async () => (await import('./builders/parts.ts')).PART_BUILDERS;
 const cityParts = () => import('./builders/city-parts.ts');
 const rooms = () => import('./builders/rooms.ts');
 for (const { builder } of Object.values(PROPS)) {
   if (groups.has(builder)) continue;
-  if (builder.startsWith('farm')) groups.set(builder, farm);
-  else if (builder.startsWith('part')) groups.set(builder, parts);
+  if (builder.startsWith('part')) groups.set(builder, parts);
   else if (builder.startsWith('cityPart')) groups.set(builder, cityParts);
   else if (builder.startsWith('vault')) groups.set(builder, rooms);
 }
