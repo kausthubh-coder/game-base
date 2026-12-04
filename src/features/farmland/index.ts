@@ -95,6 +95,12 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
     const y = options.groundAt(x, z);
     return (Math.abs(y - top) <= 0.75 ? y : top) + 0.025;
   }
+  // The painted bank slopes across the block step. End the sheet at the first
+  // surface it meets so its foam stays at the visible foot of the fall.
+  function foot(x: number, z: number, lower: number, upper: number) {
+    const ground = options.groundAt(x, z);
+    return ground > lower ? Math.min(upper, ground + 0.025) : lower;
+  }
   function width(spent: number) {
     return 0.44 - 0.12 * Math.min(2, Math.max(0, spent - options.reach + 2));
   }
@@ -164,7 +170,12 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
           const fall = count++, below = i + DZ[side]! * cols + DX[side]!;
           a.copyWithin(fall * STRIDE, slot * STRIDE, (slot + 1) * STRIDE);
           column.setW(fall, side);
-          heights.setY(fall, tiles[below]!.h + 0.88);
+          const dx = DX[side]!, dz = DZ[side]!, half = wings[side]!;
+          const x = wx + 0.5 + dx * 0.503, z = wz + 0.5 + dz * 0.503;
+          const upper = t.h + 0.88, lower = tiles[below]!.h + 0.88;
+          heights.setXYZW(fall, upper, upper,
+            foot(x + dz * half, z - dx * half, lower, upper),
+            foot(x - dz * half, z + dx * half, lower, upper));
         }
       }
       geometry.instanceCount = count;

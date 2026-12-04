@@ -17,7 +17,7 @@ void main() {
     vec2 dir = face == 0. ? vec2(1,0) : face == 1. ? vec2(0,1) : face == 2. ? vec2(-1,0) : vec2(0,-1);
     float halfWidth = dot(mouths, vec4(equal(vec4(face),vec4(0,1,2,3))));
     worldXZ = column.xy + .5 + dir*.503 + vec2(-dir.y,dir.x)*(at.x-.5)*2.*halfWidth;
-    y = mix(heights.x, heights.y, at.y);
+    y = mix(heights.x, mix(heights.z, heights.w, at.x), at.y);
   }
   gl_Position = projectionMatrix * modelViewMatrix * vec4(worldXZ.x,y,worldXZ.y,1);
 }`;
