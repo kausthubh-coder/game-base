@@ -1,0 +1,17 @@
+--- a/tools/farms-play.mjs
++++ b/tools/farms-play.mjs
+@@ -160,6 +160,14 @@
+   await g(() => window.__game.manual(true));
+   await g(() => window.__game.frames(6));
+   await page.screenshot({ path: `${out}/read-${quality}.png` });
++  const live = await g(() => {
++    const d = window.__game, { features, addsUp } = d.costs();
++    const rows = features.filter(f => f.feature === 'farmland' || f.feature === 'farm parts');
++    return {quality: d.view.ctx.quality, addsUp, rows, draws: rows.reduce((a,r)=>a+r.drawCalls,0), triangles:rows.reduce((a,r)=>a+r.triangles,0)};
++  });
++  live.renderer = await rendererOf(page);
++  writeFileSync(`${out}/live.json`, JSON.stringify(live,null,2));
++  if (!live.addsUp || live.rows.length !== 2 || live.quality !== quality || live.draws > (quality === 'low' ? 10 : 20)) fail('live budget or attribution');
+   const reading = await g(() => {
+     const d = window.__game, land = d.view.game.systems.farms, W = innerWidth, H = innerHeight;
+     const goods = land.goods();
