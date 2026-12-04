@@ -113,6 +113,12 @@ void main() {
                      stroke(clump,vec2(-.02,.18),vec2(.12,-.27),.043));
     color=mix(vec3(.048,.085,.030),vec3(.13,.18,.056),grain);
     color=mix(color,vec3(.20,.29,.068),blades*(.36+.60*seed));
+    // Water glints through the blades in a few shallow hollows along a soggy bank.
+    vec2 hollow=fract(p*1.8)-vec2(.50,.54);
+    float lens=length(hollow*vec2(.86,2.4))+.025*sin(p.x*27.);
+    float film=1.-smoothstep(.18,.22,lens);
+    vec3 reflected=mix(vec3(.085,.18,.14),vec3(.51,.62,.49),smoothstep(.036,.08,-hollow.y));
+    color=mix(color,reflected,film*tile.x);
     alpha=.84*wet;
   }
   if(surface>.5 && surface<1.5) {
@@ -167,19 +173,9 @@ void main() {
       color=mix(water,ivory,foam*froth);
     } else {
       if(surface==4.) {
-        // Short, concentric upwellings make the source readable between pulses too.
-        float r=length(q);
-        float ring=abs(fract(r*4.6-time*.46)-.5);
-        float bubbles=(1.-smoothstep(.046,.135,ring))*(1.-smoothstep(.23,.38,r));
-        water=mix(deep,shallow,.43+.26*grain);
-        water=mix(water,ivory,.56*bubbles);
-        // Pale worn stones surround the eye of the spring.
-        float turn=atan(q.y,q.x);
-        float rimRadius=.37+.017*cos(turn*7.);
-        float stone=1.-smoothstep(.043,.062,abs(r-rimRadius));
-        stone*=smoothstep(.04,.22,abs(sin(4.*turn+.32)));
-        vec3 cobble=mix(vec3(.17,.19,.19),vec3(.54,.54,.44),smoothstep(-.055,.035,r-rimRadius)+.08*grain);
-        water=mix(water,cobble,stone);
+        water=mix(deep,shallow,.47+.24*grain);
+        float ripple=sin(p.x*13.+1.2*sin(p.y*8.)-time*2.);
+        water=mix(water,ivory,.27*smoothstep(.87,.99,ripple)*smoothstep(.55,.86,grain));
       } else if(dot(dir,dir)>.5 || tile.w>.5) {
         if(dot(dir,dir)<.5) dir=vec2(1,0);
         vec2 lanes=vec2(dot(p,dir)-time*.49,dot(p,vec2(-dir.y,dir.x)));
@@ -212,7 +208,6 @@ void main() {
 }`;
 
 export function createFieldMaterial() {
-  const loader = new THREE.TextureLoader();
   const uniforms = {
     fieldFrame: { value: new Float32Array([0, 0, 1]) },
     mudMap: { value: null as THREE.Texture | null }, rockMap: { value: null as THREE.Texture | null },
@@ -232,8 +227,13 @@ export function createFieldMaterial() {
     await Promise.all((['mud', 'rock', 'moss'] as const).map(async name => {
       const file = manifest.painted.textures[name];
       if (!file) throw new Error('Missing farm painting in manifest: ' + name);
-      const map = await loader.loadAsync(new URL(file, base).href);
-      if (disposed) { map.dispose(); return; }
+      // These same-origin paintings are preloaded as ordinary images in the built page.
+      const image = new Image();
+      image.src = new URL(file, base).href;
+      await image.decode();
+      if (disposed) return;
+      const map = new THREE.Texture(image);
+      map.needsUpdate = true;
       map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
       map.colorSpace = THREE.SRGBColorSpace;
       uniforms[`${name}Map`].value = map;

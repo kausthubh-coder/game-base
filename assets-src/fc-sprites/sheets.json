@@ -128,7 +128,8 @@
       {"id": "farm-give-puff"},
       {"id": "farm-stop-hand", "file": "stop-hand", "size": 28},
       {"id": "farm-pond-fly", "file": "pond-fly", "size": 28},
-      {"id": "farm-spring-upwelling", "file": "spring-upwelling-v2", "size": 28}
+      {"id": "farm-blocked-tuft", "file": "blocked-tuft", "size": 28},
+      {"id": "farm-spring-upwelling", "file": "rock-spring", "size": 28}
     ]
   },
   "meters": {

@@ -38,7 +38,7 @@ import { addStyle } from '../uiview/theme.ts';
 // One canvas of 16 by 16 cells of 32 pixels: painted cues and decals first, goods icons from GOODS on.
 const CELLS = 16, SIDE = 32;
 const BLOB = 0, RING = 1, OUTLINE = 2, BUBBLE = 3, NEED0 = 4, HAND = 11, STARTLE = 12, PUFF = 13, KEY0 = 14, QUILL0 = 17, VINE0 = 20;
-const POND_FLY = 23, SPRING = 24, POOL = 29;
+const POND_FLY = 23, SPRING = 24, BLOCKED_TUFT = 25, POOL = 29;
 const THISTLE_PIC = 30, FLOWER_PIC = 31, WHEEL_PIC = 32, REEDS = 33, LEAVES = 34, HEDGE = 35, BERRIES = 36, GOODS = 37;
 /** The vertex shader draws a negative cell as an overhead cue. */
 const overhead = (cell: number) => -cell - 1;
@@ -325,6 +325,7 @@ export function install(view: GameView): void {
     pen2d.stroke();
     blit('farm-stop-hand', HAND);
     blit('farm-pond-fly', POND_FLY);
+    blit('farm-blocked-tuft', BLOCKED_TUFT);
     blit('farm-spring-upwelling', SPRING);
     blit('farm-startle', STARTLE);
     blit('farm-give-puff', PUFF);
@@ -986,11 +987,13 @@ export function install(view: GameView): void {
     for (let n = 0; n < wet.length; n++) {
       const i = wet[n], tile = b.run.s.tiles[i];
       if (tile.surface !== 'spring') continue;
+      // Adjacent source tiles form a single pool. Water emerges at its upstream corner.
+      const tiles = b.run.s.tiles, width = b.grid.width;
+      if ((i % width > 0 && tiles[i - 1].surface === 'spring') || (i >= width && tiles[i - width].surface === 'spring')) continue;
       const x = b.colX(i) + .5, z = b.colZ(i) + .5;
       if (Math.abs(x - me.x) > q.farmlandReach || Math.abs(z - me.z) > q.farmlandReach) continue;
-      const pulse = .5 + .5 * Math.sin(markTime.value * 3 + i);
-      mark[MX] = x; mark[MZ] = z; mark[MY] = tile.h + .88 + .32;
-      mark[MW] = .78; mark[MH] = .65 + .09 * pulse; plain();
+      mark[MX] = x; mark[MZ] = z; mark[MY] = tile.h + .88 + .40;
+      mark[MW] = 1.04; mark[MH] = .87; plain();
       put(SPRING, false);
     }
   }
@@ -1055,7 +1058,13 @@ export function install(view: GameView): void {
     }
     if (n >= 0) {
       const phase = a.id + 1;
-      by[ACROSS] = n === TAKE ? 0.22 : 0.68; by[UP] = head + 0.42; by[SIZE] = BUBBLE_SIZE;
+      const frog = a.kind === 'frog' && n !== TAKE;
+      const above = frog ? head * .55 + .18 : head + .42;
+      by[ACROSS] = n === TAKE ? .22 : frog ? .49 : .4; by[UP] = above; by[SIZE] = BUBBLE_SIZE;
+      if (n === TAKE && a.kind === 'mossling') {
+        beside(overhead(BLOCKED_TUFT), phase);
+        return;
+      }
       beside(overhead(n === TAKE ? HAND : BUBBLE), phase);
       if (n === TAKE) {
         const good = OWN_GOOD[a.kind];
@@ -1066,7 +1075,7 @@ export function install(view: GameView): void {
         }
       } else {
         const picture = NEEDS[n] === 'food' ? foodPictures[a.kind] ?? NEED0 + n : NEED0 + n;
-        by[UP] = head + 0.47; by[SIZE] = BUBBLE_SIZE * 0.62;
+        by[UP] = above + .05; by[SIZE] = BUBBLE_SIZE * .62;
         beside(overhead(picture), phase);
       }
     }
