@@ -43,9 +43,9 @@ writeFileSync(
   resolve(out, 'tested-working.patch'),
   spawnSync('git', ['diff', 'HEAD'], { encoding: 'utf8' }).stdout,
 );
-const input = home
+const input = opt('save', home
   ? '.artifacts/echo-input/nov15-complete-route/earned-echo.save.json'
-  : '.artifacts/uphill-input/attempt-14/middle-pit.save.json';
+  : '.artifacts/uphill-input/attempt-14/middle-pit.save.json');
 const raw = readFileSync(input, 'utf8');
 writeFileSync(
   resolve(out, 'input.json'),

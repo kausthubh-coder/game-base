@@ -7,7 +7,7 @@ import { createKeyboardSteering } from './lib/keyboard-steering.mjs';
 const url = process.env.PRESENTATION_URL || 'http://127.0.0.1:5567';
 const out = resolve(process.argv[2]);
 mkdirSync(out, { recursive: true });
-const input = resolve('.artifacts/echo-input/nov15-complete-route');
+const input = resolve(process.env.PRESENTATION_INPUT || '.artifacts/echo-input/nov15-complete-route');
 let activePage;
 const browser = await launchChrome();
 const results = [];
