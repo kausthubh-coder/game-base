@@ -56,7 +56,7 @@ if (!b) throw new Error('no land');
 
 // Lay the 32 meadows at their third build, with their casts, onto the land's board.
 layTiledMeadows(b);
-if (RAIN) p.game.ambient.rain = 1;
+p.sys.time.setWeather(RAIN ? 'rain' : 'clear', true);
 
 const count = (pred: (t: (typeof b.run.s.tiles)[number]) => boolean) => b.run.s.tiles.filter(pred).length;
 console.log(
@@ -66,13 +66,11 @@ console.log(
 
 // Warm up, then rounds.
 p.advance(10);
-const keep = RAIN ? () => (p.game.ambient.rain = 1) : () => {};
 const rows: Record<string, number>[] = [];
 for (let r = 0; r < ROUNDS; r++) {
   for (const n of TIMED) spent.set(n, 0);
   let total = 0;
   for (let s = 0; s < STEPS; s++) {
-    keep();
     const t = performance.now();
     p.kernel.step();
     total += performance.now() - t;
@@ -90,7 +88,7 @@ console.log(
       .map((k) => `${k} ${median(rows.map((r) => r[k])).toFixed(1)} (${Math.min(...rows.map((r) => r[k])).toFixed(1)}-${Math.max(...rows.map((r) => r[k])).toFixed(1)})`)
       .join(', '),
 );
-console.log(`crops shows ${p.sys.crops.all().length} crops of ${shown} plants; ${b.run.s.actors.length} creatures; ${b.run.s.goods.length} loose goods`);
+console.log(`rain ${p.game.ambient.rain.toFixed(2)}; crops shows ${p.sys.crops.all().length} crops of ${shown} plants; ${b.run.s.actors.length} creatures; ${b.run.s.goods.length} loose goods`);
 const d0 = (b.run.land as { derived?: number }).derived;
 if (d0 !== undefined) {
   p.advance(STEPS / 20);
