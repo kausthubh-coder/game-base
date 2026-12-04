@@ -38,6 +38,8 @@ async function observeScenes() {
   await page.evaluate(() => window.__game.view.game.events.on('scene.played', data => window.grantdayScene(data)));
 }
 const must = (ok, why) => { if (!ok) throw new Error(why); };
+// A farm step is done by its farm flags (docs/round-nov29/farming-campaign.md 2.1) and writes no step flag: read the quest.
+const stepDone = (s, quest, step) => s.quests.find(q => q.id === quest)?.steps.find(t => t.id === step)?.done === true;
 const record = (action) => { inputs.push({ step: current, time: Date.now(), ...action }); };
 const read = () => page.evaluate(() => {
   const g = window.__game, o = g.view.game.systems.opening;
@@ -271,7 +273,7 @@ try {
     await place('cottage',-24,21,-243);await walk(-22,-240);await shot('roof-and-beds');await place('watch_post',-24,21,-226);
     await shot('construction');await save('earned-construction');
     current='mossling-observation';await walk(places['grant.rocks'].x,places['grant.rocks'].z,3);
-    await wait(s=>s.flags['step.kitchen.mosslings']===true,'watch mosslings',30000);await shot('mosslings-observed');
+    await wait(s=>stepDone(s,'kitchen','mosslings')&&s.flags['farm.seen.mossling']===true,'watch mosslings',30000);await shot('mosslings-observed');
     // The pen step on the farm board (docs/round-nov29/farming-campaign.md 2.3): one fence by a dry stone does
     // nothing; two digs from the day-one trench make the lesson stone damp, a Mossling sheds on it, and the tuft is
     // picked up by walking over it.
@@ -280,8 +282,8 @@ try {
     must((await lessonTile())?.water==='dry','lesson stone dry before the digs');
     // Stand east of it: south of the stone lies the day-one trench.
     await place('fence',LX+1,21,LZ,[LX+3.5,LZ+.5]);const fenced=Date.now();await shot('fence-by-dry-stone');
-    while(Date.now()-fenced<20000){const s=await read();must(!s.flags['step.kitchen.pen']&&!(Number(s.flags['farm.moss.made'])>0),'a fence by a dry stone made moss');await page.waitForTimeout(500);}
-    const fenceVerdict={seconds:(Date.now()-fenced)/1000,tile:await lessonTile(),flags:Object.fromEntries(Object.entries((await read()).flags).filter(([k])=>k.startsWith('farm.moss')||k==='step.kitchen.pen'))};
+    while(Date.now()-fenced<20000){const s=await read();must(!stepDone(s,'kitchen','pen')&&!(Number(s.flags['farm.moss.made'])>0),'a fence by a dry stone made moss');await page.waitForTimeout(500);}
+    const fenceVerdict={seconds:(Date.now()-fenced)/1000,tile:await lessonTile(),flags:Object.fromEntries(Object.entries((await read()).flags).filter(([k])=>k.startsWith('farm.moss'))),penDone:stepDone(await read(),'kitchen','pen')};
     writeFileSync(resolve(out,'fence-by-dry-stone.json'),JSON.stringify(fenceVerdict,null,2));must(fenceVerdict.tile.water==='dry','fence wetted the stone');
     await shot('fence-did-nothing');
     current='lesson-digs';await equip('spade');const stopFilm=film('moss-stone');
@@ -303,7 +305,7 @@ try {
     const shed=(Date.now()-second)/1000;await shot('tuft-on-lesson-stone');
     current='pick-tuft';const tuft=await page.evaluate(([x,z])=>window.__game.view.game.systems.farms.goods().find(g=>g.item==='moss_fiber'&&Math.floor(g.x)===x&&Math.floor(g.z)===z),[LX,LZ]);
     await walk(tuft.x+.5,tuft.z+.5,.3);
-    await wait(s=>Number(s.flags['farm.moss.got'])>=1&&s.flags['step.kitchen.pen']===true,'tuft picked up and the pen step done',10000);
+    await wait(s=>Number(s.flags['farm.moss.got'])>=1&&stepDone(s,'kitchen','pen'),'tuft picked up and the pen step done',10000);
     await stopFilm();
     writeFileSync(resolve(out,'moss-stone.json'),JSON.stringify({secondDigToMossling:comes,secondDigToTuft:shed,note:'real seconds; the browser runs the game at one game second a second'},null,2));
     await shot('moss-farm');
