@@ -214,6 +214,7 @@ try {
       await context.close();
     }
 } catch (error) {
+  errors.push(String(error));
   if (activePage && !activePage.isClosed()) {
     await activePage.screenshot({ path: resolve(out, 'failure.png') });
     writeFileSync(
@@ -224,7 +225,8 @@ try {
   throw error;
 } finally {
   await browser.close();
-  writeFileSync(resolve(out, 'report.json'), JSON.stringify({ results, errors }, null, 2));
+  const status = errors.length || results.some((r) => r.failures.length) ? 'FAIL' : 'PASS';
+  writeFileSync(resolve(out, 'report.json'), JSON.stringify({ status, results, errors }, null, 2));
 }
 if (errors.length || results.some((r) => r.failures.length))
   throw Error('Presentation layout failed; see report.json');
