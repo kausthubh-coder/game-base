@@ -35,17 +35,16 @@ export function fitLabel(
   let best = Infinity,
     bestX = wantedX,
     bestY = wantedY;
-  // Search both axes. The displacement bound keeps farm tags near their actual anchor.
-  for (
-    let x = Math.max(8, wantedX - reach);
-    x <= Math.min(width - box.w - 8, wantedX + reach);
-    x += 8
-  ) {
-    for (
-      let y = Math.max(72, wantedY - reach);
-      y <= Math.min(height - box.h - 100, wantedY + reach);
-      y += 4
-    ) {
+  // The closest clear box either keeps a wanted coordinate or touches a blocker's margin.
+  // Search those edges so a large protected plot costs the same at every screen resolution.
+  for (let col = -1; col < count * 2; col++) {
+    const obstacle = blockers[col >> 1];
+    const x = col < 0 ? wantedX : col % 2 ? obstacle.x + obstacle.w + 8 : obstacle.x - box.w - 8;
+    if (x < 8 || x > width - box.w - 8 || Math.abs(x - wantedX) > reach) continue;
+    for (let row = -1; row < count * 2; row++) {
+      const edge = blockers[row >> 1];
+      const y = row < 0 ? wantedY : row % 2 ? edge.y + edge.h + 8 : edge.y - box.h - 8;
+      if (y < 72 || y > height - box.h - 100 || Math.abs(y - wantedY) > reach) continue;
       const cost = (x - wantedX) ** 2 + (y - wantedY) ** 2;
       if (cost >= best) continue;
       box.x = x;
@@ -69,6 +68,8 @@ export function fitLabel(
 }
 interface Entry extends LabelBox {
   node: HTMLElement;
+  order?: { pass: number };
+  pass: number;
 }
 const layouts = new WeakMap<HTMLElement, ReturnType<typeof makeLayout>>();
 const HUD =
@@ -141,11 +142,12 @@ function makeLayout(root: HTMLElement) {
       hero.w = feet && head ? Math.abs(feet.x - head.x) + 56 : 0;
       hero.h = feet && head ? Math.abs(feet.y - head.y) + 20 : 0;
     },
-    register(node: HTMLElement) {
-      const entry: Entry = { node, x: 0, y: 0, w: 0, h: 0 };
+    register(node: HTMLElement, order?: { pass: number }) {
+      const entry: Entry = { node, order, pass: 0, x: 0, y: 0, w: 0, h: 0 };
       entries.push(entry);
       let translatedX = NaN, translatedY = NaN;
-      return (x: number, y: number, reach = Infinity, placed?: LabelBox): boolean => {
+      return (x: number, y: number, reach = Infinity, placed?: LabelBox, plot?: readonly LabelBox[]): boolean => {
+        if (order) entry.pass = order.pass;
         entry.w = node.offsetWidth;
         entry.h = node.offsetHeight;
         syncHud();
@@ -156,6 +158,7 @@ function makeLayout(root: HTMLElement) {
           const other = entries[i];
           if (
             other === entry ||
+            (order && other.order === order && other.pass !== order.pass) ||
             other.node.hidden ||
             other.node.style.display === 'none' ||
             other.node.style.visibility === 'hidden'
@@ -164,6 +167,7 @@ function makeLayout(root: HTMLElement) {
           blockers[count++] = other;
         }
         blockers[count++] = hero;
+        if (plot) for (let i = 0; i < plot.length; i++) if (plot[i].w > 0) blockers[count++] = plot[i];
         const clear = fitLabel(
           entry,
           x,

@@ -353,7 +353,7 @@ export function foliageMaterials(textures: Textures, look: LeafLook): Foliage {
     vertexBegin: 'vGrey = aGrey; vBark = aBark; transformed = mix(transformed, aHub.xyz, aHub.w * min(1.0, aGrey * uGreyThin * 1.6));',
     fragmentPars: 'uniform sampler2D uBark; uniform vec3 uBarkMean, uGreyBark; uniform float uGreyDrain; varying float vGrey; varying vec2 vBark;',
     // The dark balls inside a crown go as soon as its leaves start to, never left as flat shapes where leaves were.
-    fragmentAlbedo: 'if (diffuseColor.g > diffuseColor.r && paintSeeCut(vPaintWorld, 1.0) > 0.02) discard;\n' + (painted
+    fragmentAlbedo: 'if (diffuseColor.g > diffuseColor.r && max(paintSeeCut(vPaintWorld, 1.0), farmCrownCut()) > 0.02) discard;\n' + (painted
       // Painted bark in its own colours, laid on the wood's warm-to-pale ramp. The dark balls inside the crown take the
       // painted leaves' deep olive, as dark as they were.
       // Warmed toward the vista's ochre: the painting's lavender is left for the shade to bring.

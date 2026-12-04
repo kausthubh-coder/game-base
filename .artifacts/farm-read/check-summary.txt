@@ -1,0 +1,11 @@
+$ bun run check
+1725 pass
+0 fail
+Test Files  2 passed (2)
+Tests  14 passed (14)
+
+$ bun run lint
+Found 14 warnings.
+
+$ bun tools/verify-assets.mjs
+TOTAL PASS: 10 checks, 10 passed, 0 failed, 6 warnings

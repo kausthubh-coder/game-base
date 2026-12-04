@@ -93,6 +93,8 @@ export const shared = {
    */
   uSeeAt: { value: [new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4(), new THREE.Vector4()] },
   uSeeRoom: { value: new THREE.Vector4() },
+  /** Ground disc around the nearby working farm, lifted through tree crowns only. */
+  uSeeFarm: { value: new THREE.Vector4() },
   uSeeNear: { value: new THREE.Vector4() },
   uSeeShape: { value: new THREE.Vector4(2.2, 0.05, 0.9, -0.75) },
 };
@@ -271,8 +273,17 @@ vec3 paintHazeTree(vec3 color) {
   return paintAir(color);
 }
 ${SEE_GLSL}
+uniform vec4 uSeeFarm;
+float farmCrownCut() {
+  if (uSeeFarm.w <= 0. || vPaintWorld.y < uSeeFarm.y || cameraPosition.y <= vPaintWorld.y) return 0.;
+  vec3 ray = vPaintWorld - cameraPosition;
+  vec2 ground = vPaintWorld.xz + ray.xz * ((uSeeFarm.y - vPaintWorld.y) / ray.y);
+  return 1. - smoothstep(uSeeFarm.w - 2., uSeeFarm.w, distance(ground, uSeeFarm.xz));
+}
 void paintSee(float leaves) {
-  if (paintSeeCut(vPaintWorld, leaves) > paintDither()) discard;
+  float cut = paintSeeCut(vPaintWorld, leaves);
+  if (leaves == 1.) cut = max(cut, farmCrownCut());
+  if (cut > paintDither()) discard;
 }
 `;
 

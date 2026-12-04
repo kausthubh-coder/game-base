@@ -38,7 +38,7 @@ import { addStyle } from '../uiview/theme.ts';
 // One canvas of 16 by 16 cells of 32 pixels: painted cues and decals first, goods icons from GOODS on.
 const CELLS = 16, SIDE = 32;
 const BLOB = 0, RING = 1, OUTLINE = 2, BUBBLE = 3, NEED0 = 4, HAND = 11, STARTLE = 12, PUFF = 13, KEY0 = 14, QUILL0 = 17, VINE0 = 20;
-const POOL = 29;
+const POND_FLY = 23, SPRING = 24, BLOCKED_TUFT = 25, POOL = 29;
 const THISTLE_PIC = 30, FLOWER_PIC = 31, WHEEL_PIC = 32, REEDS = 33, LEAVES = 34, HEDGE = 35, BERRIES = 36, GOODS = 37;
 /** The vertex shader draws a negative cell as an overhead cue. */
 const overhead = (cell: number) => -cell - 1;
@@ -323,7 +323,10 @@ export function install(view: GameView): void {
       pen2d.lineTo(x + 16 + 10 * Math.cos(angle), y + 16 + 10 * Math.sin(angle));
     }
     pen2d.stroke();
-    blit('farm-take', HAND);
+    blit('farm-stop-hand', HAND);
+    blit('farm-pond-fly', POND_FLY);
+    blit('farm-blocked-tuft', BLOCKED_TUFT);
+    blit('farm-spring-upwelling', SPRING);
     blit('farm-startle', STARTLE);
     blit('farm-give-puff', PUFF);
     ['farm-key-upright', 'farm-key-diagonal', 'farm-key-sideways'].forEach((n, k) => blit(n, KEY0 + k));
@@ -351,7 +354,7 @@ export function install(view: GameView): void {
   paintAtlas();
   for (const item of Object.keys(ITEMS)) cellOf(item);
   const foodPictures: Partial<Record<Species, number>> = {
-    thistlehog: THISTLE_PIC, bee: FLOWER_PIC, fox: cellOf('berry'), burrower: cellOf('carrot'), gearling: WHEEL_PIC,
+    thistlehog: THISTLE_PIC, bee: FLOWER_PIC, fox: cellOf('berry'), burrower: cellOf('carrot'), gearling: WHEEL_PIC, frog: POND_FLY,
   };
 
   // ------------------------------------------------------------------------------------------------ the layers
@@ -534,7 +537,7 @@ export function install(view: GameView): void {
         switch (t.plant) {
           case 'thistle': cell = t.stage ? THISTLE_PIC : LEAVES; height = t.stage ? 0.95 : 0.45; break;
           case 'flower': cell = t.stage && !t.timer ? FLOWER_PIC : LEAVES; height = t.stage ? 0.8 : 0.45; break;
-          case 'reeds': cell = REEDS; height = 1.25; break;
+          case 'reeds': cell = REEDS; height = .78; break;
           case 'hedge':
             if (t.surface === 'soil' || t.surface === 'ditch') continue; // Already in crops.all().
             cell = t.stage ? BERRIES : HEDGE; height = 1.2; break;
@@ -675,8 +678,8 @@ export function install(view: GameView): void {
         return NEEDS.indexOf('food');
       case 'lanternfly': return NEEDS.indexOf('light');
       case 'frog':
-        for (let n = 0; n < land.wet.length; n++) { const i = land.wet[n]; if (stillEnd(s.tiles, land, i) && near(a, width, i)) return NEEDS.indexOf('light'); }
-        return NEEDS.indexOf('water');
+        // A frog arrives at a still ditch end and seeks the fly it can snap up there.
+        return NEEDS.indexOf('food');
       case 'gearling':
         for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n]; if (b.run.g.within(a.at, i, GEARLING.hearWheel) && wheelTurns(b.run, i)) return -1; }
         return NEEDS.indexOf('food');
@@ -710,6 +713,11 @@ export function install(view: GameView): void {
         need[slot] = -1;
       }
       if (!actor || a.at < 0) continue;
+      // Stand beside the tuft that blocks this stone. The rule retains the creature's tile centre.
+      if (a.kind === 'mossling' && a.mood === 'blocked') {
+        actor.pos.x = b.grid.x0 + a.x + .22;
+        actor.pos.z = b.grid.z0 + a.z + .52;
+      }
       const farm = FARM_SHEET[a.kind];
       if (farm && a.mood !== 'go' && isSprite(farm)) {
         if (actor.sprite !== farm) actor.sprite = farm;
@@ -979,6 +987,22 @@ export function install(view: GameView): void {
     return false;
   }
 
+  function drawSprings(b: Board) {
+    const wet = b.run.land.wet, me = view.playerPosition;
+    for (let n = 0; n < wet.length; n++) {
+      const i = wet[n], tile = b.run.s.tiles[i];
+      if (tile.surface !== 'spring') continue;
+      // Adjacent source tiles form a single pool. Water emerges at its upstream corner.
+      const tiles = b.run.s.tiles, width = b.grid.width;
+      if ((i % width > 0 && tiles[i - 1].surface === 'spring') || (i >= width && tiles[i - width].surface === 'spring')) continue;
+      const x = b.colX(i) + .5, z = b.colZ(i) + .5;
+      if (Math.abs(x - me.x) > q.farmlandReach || Math.abs(z - me.z) > q.farmlandReach) continue;
+      mark[MX] = x; mark[MZ] = z; mark[MY] = tile.h + .88 + .46;
+      mark[MW] = 1.15; mark[MH] = .98; plain();
+      put(SPRING, false);
+    }
+  }
+
   function drawCreatures(b: Board) {
     const { s } = b.run, reach = q.farmlandReach + 2;
     const { x: meX, z: meZ } = view.playerPosition;
@@ -1039,20 +1063,24 @@ export function install(view: GameView): void {
     }
     if (n >= 0) {
       const phase = a.id + 1;
-      by[ACROSS] = 0.4; by[UP] = head + 0.42; by[SIZE] = BUBBLE_SIZE;
-      beside(overhead(BUBBLE), phase);
+      const frog = a.kind === 'frog' && n !== TAKE;
+      const above = frog ? head * .55 + .18 : head + .42;
+      by[ACROSS] = n === TAKE ? .22 : frog ? .49 : .4; by[UP] = above; by[SIZE] = BUBBLE_SIZE;
+      if (n === TAKE && a.kind === 'mossling') {
+        beside(overhead(BLOCKED_TUFT), phase);
+        return;
+      }
+      beside(overhead(n === TAKE ? HAND : BUBBLE), phase);
       if (n === TAKE) {
         const good = OWN_GOOD[a.kind];
         if (good) {
-          by[UP] = head + 0.47; by[SIZE] = BUBBLE_SIZE * 0.62;
+          by[ACROSS] += BUBBLE_SIZE * 0.43;
+          by[UP] = head + 0.21; by[SIZE] = BUBBLE_SIZE * 0.50;
           beside(overhead(cellOf(good)), phase);
         }
-        // The hand sits on the bubble's lower right corner, outside the good, so the two never read as one thing.
-        by[ACROSS] = 0.4 + BUBBLE_SIZE * 0.48; by[UP] = head + 0.42 - BUBBLE_SIZE * 0.3; by[SIZE] = BUBBLE_SIZE * 0.42;
-        beside(overhead(HAND), phase);
       } else {
         const picture = NEEDS[n] === 'food' ? foodPictures[a.kind] ?? NEED0 + n : NEED0 + n;
-        by[UP] = head + 0.47; by[SIZE] = BUBBLE_SIZE * 0.62;
+        by[UP] = above + .05; by[SIZE] = BUBBLE_SIZE * .62;
         beside(overhead(picture), phase);
       }
     }
@@ -1263,6 +1291,7 @@ export function install(view: GameView): void {
     if (time < kept[WAS_TIME]) soundAt.fill(-Infinity);
     kept[WAS_TIME] = time;
 
+    drawSprings(b);
     drawCreatures(b);
     drawGoods(b);
     drawRingsAndLesson(b);

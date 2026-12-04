@@ -104,19 +104,53 @@ void main() {
   vec3 mud=mix(vec3(.095,.055,.033),vec3(.20,.125,.070),grain)*(.88+.12*ridges);
   vec3 color=mix(soil,mud,wet);
   float alpha=1.;
-  if(surface<.5) { color=mix(vec3(.087,.10,.052),mud,.46); alpha=.72*wet; }
+  if(surface<.5) {
+    // Short green blades stay visible in wet grass, with dark earth between them.
+    vec2 lawn=p*4., clump=fract(lawn)-.5;
+    float seed=hash(floor(lawn));
+    clump+=vec2(seed-.5,hash(floor(lawn)+2.)-.5)*.3;
+    float blades=max(stroke(clump,vec2(-.03,.18),vec2(-.22,-.15),.044),
+                     stroke(clump,vec2(-.02,.18),vec2(.12,-.27),.043));
+    color=mix(vec3(.048,.085,.030),vec3(.13,.18,.056),grain);
+    color=mix(color,vec3(.20,.29,.068),blades*(.36+.60*seed));
+    // Water glints through the blades in a few shallow hollows along a soggy bank.
+    vec2 hollow=fract(p*1.8)-vec2(.50,.54);
+    float lens=length(hollow*vec2(.86,2.4))+.025*sin(p.x*27.);
+    float film=1.-smoothstep(.18,.22,lens);
+    vec3 reflected=mix(vec3(.085,.18,.14),vec3(.51,.62,.49),smoothstep(.036,.08,-hollow.y));
+    color=mix(color,reflected,film*tile.x);
+    alpha=.84*wet;
+  }
   if(surface>.5 && surface<1.5) {
     if(tile.y==1.) color=clods(color,vec2(p.x*3.7,p.y*3.2+sin(p.x*5.)*.19));
     if(tile.y==2.) color=straw(color,p*3.1,false);
   }
   if(surface==2.) {
     vec3 grey=mix(vec3(.21,.22,.22),vec3(.58,.56,.51),clamp(rock*2.,0.,1.));
-    color=mix(grey,grey*vec3(.41,.46,.50),wet);
+    color=mix(grey,grey*vec3(.62,.70,.76),wet);
     float sheen=smoothstep(.80,.93,sin(p.y*31.+rock*13.+p.x*3.))*smoothstep(.26,.41,rock);
     color+=vec3(.12,.15,.15)*wet*sheen;
     float edge=edgeDistance(banks.y)+(.38-tuft)*.23+.018*sin(p.y*24.+p.x*11.);
     float moss=tile.z<=0.?0.:1.-smoothstep(tile.z*1.17-.05,tile.z*1.17+.015,edge);
-    vec3 leaf=mix(vec3(.052,.115,.038),vec3(.36,.48,.12),clamp(tuft*2.6,0.,1.));
+    // Even a mature mat leaves the bevel and broken corners of its slab exposed.
+    vec2 corner=abs(q+vec2(.025,-.018));
+    float slab=max(max(corner.x,corner.y),.64*(corner.x+corner.y));
+    float cap=slab+.045*(.5-tuft)+.018*sin(p.y*19.+p.x*9.);
+    // A moss cushion spreads in lobes. Its shadow and sunlit crowns break up a flat green tile.
+    float lobe=.034*sin(atan(q.y,q.x)*7.+.7)+.020*cos(p.x*20.-p.y*8.);
+    moss*=1.-smoothstep(.31,.34,cap+lobe);
+    color=mix(color,grey*vec3(.82,.91,.99),smoothstep(.33,.41,slab));
+    vec2 cushion=fract(p*4.3+.24*sin(p.yx*10.))-.5;
+    float tuftLight=1.-smoothstep(.06,.52,length(cushion+vec2(.09,.10)));
+    vec3 leaf=mix(vec3(.061,.12,.027),vec3(.29,.41,.079),clamp(.18+tuft*1.3+.50*tuftLight,0.,1.));
+    leaf*=1.-.4*smoothstep(.22,.33,cap+lobe);
+    // Each slab has a chipped outline and a shaded front face, even in a bed of adjacent stones.
+    float outline=slab+.015*sin(p.x*17.+p.y*13.);
+    float bevel=smoothstep(.39,.45,outline);
+    float litFace=clamp(.48-.65*(q.x+q.y),.18,.77);
+    color=mix(color,grey*litFace,bevel);
+    color=mix(color,vec3(.075,.079,.060),smoothstep(.45,.49,outline));
+    alpha=1.-smoothstep(.49,.53,outline);
     color=mix(color,leaf,moss);
   }
   if(surface<2. && wet>0.) {
@@ -143,7 +177,18 @@ void main() {
       float froth=smoothstep(.61,.97,at.y+.12*sin(at.x*27.+time*3.));
       color=mix(water,ivory,foam*froth);
     } else {
-      if(dot(dir,dir)>.5 || tile.w>.5) {
+      if(surface==4.) {
+        water=mix(deep,shallow,.47+.24*grain);
+        float ripple=sin(p.x*13.+1.2*sin(p.y*8.)-time*2.);
+        water=mix(water,ivory,.27*smoothstep(.87,.99,ripple)*smoothstep(.55,.86,grain));
+        // A pair of expanding foam rings radiates from the rock mouth, visible even in a still.
+        if(current.w>.5) {
+          float r=length(q*vec2(1.,1.1));
+          float band=abs(fract(r*3.8-time*.52)-.5);
+          float wave=(1.-smoothstep(.04,.105,band))*(1.-smoothstep(.29,.49,r));
+          water=mix(water,ivory,.77*wave);
+        }
+      } else if(dot(dir,dir)>.5 || tile.w>.5) {
         if(dot(dir,dir)<.5) dir=vec2(1,0);
         vec2 lanes=vec2(dot(p,dir)-time*.49,dot(p,vec2(-dir.y,dir.x)));
         float crosswave=lanes.y*32.+1.5*sin(lanes.x*4.6+lanes.y*3.)+.7*sin(lanes.x*8.-lanes.y);
@@ -175,7 +220,6 @@ void main() {
 }`;
 
 export function createFieldMaterial() {
-  const loader = new THREE.TextureLoader();
   const uniforms = {
     fieldFrame: { value: new Float32Array([0, 0, 1]) },
     mudMap: { value: null as THREE.Texture | null }, rockMap: { value: null as THREE.Texture | null },
@@ -195,8 +239,13 @@ export function createFieldMaterial() {
     await Promise.all((['mud', 'rock', 'moss'] as const).map(async name => {
       const file = manifest.painted.textures[name];
       if (!file) throw new Error('Missing farm painting in manifest: ' + name);
-      const map = await loader.loadAsync(new URL(file, base).href);
-      if (disposed) { map.dispose(); return; }
+      // These same-origin paintings are preloaded as ordinary images in the built page.
+      const image = new Image();
+      image.src = new URL(file, base).href;
+      await image.decode();
+      if (disposed) return;
+      const map = new THREE.Texture(image);
+      map.needsUpdate = true;
       map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
       map.colorSpace = THREE.SRGBColorSpace;
       uniforms[`${name}Map`].value = map;

@@ -1,0 +1,23 @@
+{
+  "quality": "high",
+  "addsUp": true,
+  "rows": [
+    {
+      "feature": "farm parts",
+      "drawCalls": 6,
+      "triangles": 3904,
+      "shadowCalls": 3,
+      "shadowTriangles": 1952
+    },
+    {
+      "feature": "farmland",
+      "drawCalls": 3,
+      "triangles": 242,
+      "shadowCalls": 0,
+      "shadowTriangles": 0
+    }
+  ],
+  "draws": 9,
+  "triangles": 4146,
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)"
+}

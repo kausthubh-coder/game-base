@@ -74,7 +74,7 @@ mock.module('../../uiview/book.ts', () => ({ bookOf: () => book }));
 mock.module('../../farms/index.sim.ts', () => ({ landOf: () => land }));
 const land = { board: () => board };
 globalThis.fetch = async () => Response.json({ painted: { textures: { mud: 'mud', rock: 'rock', moss: 'moss' } } });
-THREE.TextureLoader.prototype.loadAsync = async () => new THREE.Texture();
+globalThis.Image = class { async decode() {} };
 const sim = new World(1), pos = { x: 8.5, y: 1, z: 6.5 };
 const scene = new THREE.Scene(), frames = [], ticks = [];
 const ctx = { scene, camera: new THREE.PerspectiveCamera(), ambient: { timeOfDay: .4, windDir: .3, wind: .1 }, time: 0, quality: 'low' };

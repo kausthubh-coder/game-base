@@ -3988,6 +3988,22 @@
           "farm-give-puff": [
             3,
             2
+          ],
+          "farm-stop-hand": [
+            0,
+            3
+          ],
+          "farm-pond-fly": [
+            1,
+            3
+          ],
+          "farm-blocked-tuft": [
+            2,
+            3
+          ],
+          "farm-spring-upwelling": [
+            3,
+            3
           ]
         }
       },
