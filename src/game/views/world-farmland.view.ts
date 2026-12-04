@@ -193,11 +193,11 @@ export function install(view: GameView): void {
     return true;
   }
   /** A soft blot of colour that fades to its cell's edge. */
-  function blot(cell: number, inner: string, outer: string) {
+  function blot(cell: number, inner: string, outer: string, core = 0.7) {
     const x = cellX(cell), y = cellY(cell);
     const g = pen2d.createRadialGradient(x + 16, y + 16, 2, x + 16, y + 16, 16);
     g.addColorStop(0, inner);
-    g.addColorStop(0.7, inner);
+    g.addColorStop(core, inner);
     g.addColorStop(1, outer);
     pen2d.fillStyle = g;
     pen2d.fillRect(x, y, SIDE, SIDE);
@@ -295,7 +295,7 @@ export function install(view: GameView): void {
     ['farm-key-upright', 'farm-key-diagonal', 'farm-key-sideways'].forEach((n, k) => blit(n, KEY0 + k));
     ['farm-quill-left', 'farm-quill-up', 'farm-quill-right'].forEach((n, k) => blit(n, QUILL0 + k));
     ['farm-vine-left', 'farm-vine-back', 'farm-vine-right'].forEach((n, k) => blit(n, VINE0 + k));
-    blot(POOL, 'rgba(255,196,96,0.55)', 'rgba(255,196,96,0.08)');
+    blot(POOL, 'rgba(255,196,96,0.55)', 'rgba(255,196,96,0)', 0.25);
     goodCell.clear();
     texture.needsUpdate = true;
   }
@@ -424,7 +424,7 @@ export function install(view: GameView): void {
   function quadInk(k: number, cell: number, alpha: number, tileU = 0, tileV = 0, tiles = 1) {
     const span = (SIDE - 1) / tiles;
     const u0 = (cellX(cell) + 0.5 + tileU * span) / canvas.width, u1 = u0 + span / canvas.width;
-    const v0 = 1 - (cellY(cell) + SIDE - 0.5 - tileV * span) / canvas.height, v1 = v0 + span / canvas.height;
+    const v1 = 1 - (cellY(cell) + 0.5 + tileV * span) / canvas.height, v0 = v1 - span / canvas.height;
     const u = k * 8;
     decalUv[u] = u0; decalUv[u + 1] = v1;
     decalUv[u + 2] = u1; decalUv[u + 3] = v1;
@@ -492,12 +492,20 @@ export function install(view: GameView): void {
       }
     }
   }
+  const quadUploads = [
+    { name: 'position', stride: 12, range: { start: 0, count: 0 } },
+    { name: 'uv', stride: 8, range: { start: 0, count: 0 } },
+    { name: 'opacity', stride: 4, range: { start: 0, count: 0 } },
+  ];
   function commitQuads() {
+    decals.visible = decalCount > 0;
     decalGeometry.setDrawRange(0, decalCount * 6);
-    for (const name of ['position', 'uv', 'opacity'] as const) {
+    if (!decalCount) return;
+    for (const { name, stride, range } of quadUploads) {
       const attr = decalGeometry.getAttribute(name) as THREE.BufferAttribute;
+      range.count = decalCount * stride;
       attr.clearUpdateRanges();
-      attr.addUpdateRange(0, decalCount * (name === 'position' ? 12 : name === 'uv' ? 8 : 4));
+      attr.updateRanges.push(range);
       attr.needsUpdate = true;
     }
   }
