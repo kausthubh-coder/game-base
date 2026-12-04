@@ -61,12 +61,12 @@ function checker(p: Play, look: { want: (() => void) | null }) {
     look.want = () => {
       look.want = null;
       const save = (p.kernel.save().systems.crops as { land: CropLandSave }).land;
-      const has = { crops: lines(p.sys.crops.all()), soil: lines(p.sys.crops.soil()) };
+      const has = { crops: lines(p.sys.crops.all()), soil: lines(p.sys.crops.soil!()) };
       expect({ when, ...has }).toEqual({ when, ...fullLook(p, save) });
       count.n++;
     };
     p.advance(0.05);
-    expect(look.want).toBe(null);
+    expect(look.want === null).toBe(true);
   };
   const play = (steps: number, every: number, when: string) => {
     for (let s = 1; s <= steps; s++) {
@@ -133,7 +133,7 @@ describe('the crops on a full land', () => {
     // The can on the first three: bare soil and crops wet for 180 s.
     expect(p.sys.crops.water(11, G, -226)).toBe(true);
     check('watered');
-    expect(p.sys.crops.soil().filter((s) => s.wet > 0).length).toBeGreaterThanOrEqual(3);
+    expect(p.sys.crops.soil!().filter((s) => s.wet > 0).length).toBeGreaterThanOrEqual(3);
     play(200, 10, 'the can');
     p.sys.time.setWeather('rain', true);
     play(40, 4, 'rain');
@@ -141,7 +141,7 @@ describe('the crops on a full land', () => {
     // Both waters run out, the can's first: watch them go.
     p.advance(150);
     play(700, 1, 'drying');
-    expect(p.sys.crops.soil().filter((s) => s.wet > 0).length).toBe(0);
+    expect(p.sys.crops.soil!().filter((s) => s.wet > 0).length).toBe(0);
     // A block set on the soil, as build mode does, and one broken.
     p.game.world.setBlock(15, G, -226, 0);
     p.game.events.emit('block.broken', { x: 15, y: G, z: -226, id: 0 } as never);

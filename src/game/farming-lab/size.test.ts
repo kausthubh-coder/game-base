@@ -11,8 +11,8 @@ import { tiledMeadows } from './tiled.sim.ts';
  * lab meadows side by side, 8 across and 4 down, each at its third build with its cast, so every rule runs on it
  * at once.
  */
-function tiledLand(): Run {
-  const m = tiledMeadows();
+function tiledLand(cols = 8, rows = 4): Run {
+  const m = tiledMeadows(cols, rows);
   const r = createRun(m.tiles, 'cycle', m.untouched, 'tiled', { grid: m.grid });
   for (const [kind, at, fields] of m.cast) spawnActor(r, kind, at, fields);
   for (const [kind, at] of Object.entries(m.spawns) as [Species, number][]) r.s.spawns[kind] ??= at;
