@@ -22,7 +22,8 @@ export function lamp(s: Shape, variant: number) {
     const angle = Math.PI * (k * 0.5 + 0.25), x = Math.cos(angle), z = Math.sin(angle);
     s.tube([[glass + x * 0.18, 0.85, z * 0.18], [glass + x * 0.175, 1.22, z * 0.175]], [0.023, 0.021], 4, P.oakDark, { cap: 'none' });
   }
-  if (!lit) {
+  if (lit) s.light(glass, 1.04, 0);
+  else {
     for (const y of [0.96, 1.10]) s.cyl(glass, y, 0, 0.19, 0.18, 0.038, 6, P.timber, { cap: 'none' });
   }
 }
