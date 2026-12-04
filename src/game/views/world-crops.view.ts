@@ -94,27 +94,30 @@ export function install(view: GameView): void {
     let plantsChanged = false;
     const wetChanged = wetStale || wetNow !== wetSeen || frames % WET_EVERY === 0;
 
+    let upright = 0;
     for (let i = 0; list && i < count; i++) {
       const crop = list[i], state = crop.state;
-      const row = i * PLANT_STRIDE;
-      const same = i < drawn && seenAt[i * 3] === crop.x && seenAt[i * 3 + 1] === crop.y && seenAt[i * 3 + 2] === crop.z;
-      if (!same || seenStage[i] !== state.stage) {
+      if (state.crop === 'wheat' && farms?.water?.(crop.x, crop.z)) continue;
+      const slot = upright++;
+      const row = slot * PLANT_STRIDE;
+      const same = slot < drawn && seenAt[slot * 3] === crop.x && seenAt[slot * 3 + 1] === crop.y && seenAt[slot * 3 + 2] === crop.z;
+      if (!same || seenStage[slot] !== state.stage) {
         const cells = tilesOf(state.crop);
         const stage = Math.min(Math.max(state.stage, 0), cells.length / 2 - 1);
         data[row] = crop.x + 0.5; data[row + 1] = crop.y + 1; data[row + 2] = crop.z + 0.5; data[row + 3] = own(crop.x, crop.z);
         data[row + 4] = cells[stage * 2]; data[row + 5] = cells[stage * 2 + 1];
         // It pops only when the plant that stood here grew. A plant that just came into the list does not.
-        data[row + 6] = same && state.stage > seenStage[i] ? now : NEVER;
+        data[row + 6] = same && state.stage > seenStage[slot] ? now : NEVER;
         data[row + 7] = 0;
         writeLight(row, crop.x, crop.y, crop.z);
         plantsChanged = true;
       } else if (lightPass && writeLight(row, crop.x, crop.y, crop.z)) {
         plantsChanged = true;
       }
-      seenAt[i * 3] = crop.x; seenAt[i * 3 + 1] = crop.y; seenAt[i * 3 + 2] = crop.z;
-      seenStage[i] = state.stage;
+      seenAt[slot * 3] = crop.x; seenAt[slot * 3 + 1] = crop.y; seenAt[slot * 3 + 2] = crop.z;
+      seenStage[slot] = state.stage;
     }
-    drawn = count;
+    drawn = upright;
 
     if (wetChanged) {
       const spots = meshes.wetData;
@@ -131,7 +134,7 @@ export function install(view: GameView): void {
       wetSeen = wetNow;
     }
 
-    meshes.commit(count, wetCount, plantsChanged, wetChanged);
+    meshes.commit(upright, wetCount, plantsChanged, wetChanged);
     const a = view.ctx.ambient;
     meshes.frame(now, Math.cos(a.windDir), Math.sin(a.windDir), a.wind, view.sky.look.light);
   });
