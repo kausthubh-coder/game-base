@@ -1,0 +1,6 @@
+$ bun tools/play-beta.mjs --verify-report .artifacts/beta-final/report.json
+Error: ENOENT: no such file or directory, open '/Users/dabot/.t3/worktrees/game-base/t3-c1ecc432-fa2b1ecc36266cae/.artifacts/beta-final/report.json'
+    at readFileSync (unknown)
+    at verifyBetaReport (/Users/dabot/.t3/worktrees/game-base/t3-c1ecc432-fa2b1ecc36266cae/tools/lib/beta-chain.mjs:112:29)
+    at /Users/dabot/.t3/worktrees/game-base/t3-c1ecc432-fa2b1ecc36266cae/tools/play-beta.mjs:15:5
+

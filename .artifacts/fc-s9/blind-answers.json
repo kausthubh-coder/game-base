@@ -1,0 +1,5 @@
+{
+  "method": "Read only the marked game image at each quality. Answers recorded before opening either truth file. Hidden means no answer. Score a tile on its stated identifying feature and an actor on its state.",
+  "low": ["hidden by canopy", "stone", "mossy stone", "damp grass", "wet ditch", "reeds", "chest", "hidden by tag", "chest", "wet ditch, flowing", "seeking", "seeking light", "seeking", "hidden by tag", "seeking light"],
+  "high": ["hidden by canopy", "stone", "mossy stone", "damp grass", "wet ditch", "reeds", "chest", "hidden by tag", "chest", "wet ditch, flowing", "seeking", "seeking light", "seeking", "hidden by tag", "seeking light"]
+}

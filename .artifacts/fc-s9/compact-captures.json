@@ -1,0 +1,2390 @@
+[
+  {
+    "original": "fresh/grant/15-grant-line-7.png",
+    "originalSha256": "b72614d5bd47374afcc78160a4162696ecb55d0b5482017b91cd589dc71fb357",
+    "preview": "fresh/grant/15-grant-line-7.webp",
+    "previewSha256": "7c921765d732860fe4aaf262b5839757007259320b1f262490addb8bc88726d6"
+  },
+  {
+    "original": "fresh/grant/17-quay.png",
+    "originalSha256": "d80bd254d0cc6540877af7689b1c6534332bae08141ce37d0421ad2b378c1591",
+    "preview": "fresh/grant/17-quay.webp",
+    "previewSha256": "4fb77ba92f15cd91ce4c810815aa054dc0bafecc932b40ce90f79b590f5445fa"
+  },
+  {
+    "original": "fresh/grant/15-grant-line-6.png",
+    "originalSha256": "2210454ccf7180a6ea60061eaa2d466e2b07460fd42545676f1e1715ba0f020b",
+    "preview": "fresh/grant/15-grant-line-6.webp",
+    "previewSha256": "7a9d06a04af24d736d084c30de958d3062cad2c34dcc2b0ce3f853f4c839bafe"
+  },
+  {
+    "original": "fresh/grant/15-grant-line-4.png",
+    "originalSha256": "bd563a22b77877e42728591880218cbada9e84fdc9182e179ff276837ea00c11",
+    "preview": "fresh/grant/15-grant-line-4.webp",
+    "previewSha256": "583422d643a980a47a7ff1a4d4116e24d60b0d0adb773959b791aa619a77f000"
+  },
+  {
+    "original": "fresh/grant/07-lock.png",
+    "originalSha256": "80ac86f381365538d726c547d521f337db341f7d10d0695290e76808dd015bef",
+    "preview": "fresh/grant/07-lock.webp",
+    "previewSha256": "b573a7bfa563793b8f5ac2b53c85f8c1fbc7037373e2e8680a935460988af1ed"
+  },
+  {
+    "original": "fresh/grant/12-continue-title.png",
+    "originalSha256": "3b9ccf15f46207c5a897dea8fdd69e72acb83b8fd87530a11c9373dbcd97ac9b",
+    "preview": "fresh/grant/12-continue-title.webp",
+    "previewSha256": "099062b1ec211d47fe1d1249ed895056a4847c2918a6faa83d36cd50498a303c"
+  },
+  {
+    "original": "fresh/grant/15-grant-line-5.png",
+    "originalSha256": "d8878af2f2025cbfa776294da94d0f0e04ec81e47ea2a63e3e15fb98dca4f6f4",
+    "preview": "fresh/grant/15-grant-line-5.webp",
+    "previewSha256": "603ea1e4d30dcd9f26060ff7310efd1f4c10dbf5b1b65dcfbc208a8ca66b5213"
+  },
+  {
+    "original": "fresh/grant/15-grant-line-1.png",
+    "originalSha256": "a73f6038b5b099752f9ae64114f30e719ded76bfb2357c19938f6643b8ec8b01",
+    "preview": "fresh/grant/15-grant-line-1.webp",
+    "previewSha256": "86061fd5959b256fc3a9c5682ef61f1fd50e3ba66f3c0b5af956c1eeaef1f18b"
+  },
+  {
+    "original": "fresh/grant/15-grant-line-0.png",
+    "originalSha256": "45f952f719ee0161467dcf46377f8fef84afcb2d87cabb4621e8840d7e1e23b7",
+    "preview": "fresh/grant/15-grant-line-0.webp",
+    "previewSha256": "ed910d25c0597f93b32e6ce8d3c86e78776270c475775c4a68b8a10030c14e20"
+  },
+  {
+    "original": "fresh/grant/15-grant-line-2.png",
+    "originalSha256": "de3276337ab0537b7fa8f414ad2671a74a89031b55739d2f893d968f2f4aaf6b",
+    "preview": "fresh/grant/15-grant-line-2.webp",
+    "previewSha256": "524dd95f5a2b64587c5975ba81ea28ac05b0f828749145ab67971ed38fb2ed63"
+  },
+  {
+    "original": "fresh/grant/15-grant-line-3.png",
+    "originalSha256": "1818fc2c5bfde9d86b6c17950c9e90c0d63c926185173d6dff077ad3a2f000ce",
+    "preview": "fresh/grant/15-grant-line-3.webp",
+    "previewSha256": "1e49d15d4e344af5a3513093a589aae6409f02f101b030fac6a44e0b248abc10"
+  },
+  {
+    "original": "fresh/grant/17-quay-settled.png",
+    "originalSha256": "dc9d144a0d2503b27e05a29ff34a362e984d0dfa42fa97010ce00c30c774c1bc",
+    "preview": "fresh/grant/17-quay-settled.webp",
+    "previewSha256": "d292095dbf61a11850378872946f4ab503dd12691eafc88b5bdcb04cffe43939"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-5.png",
+    "originalSha256": "ca8e3163ff4ba640609ceac55ebf1c5ba63276e7b85ad3f33b5867459c59313a",
+    "preview": "fresh/grant/17-quay-line-5.webp",
+    "previewSha256": "60aa1cd40742948f57876afeebac0417f26b3c3a3124b81dab13b859d62add02"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-4.png",
+    "originalSha256": "1f913155ba1f50138fab61bc6efe4048c4872b1a0d7501d9042334a6353e66b0",
+    "preview": "fresh/grant/17-quay-line-4.webp",
+    "previewSha256": "0c180bd240f6146ab317e57f65436f45b612a7ff9a1d1c0487d1ac5eb928c47d"
+  },
+  {
+    "original": "fresh/grant/16-deed.png",
+    "originalSha256": "df378e029f4c06b3d03cf734630ff1104523649690b910a972a7a71a07d4ea21",
+    "preview": "fresh/grant/16-deed.webp",
+    "previewSha256": "ec8cfdd9c7dbfe3df4257529efd69497405b80065fe94fbd9b5fd555b4ccebb0"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-6.png",
+    "originalSha256": "3f7f51277d1260bea6ab2586bf2e278a7eb9b693a8a3dde91933f290600be1dc",
+    "preview": "fresh/grant/17-quay-line-6.webp",
+    "previewSha256": "7970ca0c4ff3ddbee3393925aefca36dde30bffec38358be33d683259213f9b3"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-7.png",
+    "originalSha256": "809c7522945b3c2041e008c51650a51dc5b5a097e61b3ddb20b488834eeb65e5",
+    "preview": "fresh/grant/17-quay-line-7.webp",
+    "previewSha256": "2d71588f79df87de6df691c70a82ed33bd7cf0f6f9d30ebccdd721f66ab85d72"
+  },
+  {
+    "original": "fresh/grant/09-rack.png",
+    "originalSha256": "263202e4ec1beeb23071cdb7851e2814b6149f08706adcc7cb5df02fa77519a2",
+    "preview": "fresh/grant/09-rack.webp",
+    "previewSha256": "61e4b35bdaf5be13cc900a8f79e77344f163164e06e0101131cb3e99bd488b9a"
+  },
+  {
+    "original": "fresh/grant/17-quay-approach.png",
+    "originalSha256": "ee78a95dfc95c71bd790d383be8a782311112a43e686764081ffcfcb132c3aea",
+    "preview": "fresh/grant/17-quay-approach.webp",
+    "previewSha256": "6cc08cff019cacf46a820dabfe40eda2e298c808305c72b46e391f7a080264a4"
+  },
+  {
+    "original": "fresh/grant/08-map.png",
+    "originalSha256": "9e7e0c30f8938063875e44028749a399ba3c25489faec0b61e6e5695d3436d04",
+    "preview": "fresh/grant/08-map.webp",
+    "previewSha256": "8a30f36d3f2ffbb48464bb6d7e5b365131c328761f99b681ede743a0493e9604"
+  },
+  {
+    "original": "fresh/grant/02-hobb-wake.png",
+    "originalSha256": "025fa3d70cf25e5988f6657925efebc1393fcc1faf7c5876c8f71b553dcb9074",
+    "preview": "fresh/grant/02-hobb-wake.webp",
+    "previewSha256": "ff0059d366fc190723a009d921ccc90bc91c914e59f135b6cf695e6f80f5f03d"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-3.png",
+    "originalSha256": "2ada6fa3af8dd1380a5b85770380e8bce8ef793298ee891d0fdd2ed12483a6b0",
+    "preview": "fresh/grant/17-quay-line-3.webp",
+    "previewSha256": "4ae39979d511defef2c84be8144a74f7ff568425b5b37c3d7b0f14cb05cd1204"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-2.png",
+    "originalSha256": "08ad7e61a1ac8a716917012767c204441eb8b2ddc30d0a829b2957fecf0fd45e",
+    "preview": "fresh/grant/17-quay-line-2.webp",
+    "previewSha256": "036773964e7f639504271e3ec6bf73aaffb3a9c316159a044894624d1e55f657"
+  },
+  {
+    "original": "fresh/grant/18-ferry.png",
+    "originalSha256": "098d2ea926af43a79c1b7177f25d1b72cb7a592180b55a3331002ed27e76c5ed",
+    "preview": "fresh/grant/18-ferry.webp",
+    "previewSha256": "e7d70eb8dcfea75b9f8936ba05a9302df82e61fd0ae74e90b209d95575b64fc6"
+  },
+  {
+    "original": "fresh/grant/04-mirror-choice.png",
+    "originalSha256": "a942279844aaf5a4a4d313d8ccf7a31aa19bacd7776ee5305ead7df56c3cbacb",
+    "preview": "fresh/grant/04-mirror-choice.webp",
+    "previewSha256": "a1b94276922c255a5462effa0e14c1636bd061770e5110eb13c608817b1c49bf"
+  },
+  {
+    "original": "fresh/grant/15-grant.png",
+    "originalSha256": "bd38ab293bd4ccfb70e3fbaed0052295170abd68f03192a9a48cabeaf0698032",
+    "preview": "fresh/grant/15-grant.webp",
+    "previewSha256": "1fea2b0254f0c8a287e71e86b23501aed50ab264a1144d3a7cf229f94e57cfb9"
+  },
+  {
+    "original": "fresh/grant/11-spar-checkpoint.png",
+    "originalSha256": "8ff91b335a1be7b9aadd5824a97bbe49a27ee7c1c4d42d09b111fd3f7c9911f9",
+    "preview": "fresh/grant/11-spar-checkpoint.webp",
+    "previewSha256": "1a03720553fddbe398b2a0107feec955d0e31bdd3b8be1913394236f6cdb421f"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-0.png",
+    "originalSha256": "1498d47d9528301ddaa0ce8fab1e652aee4948a12df2809e6b3127ecc9f0249e",
+    "preview": "fresh/grant/17-quay-line-0.webp",
+    "previewSha256": "65b572e72375040eca2cbbf09011b90158226189dcedb579d9adf81ecf81edf3"
+  },
+  {
+    "original": "fresh/grant/17-quay-line-1.png",
+    "originalSha256": "ff43ad7ccf6f205beb60bdbf8046d3a1f19f7a72ea5139479bcdd674698bb4c7",
+    "preview": "fresh/grant/17-quay-line-1.webp",
+    "previewSha256": "7d6c98fe37b4ddf731917b39451e08d7b54299a789ee3aec5731b3971ec44361"
+  },
+  {
+    "original": "fresh/grant/05-breakfast-prompt.png",
+    "originalSha256": "ee1ef785b9257cd0ee259c9e80f2bae5e63fe57528a6ee1aa79b21e9d9a0381f",
+    "preview": "fresh/grant/05-breakfast-prompt.webp",
+    "previewSha256": "a1bbe8d361865feaed6215602c97394219b4c38b2f623764597a0f3f89b777cf"
+  },
+  {
+    "original": "fresh/grant/19-landing.png",
+    "originalSha256": "060c40b010bf27444b95ca6e1b97af6a87654c15aded5ba5dbfc1c9f5f8a4730",
+    "preview": "fresh/grant/19-landing.webp",
+    "previewSha256": "eabdcfbf40dfedd8f2b0848684f876ab9878b794b4352f6ae50f5a5e8d83d9d0"
+  },
+  {
+    "original": "fresh/grant/14-spar-after.png",
+    "originalSha256": "6bdd2a632fe816c414b2a0da4efb2ba5d9a7fbf2f8b82322f03a0505143fd234",
+    "preview": "fresh/grant/14-spar-after.webp",
+    "previewSha256": "7763255446eebade297deb10755cecdd905c511376ea1d8e8324731a8e0e894b"
+  },
+  {
+    "original": "fresh/grant/03-mirror-prompt.png",
+    "originalSha256": "0b872c63a46ad8de7b5c552f48ab4018d4f6e36db5551c1c475a422f4f5e4e5a",
+    "preview": "fresh/grant/03-mirror-prompt.webp",
+    "previewSha256": "d8e20f73556d39e3d027844f93c6dd67d9614442bb93277062ddafde8c269510"
+  },
+  {
+    "original": "fresh/grant/17-quay-entry.png",
+    "originalSha256": "fd39392eb32a471da88dc56d8b3be3df7debdcc4cd8cfce131dfc20f18927bdd",
+    "preview": "fresh/grant/17-quay-entry.webp",
+    "previewSha256": "1458cd0593dee02c2a7d56c58bf8e3a7264e7c2af8ef55bc8f5b3e43c28dbcd3"
+  },
+  {
+    "original": "fresh/grant/06-breakfast.png",
+    "originalSha256": "956e9d5df4251fdd74980af7f5bc04b031874f916e3fdd0b3755287c7cae3240",
+    "preview": "fresh/grant/06-breakfast.webp",
+    "previewSha256": "fe5bff37909086223da5634514752799d4b19ba8b4ed34fe22f0a42143045707"
+  },
+  {
+    "original": "fresh/grant/15-grant-entry.png",
+    "originalSha256": "2202753c8871a2c92ae73a2d99aa6b7211322ef8da4f9ad5a9fc7a717e61d2ec",
+    "preview": "fresh/grant/15-grant-entry.webp",
+    "previewSha256": "fa601b15b445617e77ab6fe5f719202aa9ad777bf462a177b8ee920908429683"
+  },
+  {
+    "original": "fresh/grant/15-grant-approach.png",
+    "originalSha256": "8b18511ab06eb6f239d5dede4ca8e03b45b79f3975bca966a3ef6130abb269df",
+    "preview": "fresh/grant/15-grant-approach.webp",
+    "previewSha256": "50d4056bb2652e21260875da66ebcd58486d65bf04e2622f7fe1d0652742fcf5"
+  },
+  {
+    "original": "fresh/grant/13-spar-restored.png",
+    "originalSha256": "8fe5056eb095178fcaf0049291ac6c5825812447fa64e5a559b31afc6778f5b4",
+    "preview": "fresh/grant/13-spar-restored.webp",
+    "previewSha256": "f214e89f448b3ffda495c5396fbccca15ad9364b111b3f63b4d8f3073c80b769"
+  },
+  {
+    "original": "fresh/grant/18-river-1.png",
+    "originalSha256": "1966e40d1ec0b8097f2c6cbca09dd0734f18bb1c5e5fbf3a63274b9ee626f4ef",
+    "preview": "fresh/grant/18-river-1.webp",
+    "previewSha256": "a96ecab142ce4ffe8d22b3fbae4819073745665f5c927860ff63bdfe60b8d96c"
+  },
+  {
+    "original": "fresh/grant/10-rack-and-dax.png",
+    "originalSha256": "bc327372cc97a50da583139200f5003238caddffe855255878758834dfb9f2bf",
+    "preview": "fresh/grant/10-rack-and-dax.webp",
+    "previewSha256": "30e30849d6960528f74f34bd66dbd56b587a557690f487c778e39ab117d92193"
+  },
+  {
+    "original": "fresh/grant/01-film.png",
+    "originalSha256": "145737add9c922dbfca265176c305948e114c0e626d7a5b2f90702b61306761f",
+    "preview": "fresh/grant/01-film.webp",
+    "previewSha256": "cab7861a8102da36879f5b470271c2b95b53a09e32c3db776eadadfe9e0219c9"
+  },
+  {
+    "original": "fresh/grant/18-river-2.png",
+    "originalSha256": "a466bb91fcfa89492938dd411746b1bcdb0b443df1e22ecd5d5023ce571b2f36",
+    "preview": "fresh/grant/18-river-2.webp",
+    "previewSha256": "d075ac97be2b461ed87da7b1d68c5e3e42041fe68cbd5195cb406ceef2fc106a"
+  },
+  {
+    "original": "fresh/grant/18-river-3.png",
+    "originalSha256": "71c36c0ad6c499a660ef3f8caf797cab70c788e98aa0e071df0bb3d108032cfb",
+    "preview": "fresh/grant/18-river-3.webp",
+    "previewSha256": "105536d42765d966be48a9f5bd9c8263497b94d0ea7008bcae6da9b7d7c76215"
+  },
+  {
+    "original": "fresh/grant/15-grant-settled.png",
+    "originalSha256": "1082674dca623c0256a46927517f086381fa1d6c663de29527e697cff68e3370",
+    "preview": "fresh/grant/15-grant-settled.webp",
+    "previewSha256": "014119f0539470dffea5bc5daef45ad5f5c8e5f34354c82867ca9de6c426cd24"
+  },
+  {
+    "original": "fresh/grant/18-river-4.png",
+    "originalSha256": "80f83658bcc980855572b37005d52785721c314798703a546f806be19ed02e6f",
+    "preview": "fresh/grant/18-river-4.webp",
+    "previewSha256": "ffbade04b490446438b20d3e0c45eb109fabe6bf108802f1c20d424bf803a928"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-16.png",
+    "originalSha256": "0cf243a2ec8d4d82ea853ac766e596857fe75e0ef4dcaecaeb71ad16d361ae2e",
+    "preview": "fresh/night/16-tamsin-line-16.webp",
+    "previewSha256": "9a762349ff3142f748b1d7919ad212e95a1909ecc6e43077911a6efb81374850"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-02.png",
+    "originalSha256": "d6243dd46f46dfdbb81bbe507ce5fd66898007bb237500ab0ee3b60c26effa38",
+    "preview": "fresh/night/16-tamsin-line-02.webp",
+    "previewSha256": "12a27cd0cd74c4bea275fb363c77a5e67ad7f5c2290d8ec0042a7e5171227f71"
+  },
+  {
+    "original": "fresh/night/08-shut-door-line-01.png",
+    "originalSha256": "4ce361a9aa9f44338f553a103924e0ae0b87a611f9d8e3fe499b136293c55b70",
+    "preview": "fresh/night/08-shut-door-line-01.webp",
+    "previewSha256": "ddb51cf925c21c48d64c06344b6b80e3b1aeb54fe34835e19139cb98454f0763"
+  },
+  {
+    "original": "fresh/night/02-ditch-attempt.png",
+    "originalSha256": "b584dcb6559742bbc50f6d206ebed27ab20cd3a2c3809ee730a05b88a5dda27c",
+    "preview": "fresh/night/02-ditch-attempt.webp",
+    "previewSha256": "f3302a459802c00e3d170adac8d4469305c0303c40e95956fd1b67f078e3080c"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-03.png",
+    "originalSha256": "227f053237e58615ce69a1effab75afe36ebdd9ab7d00e13c63a62af0ed85a89",
+    "preview": "fresh/night/16-tamsin-line-03.webp",
+    "previewSha256": "783d53d311a23a3ce36b402446e7c8ceb6cc1d3e4a67f006d783b41175307c2e"
+  },
+  {
+    "original": "fresh/night/13-calm.png",
+    "originalSha256": "2f4a9c133e896b176675627c065a73591842426083dae4d0637b7e21f356bd36",
+    "preview": "fresh/night/13-calm.webp",
+    "previewSha256": "3d10804f1653f7af745119ba782625744dab2fed83a945a9b66de3f8affbc012"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-01.png",
+    "originalSha256": "3d4064eab4da7a6224d86c975e1d356a1ff8507eeadec81bee94bb9a91a78476",
+    "preview": "fresh/night/16-tamsin-line-01.webp",
+    "previewSha256": "6ee0f54e1bb0932a04396bff22c3e37bc09e951fe1ad075c0ee42c6df750f72d"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-15.png",
+    "originalSha256": "726b2c89ea9cd1b0ad47b203ffe10b92abf1d5ef5c128d52bb49153f7a2d290e",
+    "preview": "fresh/night/16-tamsin-line-15.webp",
+    "previewSha256": "9a477b16f06a3997bd58a68116c752afe0f44a97745be561fdcd5c58961749f0"
+  },
+  {
+    "original": "fresh/night/08-shut-door-line-02.png",
+    "originalSha256": "e839afdb16dd28e80f201424f0eeb3e63b4176bb4cbec50a8ec026a3b20f0498",
+    "preview": "fresh/night/08-shut-door-line-02.webp",
+    "previewSha256": "11f9c013e3b8d214f98bf7b0b7c883a77808f8bab0c76d0e28bbdd1a4b218d45"
+  },
+  {
+    "original": "fresh/night/08-shut-door-line-03.png",
+    "originalSha256": "030fabff5fde97c6096afd5eb5d0f080d5ef7a89680f707b19efba3fa6451e2b",
+    "preview": "fresh/night/08-shut-door-line-03.webp",
+    "previewSha256": "9a3b755a9565a7d7c54214732d3a7aa7cddd550cc8a59f8e7f5297db38c6e16f"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-14.png",
+    "originalSha256": "e5b57d9c11d24751b158c82ec11e387dec66efe252c43fabc326e7f933c83663",
+    "preview": "fresh/night/16-tamsin-line-14.webp",
+    "previewSha256": "b7c5d14f4cc18e4be4c449abe5fa6a6bb46761d186f6bc4dd664a2d8b70c51c9"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-04.png",
+    "originalSha256": "8b9063177a1e9cc01363f44ac09f4bf080739909e4b2e2eb87c94242f962835f",
+    "preview": "fresh/night/16-tamsin-line-04.webp",
+    "previewSha256": "fa04b194ec18aea1369bee7903ebd5e798285affb248bd462d5ca5d5cc3628c9"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-10.png",
+    "originalSha256": "a59be44c3a906c10031279e7b024da12ba227d7121dc74b15d0a36dfde7c5527",
+    "preview": "fresh/night/16-tamsin-line-10.webp",
+    "previewSha256": "c8d4fd14726f77edaec8e43c77aeef9636a888b3f1aa74607a6b83c8c3762e13"
+  },
+  {
+    "original": "fresh/night/12-custodian.png",
+    "originalSha256": "bd7537b61e994f344d5d7e2d4137dfaf35104990ae47c5709fd0a62b91a4eb21",
+    "preview": "fresh/night/12-custodian.webp",
+    "previewSha256": "0b5ca4c1986bbf3e7357805c07e6aa305c785da7b3de7c547fe9593254e57a9b"
+  },
+  {
+    "original": "fresh/night/08-shut-door-line-06.png",
+    "originalSha256": "bba5dd420b35b16af66f316345c8c664572354e5d981fda2f2087658163cb29f",
+    "preview": "fresh/night/08-shut-door-line-06.webp",
+    "previewSha256": "36a865f24d8392a8c73276564503499c2849e0c54cb8f823b4b7a97bd84564d6"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-11.png",
+    "originalSha256": "4c14acaacfbbcf998a1e8585019b75f6a86f9644b18b8c796c89c939ca5c1b48",
+    "preview": "fresh/night/16-tamsin-line-11.webp",
+    "previewSha256": "579aedf71e7cdb8d4ccccda17fe688198f7cc2f743a14b332b91ad8b333770bd"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-05.png",
+    "originalSha256": "975f39dd5daad10c99057891e88d6bc8b0025cef60b4816eb9b57b672b702d7d",
+    "preview": "fresh/night/16-tamsin-line-05.webp",
+    "previewSha256": "1c4d444bf2a11264fe9ea860d954159b7af7328899734d1ad1bd0780e94ca7e7"
+  },
+  {
+    "original": "fresh/night/09-fox-after-fade.png",
+    "originalSha256": "2d6e2ff20d6510f862d5864b4b499af55782c6e3a52cb02b670b6cc05c6b0188",
+    "preview": "fresh/night/09-fox-after-fade.webp",
+    "previewSha256": "811f8e66df76a06db932c53f10e0ef1fcb5d18d57dc47211cdd1e10b7ce55122"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-13.png",
+    "originalSha256": "c315bebca33f5979125fe80010c6c8bba38d2e72dd2f762764d1f1aa533884ef",
+    "preview": "fresh/night/16-tamsin-line-13.webp",
+    "previewSha256": "41722ac52472896a4144103a7aac6e9f2d2a13c2262c7b59bdd278dab23a4566"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-07.png",
+    "originalSha256": "1b3ef4b6ff5e9f10c285ff7e2c92cf3b969e54872155c7bb1472981bee01e792",
+    "preview": "fresh/night/16-tamsin-line-07.webp",
+    "previewSha256": "a01ade2f09c24bc839cc1bc50190b3fab1f47290abfce40155ae7ebb4fc9df55"
+  },
+  {
+    "original": "fresh/night/08-shut-door-line-04.png",
+    "originalSha256": "7100a103c4a96bb1d327ba7e1290f611e05dcf7c1f1fe049bf58c2f8fa0d701e",
+    "preview": "fresh/night/08-shut-door-line-04.webp",
+    "previewSha256": "b18d3b2c8808fa54cae9bf19466521876caa7b6ccc14dcf376f344dbc66686ff"
+  },
+  {
+    "original": "fresh/night/08-shut-door-line-05.png",
+    "originalSha256": "098014a8ef498aa39a637ef6cc295dfa04c4af3305f69a54c7f7ad3c89b5941c",
+    "preview": "fresh/night/08-shut-door-line-05.webp",
+    "previewSha256": "d8d2c8083b473ee75866f7760a6e5ebe3708652645a5a7b8163e278712f37419"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-06.png",
+    "originalSha256": "618557df6a4d95f23e2f7d36f15a9cbbf279cf70db48d83cead0724bff57227f",
+    "preview": "fresh/night/16-tamsin-line-06.webp",
+    "previewSha256": "641e112b35cb433e0611fc7c34ca4d1e9e8a21ac3073ed1a7913f08934e18875"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-12.png",
+    "originalSha256": "1dc9f780d2a7105b885f3e496e1be008dc93452d7dd19c226840ca3109c4cdac",
+    "preview": "fresh/night/16-tamsin-line-12.webp",
+    "previewSha256": "68f08da7eec9ce01142f41d6c866fe93aa504949aa9f6d5453466bda30f10323"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-01.png",
+    "originalSha256": "e043887234c3940a136893725b02cb2ceefc56d00357b3b323ea3aeeb811ae6f",
+    "preview": "fresh/night/12-custodian-line-01.webp",
+    "previewSha256": "3768190743df05001516593e28d45a9b7651514c5d3182da3bd22bf7a132caf3"
+  },
+  {
+    "original": "fresh/night/13-calm-line-06.png",
+    "originalSha256": "9b00c54ba125f56e67597b5b950b5f2816768c65da3e7df07bf84a7abbe9a4aa",
+    "preview": "fresh/night/13-calm-line-06.webp",
+    "previewSha256": "0b424940df785199dbd7350ac6e22f9d0f975fc89087c2291914c4f55593eb21"
+  },
+  {
+    "original": "fresh/night/06-tent-prompt.png",
+    "originalSha256": "0542e094940d298ece257d94a87e57f6622de0cb44bd1b4a764f14dbcafa91f7",
+    "preview": "fresh/night/06-tent-prompt.webp",
+    "previewSha256": "41e707af7d4faf4094aee3c220356e597497481a93b96d8889d1d111d2e574d2"
+  },
+  {
+    "original": "fresh/night/08-shut-door.png",
+    "originalSha256": "d81e0120a84bd256813aeee6031a1e69ac04bce7f2dfa74b70e873b11db6985b",
+    "preview": "fresh/night/08-shut-door.webp",
+    "previewSha256": "1eff6d7545542be1b9fbf84f1fa88c053b2e71df38a2354643a670f6b6a2d796"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-14.png",
+    "originalSha256": "46374a39c5a289b5725b5c221c2011a81db17c42536c23d97f3f0b0e0da30d02",
+    "preview": "fresh/night/12-custodian-line-14.webp",
+    "previewSha256": "5e5924e4c56ba3fbe9bf8ff9443b1116be4dfafbcf1678630df2b5e3a65ab333"
+  },
+  {
+    "original": "fresh/night/14-heart-line-01.png",
+    "originalSha256": "6113f5d6dc0f1250c74d62243a9675878b1d578173ef51fcd62f40930e8cb627",
+    "preview": "fresh/night/14-heart-line-01.webp",
+    "previewSha256": "fd9b0619f40a5da9f08560a59af8e4e55722380a349faa6767731edb6f2924c6"
+  },
+  {
+    "original": "fresh/night/14-heart-line-03.png",
+    "originalSha256": "c36000291aea29513a6d2a116c77028f840a6a02524cf589ad435ba5748ea53e",
+    "preview": "fresh/night/14-heart-line-03.webp",
+    "previewSha256": "641cc565ce0e6c02dcdff564008ed98ec3f48819ea04fcaa8a87e18bc08cc4c9"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-02.png",
+    "originalSha256": "5f77eed8cf778193a57cceb6612a902ab08f4351854916ba2b5c46d01e32d632",
+    "preview": "fresh/night/12-custodian-line-02.webp",
+    "previewSha256": "28dd902f1176cdf2d94b60d2cce965e4e883ccd46a2064057f452f9070003081"
+  },
+  {
+    "original": "fresh/night/13-calm-line-05.png",
+    "originalSha256": "85f372cd2924d21053c0c648e89c571a5d1d67559d47a4480c142861fe16f720",
+    "preview": "fresh/night/13-calm-line-05.webp",
+    "previewSha256": "0ce7bf2a1bc8d5cedb72d350b1b33ff8c24bcab586702c3ca57469a5d09ee0dc"
+  },
+  {
+    "original": "fresh/night/13-calm-line-04.png",
+    "originalSha256": "fb852efba2258e9e8ebf804e30321b4df452879e0f45c1831b04050ff98c121f",
+    "preview": "fresh/night/13-calm-line-04.webp",
+    "previewSha256": "751d031dd404a2c16184a2f7d9ab17ab542ca94462d1a4591954b60b59531e74"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-03.png",
+    "originalSha256": "270c32718f68063e2fe107d843283da849e76da6e749d270c473119a41203aa7",
+    "preview": "fresh/night/12-custodian-line-03.webp",
+    "previewSha256": "f046e5d924216c2f7b1d9277c1a47618766eeba44c3475c89fd22f9f595a2b1c"
+  },
+  {
+    "original": "fresh/night/14-heart-line-02.png",
+    "originalSha256": "6c740ff831eb76c75d62505501be8e1df43660dcb6752ebd7ab220c7deab986d",
+    "preview": "fresh/night/14-heart-line-02.webp",
+    "previewSha256": "38d9433e7bb110c66f1fdb605ef4a97034dc999398a452b9e96d8d1a90ce29ac"
+  },
+  {
+    "original": "fresh/night/14-heart-line-12.png",
+    "originalSha256": "6b0d453bd31f3c7e61ecc7085dff66f13369165364cbad0573ef220893ec006d",
+    "preview": "fresh/night/14-heart-line-12.webp",
+    "previewSha256": "2dc7f802dd47e9da7821001a78fae43ceaf1e84d67124565625a8320c7ba1d73"
+  },
+  {
+    "original": "fresh/night/14-heart-line-06.png",
+    "originalSha256": "61fcaa1172adc47482e7b0be6ecc7cb8defdf4a3f720c7aa22400742f29b1c63",
+    "preview": "fresh/night/14-heart-line-06.webp",
+    "previewSha256": "ccc98502ff4eab39c0df045550c61c206875e449cfe340230f367fd7495e7f01"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-07.png",
+    "originalSha256": "50b4aca6ff9a15df0a3926d84b0e6a396eb021dfabc8079a963568072761b5c9",
+    "preview": "fresh/night/12-custodian-line-07.webp",
+    "previewSha256": "57d4c3c27581dbcf56753f0ccaca6714e1d54fa5f576b5656bb9c4bd92788ec3"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-13.png",
+    "originalSha256": "57cd6bcd445a0ba4db6a53199e34d778d88c7012f5af9201fe4e350f2cacf34f",
+    "preview": "fresh/night/12-custodian-line-13.webp",
+    "previewSha256": "ee282e19d1277f08455ed2352563459173af6b149f3c43cfa799d218c1fc63d3"
+  },
+  {
+    "original": "fresh/night/15-morning.png",
+    "originalSha256": "bab8cd6c922eb22217b04caf766e5cfb4f4976761000d14ec048ef64a8b9b972",
+    "preview": "fresh/night/15-morning.webp",
+    "previewSha256": "d31ec9ac400a8e95f8de8ae88e4a50711de3e1e972787a6f236c78c047b59347"
+  },
+  {
+    "original": "fresh/night/13-calm-line-01.png",
+    "originalSha256": "7a374c927ab4b76ad37ef14c9ae22e98a8d3201c42906e87f6ee07a09143c95e",
+    "preview": "fresh/night/13-calm-line-01.webp",
+    "previewSha256": "1bd1e7f136df4fcd8f612d75b0f4f3d2bf6b23c5f7c16a8744ba96864942a73b"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-12.png",
+    "originalSha256": "b382e9690426d263ceddeb68d4054813ad4a97055f8c2ac4c6a9d22fd410288a",
+    "preview": "fresh/night/12-custodian-line-12.webp",
+    "previewSha256": "43b8fc2ab3453a6973964daf803485d02c8f8433811b52f9b0741df17fab7de6"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-06.png",
+    "originalSha256": "2bbf8db8e641dafa8b1c079cdc18fa3ba3254563164cfddd42e43630883c781d",
+    "preview": "fresh/night/12-custodian-line-06.webp",
+    "previewSha256": "9b86256a5fc722bde974a7e09713c29f21bdb15d42d1293d327f955e34a0c92f"
+  },
+  {
+    "original": "fresh/night/14-heart-line-07.png",
+    "originalSha256": "6aae4506c546837df48adc4900f354da6620502542906688de6fc359f945a2cd",
+    "preview": "fresh/night/14-heart-line-07.webp",
+    "previewSha256": "e8ff9229629f19ccd578faeaf1a6809c149ec9185f88741f351eec5f5c0e6bab"
+  },
+  {
+    "original": "fresh/night/14-heart-line-05.png",
+    "originalSha256": "33c419b8f529ebd5f658da32fcdf541e47b9fec76f0558d06c7496cd6b052f56",
+    "preview": "fresh/night/14-heart-line-05.webp",
+    "previewSha256": "ee99d385bf7700b35623a8aebe6de53dba1eeaf24afb46933d8c4f002ef3c588"
+  },
+  {
+    "original": "fresh/night/14-heart-line-11.png",
+    "originalSha256": "26eaccbc578cfbba5d988d45880a09325d28f8056c256a8c477af0af0e40aeac",
+    "preview": "fresh/night/14-heart-line-11.webp",
+    "previewSha256": "a3b5ca2dca7a1acddbf06572c6279787d6dae50d379a90b7d49510d78ca924d6"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-10.png",
+    "originalSha256": "10c284f5e1c133e404ca28ab95e240d84a879f483956b6f2340643a55be81c8d",
+    "preview": "fresh/night/12-custodian-line-10.webp",
+    "previewSha256": "d340025b38d475bf747ea382e66d11a8b85430dae84b0369ba7d95b89cfc4ad6"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-04.png",
+    "originalSha256": "63ed0157cd958fc610b2c810d744066829b062c252db74e04f2177f04136f675",
+    "preview": "fresh/night/12-custodian-line-04.webp",
+    "previewSha256": "850a64f075fc0f720c7e1249a04a983fef6fde9439bddc9ac157626ec0aa0abb"
+  },
+  {
+    "original": "fresh/night/13-calm-line-03.png",
+    "originalSha256": "a13f0ec66ac233de7a7015283e60bdbe83d8ab762800d265e4ff20254b96da2a",
+    "preview": "fresh/night/13-calm-line-03.webp",
+    "previewSha256": "2d441c169c8a3b181fa8e902895fea11a26166699541b8c33025edd92fb4f7bf"
+  },
+  {
+    "original": "fresh/night/07-camp.png",
+    "originalSha256": "7ccc8ebe81fa1380b19b7ac6d3bf28131f29ed1456316cfd6327739eb1b03a9c",
+    "preview": "fresh/night/07-camp.webp",
+    "previewSha256": "596f9afb5a8e014b8cf50ac27b5c30144211b28bb5503e671e21e7767b9db8bf"
+  },
+  {
+    "original": "fresh/night/13-calm-line-02.png",
+    "originalSha256": "90a01c93c1c427a5201e61806f2581d4e82dcdcef177e585c2727e61cc9546a8",
+    "preview": "fresh/night/13-calm-line-02.webp",
+    "previewSha256": "59674e24ddd905a7c799c51b2f048b4439c6da51acccefcc2d39c0d64f500968"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-05.png",
+    "originalSha256": "ff82e061867d331e9f6311f9fbffb4d8488d28217d326410924f561d0f1e891c",
+    "preview": "fresh/night/12-custodian-line-05.webp",
+    "previewSha256": "032193efca821804de700853669ab716c40bc285d8600b65be5825dc21e7ee41"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-11.png",
+    "originalSha256": "70616f3df5b8ca7c8bce6a51f02006c4c01550cb157f3a2747caac8abede6e9f",
+    "preview": "fresh/night/12-custodian-line-11.webp",
+    "previewSha256": "a999af46336e2867e89c96acbbb6d40a80672dcef46e463915442ab73b510009"
+  },
+  {
+    "original": "fresh/night/14-heart-line-10.png",
+    "originalSha256": "96de02676f4c40b3ae80129e58f7d15d2d2a4f9c4102a5e9ffe6dba43f5cf133",
+    "preview": "fresh/night/14-heart-line-10.webp",
+    "previewSha256": "2272c5d2ed6328800e8139508babe4b31ebf4562c504ca4b3ce2340de327cf30"
+  },
+  {
+    "original": "fresh/night/14-heart-line-04.png",
+    "originalSha256": "a37649c906b880ebc9a2982ab8fcd3575387bb958f16e8343f1d40ad091ec02d",
+    "preview": "fresh/night/14-heart-line-04.webp",
+    "previewSha256": "b537f334e97c0a75a4af9317f19b247ccbd326c6f33c0b9750894952275d48e6"
+  },
+  {
+    "original": "fresh/night/14-heart-line-09.png",
+    "originalSha256": "6dced75edc86f9d060bbed1f923d5fdf9fe6613c071e68b0eb80c200a9bc410a",
+    "preview": "fresh/night/14-heart-line-09.webp",
+    "previewSha256": "7dc71287df7ba5fbb4a83b7ef2098d583a124f3bed719b7cc00cc1b8524c695e"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-08.png",
+    "originalSha256": "661f771402d4adb7bc6cc567263ea18946227177d72daec77404952d0b0a512c",
+    "preview": "fresh/night/12-custodian-line-08.webp",
+    "previewSha256": "121d6a7e554e507f4ace9559f5ad153e6f89b37c50366d8450b2dca2054dad5e"
+  },
+  {
+    "original": "fresh/night/11-mark-line-06.png",
+    "originalSha256": "98670a18701cdea15ccc0b6a3945c5d256f973a83b0e365578ea90f5fd673c46",
+    "preview": "fresh/night/11-mark-line-06.webp",
+    "previewSha256": "cab7e2befa0de2a1cabd7881b39f2a07da56d062a8b720abc17ea311bc0105aa"
+  },
+  {
+    "original": "fresh/night/12-custodian-line-09.png",
+    "originalSha256": "b649431d23399866921c7f733c75c563b5bc2c58c58177fad0a3287240564df6",
+    "preview": "fresh/night/12-custodian-line-09.webp",
+    "previewSha256": "9b056e0bb49edf39a4c60cf2945b5720c6afc8105f0aa42db90cee04d550170c"
+  },
+  {
+    "original": "fresh/night/14-heart-line-08.png",
+    "originalSha256": "88ebd6e37b3455cf6293a734ddf8ab3997c6be02e60f9d56647e81b831d7a30e",
+    "preview": "fresh/night/14-heart-line-08.webp",
+    "previewSha256": "6db2c0bb6e225eca34f246e276c25f3c34a1aed3a7501934779b7a6b26addf64"
+  },
+  {
+    "original": "fresh/night/10-door-opens-line-06.png",
+    "originalSha256": "453527a2aee5ab354bcb1252cae5f31611ade8dee6ef3c43df4136513ebed692",
+    "preview": "fresh/night/10-door-opens-line-06.webp",
+    "previewSha256": "3918734b573edc90174d941e5ac07249a6febf6768ab634f02176d1e59aaf869"
+  },
+  {
+    "original": "fresh/night/14-heart.png",
+    "originalSha256": "52c58c5aee9e327ba42dbaae8cb71b7ab6c4c979a365745d7dbcb48762b80779",
+    "preview": "fresh/night/14-heart.webp",
+    "previewSha256": "127d81bc42395f8a479b87db94393b924720223842e75b9a330685f3af7e683a"
+  },
+  {
+    "original": "fresh/night/10-door-opens-line-04.png",
+    "originalSha256": "5548b5e07803f4c4c2964e3e71f0717d68380f1e790d659892db2e746081b594",
+    "preview": "fresh/night/10-door-opens-line-04.webp",
+    "previewSha256": "10d609af11ceb557d27243fabfd28d5bcfd55802b81513cbab28035b08afe1ad"
+  },
+  {
+    "original": "fresh/night/05-field-return.png",
+    "originalSha256": "18c6a185073dacde169fc3ac5003e1e902c99a6b67d99a23ffc869d8de5f0cda",
+    "preview": "fresh/night/05-field-return.webp",
+    "previewSha256": "6470dbc51853e473a4982b5f0bb94e859d4f9c329ace387f6a07d7ab0385a093"
+  },
+  {
+    "original": "fresh/night/11-mark-line-04.png",
+    "originalSha256": "a338329c22dd799d5d72fc2c8661393274cfd9b53aa42f16ca4f583b753ea2d9",
+    "preview": "fresh/night/11-mark-line-04.webp",
+    "previewSha256": "bf30c93763f39db5b41e97c569866f39068b2a8033fa64dc35fe517091017ddb"
+  },
+  {
+    "original": "fresh/night/11-mark-line-05.png",
+    "originalSha256": "a91709de9548ec344326e7c07a1112b93685694a5e0b752abbff366da6f2970d",
+    "preview": "fresh/night/11-mark-line-05.webp",
+    "previewSha256": "cdb0c389188e14fbc9617bcd3b6642cc4bda1850c8ba1e38cc32de6680b1e583"
+  },
+  {
+    "original": "fresh/night/10-door-opens-line-05.png",
+    "originalSha256": "3b2e4b39531094209f561a196771b3922e01a84cda541f9e228f8a060d8f19e3",
+    "preview": "fresh/night/10-door-opens-line-05.webp",
+    "previewSha256": "fb48fdd550126ffeaf3028b723363281f2ee21079b684309d85d1f280b5f4346"
+  },
+  {
+    "original": "fresh/night/10-door-opens-line-01.png",
+    "originalSha256": "c7de67a7ead3c64d0803a3b42decc0f632f4ecee5ad29f4a4afe59f36746e494",
+    "preview": "fresh/night/10-door-opens-line-01.webp",
+    "previewSha256": "9fa17ec7f2d21ac95d82f61b948ee44c0d0ec554ac903e59dd22d329adb94f60"
+  },
+  {
+    "original": "fresh/night/11-mark-line-01.png",
+    "originalSha256": "9aaf55732a4944dbf4cc14124289766040cfcd6bc0d865d1af23f34a2fcb88fb",
+    "preview": "fresh/night/11-mark-line-01.webp",
+    "previewSha256": "fa41a67eef24621b90588135556bd9c146fe0b815e8c760bc3de627345c825a0"
+  },
+  {
+    "original": "fresh/night/05-field-outward.png",
+    "originalSha256": "71c498bd0dcb3583353f72424f1ecd2b08a79f0f21643185371efc2e877cc660",
+    "preview": "fresh/night/05-field-outward.webp",
+    "previewSha256": "1d7d7619b8482dafc7a6fee31ee5de6d91a29058e89e44eb4d9bb0c35408a062"
+  },
+  {
+    "original": "fresh/night/05-gathered.png",
+    "originalSha256": "1e6ad1a79739f743f77771244f66b368b3830a68382b51b2dc9c9ac775b97d77",
+    "preview": "fresh/night/05-gathered.webp",
+    "previewSha256": "a560a62f1a7821a329c909942ae278cd2a071648a0363d59072fd23518933f5c"
+  },
+  {
+    "original": "fresh/night/10-door-opens-line-02.png",
+    "originalSha256": "5f782f02b2ed5e8fc0d83c1c30ffc29a68128f10c27cb166f9b52155e5530268",
+    "preview": "fresh/night/10-door-opens-line-02.webp",
+    "previewSha256": "fb2b017925222ffd4fb04027d13d76a8f922d75dc3e80fce149eba87789c4f3b"
+  },
+  {
+    "original": "fresh/night/11-mark-line-02.png",
+    "originalSha256": "6eddfe45db34cd0cdccfa16f2fcee43bb17f2df778d7ab45687fc4b5050a3330",
+    "preview": "fresh/night/11-mark-line-02.webp",
+    "previewSha256": "c2d102d2953aff1a74e2d478e7d5f362edd8204244eadd8fd504c2044a575d97"
+  },
+  {
+    "original": "fresh/night/10-door-opens.png",
+    "originalSha256": "76d651f5f18256617ace57ea1758fc5fa85606db547259a78d76570a56e232ff",
+    "preview": "fresh/night/10-door-opens.webp",
+    "previewSha256": "e1d4d942dfb95ead2072e3d7442f8bbb6ed3a8a01624be342d1324ab9ca9a307"
+  },
+  {
+    "original": "fresh/night/08-wait-until-dusk.png",
+    "originalSha256": "bb1e810ec32b52266485e164d2fcaaa3da972197228b5537f786b478ad7a5e6a",
+    "preview": "fresh/night/08-wait-until-dusk.webp",
+    "previewSha256": "6e020072c6bfafdd110b4962e2cfb6bf8fcab6d8cb00cf493e3e265bc5de0f81"
+  },
+  {
+    "original": "fresh/night/11-mark-line-03.png",
+    "originalSha256": "a2f39984eae0e6d4dc0f6acc60e4198fcfbbbb4a274287fb97509770ad451dd0",
+    "preview": "fresh/night/11-mark-line-03.webp",
+    "previewSha256": "4d8e94af9b18d6d6d40a385d8cfa38a40396d0561103a6ac6a26cfb6c7280c2e"
+  },
+  {
+    "original": "fresh/night/10-door-opens-line-03.png",
+    "originalSha256": "a0c69739224d94fcfcd9bb2b90bb0d18039695c7546d3c654c41de3f81684199",
+    "preview": "fresh/night/10-door-opens-line-03.webp",
+    "previewSha256": "1817f346d488d8159e2b6879fb609ca111f43f59fdc0f1e015d14b8bf81b5681"
+  },
+  {
+    "original": "fresh/night/03-ditch-continued.png",
+    "originalSha256": "6878fac06c295a64d74b72ea537b006183758ea1e03267ade67d5e5693240fa9",
+    "preview": "fresh/night/03-ditch-continued.webp",
+    "previewSha256": "2794c09a5b5ebd2c233c5c0e6a9f6d176941eb145858a5e2651fec693419fd35"
+  },
+  {
+    "original": "fresh/night/09-fox.png",
+    "originalSha256": "580d445541260db3388085a00a08937eaa0e4eac35bacf70abd56e5ae3e638b3",
+    "preview": "fresh/night/09-fox.webp",
+    "previewSha256": "8adc469301f56813a5456331dba6b58bc2374460047d89fc7cf06f2c1b5688a8"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-08.png",
+    "originalSha256": "fbf36bdc51ab2fcbc5a9f53c87b5ac52c25c5e1d61a33836b0430aebcb1811da",
+    "preview": "fresh/night/16-tamsin-line-08.webp",
+    "previewSha256": "2f1d5f72f4144851e9deba4a9c8913632e25db918844ba3597ef376086dafbf9"
+  },
+  {
+    "original": "fresh/night/11-mark.png",
+    "originalSha256": "1224c52fd911b081c05af5d6b1b47351fb0588e54ead67975313a8026e073a2a",
+    "preview": "fresh/night/11-mark.webp",
+    "previewSha256": "7e5ef5f2b9e3d43c599d39dce4880bbc6988c0011497064c5ecdd1ae3c67ca6a"
+  },
+  {
+    "original": "fresh/night/01-pond.png",
+    "originalSha256": "3ac3b41007e2726fa1c8bf60d362835c952bfc35c8073bfe229dc4a91451e967",
+    "preview": "fresh/night/01-pond.webp",
+    "previewSha256": "fbe982462e3e9e4ba7adf7705e8cda53cae4b5ccb28123db3bf6b4cc3888f99d"
+  },
+  {
+    "original": "fresh/night/16-tamsin-line-09.png",
+    "originalSha256": "4a455ed8c29c2aa43f88df3598926ed0a599743eb415436343d1709734cfc65b",
+    "preview": "fresh/night/16-tamsin-line-09.webp",
+    "previewSha256": "ef5d305ff41f57f59712639ad996f43b292f68ba2db1a8107a3add7e2e08e12c"
+  },
+  {
+    "original": "fresh/night/04-brambles.png",
+    "originalSha256": "8bc5c6ea353ef32ea0d398b593cbe4036bbfba35a7c65abd04dd8a2211adf9f3",
+    "preview": "fresh/night/04-brambles.webp",
+    "previewSha256": "13e181e546fa603bdca3180c65e0dd8c23222d9fcb9b567720c731daae9e82f4"
+  },
+  {
+    "original": "fresh/night/16-tamsin.png",
+    "originalSha256": "919be1276406d41230a2ff163d880c3682688fc10eea4bf999cfa8367a67f7d1",
+    "preview": "fresh/night/16-tamsin.webp",
+    "previewSha256": "c8658fc77df3d2b3a08e14a0eff148728ae36ac6fa4e34a7d554bffef69e5dd1"
+  },
+  {
+    "original": "visitor/dax-yard-line-1.png",
+    "originalSha256": "fa401efdeb7b819fa6d61a5a05b9af01ef3a928e1bf55af273d7abac1b116e8e",
+    "preview": "visitor/dax-yard-line-1.webp",
+    "previewSha256": "d13d9e147c09cdf7a868e7f480ec39120cb866c58b3a24b6ce8acbda6079c0f7"
+  },
+  {
+    "original": "visitor/dax-yard-line-0.png",
+    "originalSha256": "f5a0c2a5972169c15ec73215761306b0ac492d043bc98c20529aed8b2b2c923b",
+    "preview": "visitor/dax-yard-line-0.webp",
+    "previewSha256": "5afa5c55d0d342105f2e8d59f021d8e2f970b35cfc94a36dcc8f5dbe571024c7"
+  },
+  {
+    "original": "visitor/failed.png",
+    "originalSha256": "ff7958c2a6ad2efaa5ba9179379a019cfa53c5620f4a049ed64251b3a36220a7",
+    "preview": "visitor/failed.webp",
+    "previewSha256": "06b6a0966ddbaac5f9a525541986e6b4895eb1dfa1abc04e7105bbe7423aa691"
+  },
+  {
+    "original": "visitor/dax-yard.png",
+    "originalSha256": "e9186a0e03541eebeb5f71529fb7add9af8c448b3475b258c1710fe03b0a992f",
+    "preview": "visitor/dax-yard.webp",
+    "previewSha256": "e83b13a07ac9c453cd84e990856e71e9f9dde3e43c84e7beaea4cf673def8086"
+  },
+  {
+    "original": "visitor/visitor-strip.png",
+    "originalSha256": "6805a68df7082179aca86acd38e54cd499137e6c9a07f4fb7e2824ed9a3351e6",
+    "preview": "visitor/visitor-strip.webp",
+    "previewSha256": "994765183cd7ec531774783e70b255677dea88ca30fb644a50a2cdaca6df4bda"
+  },
+  {
+    "original": "visitor-calm/failed.png",
+    "originalSha256": "9743988ea311196519b4fc1bce156db237dffc151604552dbad16419ba24f0a3",
+    "preview": "visitor-calm/failed.webp",
+    "previewSha256": "aa75dff7f479120c05b0f48364c3a0fab11932c17a7f1eaabc6fafbd4a21d29d"
+  },
+  {
+    "original": "visitor-calm/04-guard-broken.png",
+    "originalSha256": "762b8f31c41c5b2e69ba79fcbff76bb245cbf91e9e881e3b75cf09b4b86791f3",
+    "preview": "visitor-calm/04-guard-broken.webp",
+    "previewSha256": "9e06a6b980bd7e01e464b8b429bb7758a3d8520991ffbc5681c063979672dadc"
+  },
+  {
+    "original": "visitor-calm/visitor-pelt.png",
+    "originalSha256": "40927af84e25e87121a1fd61929fb926c8a34fbf387b47a48ed2b1c7abf879cb",
+    "preview": "visitor-calm/visitor-pelt.webp",
+    "previewSha256": "5bef1adfcf138eed8b5ca50ac5551903f86293a1f0fa3579bde83425a96b8748"
+  },
+  {
+    "original": "visitor-calm/visitor-strip.png",
+    "originalSha256": "b19b36b2040e0a0ad20c267441edd84be88189147ef75a050fbb1a5cda78dd14",
+    "preview": "visitor-calm/visitor-strip.webp",
+    "previewSha256": "4ce8e9ed5c1a18552cb4321ed601698854d617f872c2a3db1f70c598f18ee07c"
+  },
+  {
+    "original": "visitor-finish/18-binding-before.png",
+    "originalSha256": "09714e8e55fd6f14fbfe9fdd98d6d1845475e026477f1cd7b9b18f400e0d3384",
+    "preview": "visitor-finish/18-binding-before.webp",
+    "previewSha256": "b4d453a2b101ef4bb99d99761711073b2a6ded9b99d7731350c16a0f3e09a831"
+  },
+  {
+    "original": "visitor-finish/20-home.png",
+    "originalSha256": "0fb489df0a7510e31f9da242022ac624150bab331ee166b5c3e889e734444d58",
+    "preview": "visitor-finish/20-home.webp",
+    "previewSha256": "5f1a45fd137aefee76a96ac05f43ecd9b7f7e9dccef9d5535b94be7a6cb64a34"
+  },
+  {
+    "original": "visitor-finish/19-copper-gear.png",
+    "originalSha256": "7764347e37f61c3b3688751be1abaf93f8f67e3c5ae2afacb60d23422aa41ff9",
+    "preview": "visitor-finish/19-copper-gear.webp",
+    "previewSha256": "2cf7a38153c53c71c93b50d45d23ed960fc14e0309585110c0b35ae690871c04"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-19.png",
+    "originalSha256": "09bd8d805bb88b7717bf8b25cc58a06dd3f746c3ff168d54c1b07355879f87e4",
+    "preview": "fresh/home/16-blessing-line-19.webp",
+    "previewSha256": "0af14c5a23136369a0e2666f69b0f383c283a23eb820914a878b7d011e30f9de"
+  },
+  {
+    "original": "fresh/home/mosslings-observed.png",
+    "originalSha256": "b30b6b8b1d6daef42602c77b730ed637a6db5899887ab3b093b49002faeee5d1",
+    "preview": "fresh/home/mosslings-observed.webp",
+    "previewSha256": "5e442f394444f0e24382e0f2a33faa474cb2146e5835f43e8704fc72dea4b540"
+  },
+  {
+    "original": "fresh/home/hobb-job.png",
+    "originalSha256": "9ebac93507d0c7e6d9a5fa09093523a2f79ebcc37e1e1f1d3d3d70bac6831fe0",
+    "preview": "fresh/home/hobb-job.webp",
+    "previewSha256": "fd4d9194477b4965fb1fa6b950c90c6f7d510b2ed3e95e4e3b9511c522ee477e"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-18.png",
+    "originalSha256": "9e72761605e181edd10aa37a93f62e656b66677c49ffe3b589896d82c6d8bbbd",
+    "preview": "fresh/home/16-blessing-line-18.webp",
+    "previewSha256": "63e8862bbf5f570ddfca4c919db02441009df1d6879639eb39678fa47ce45bb1"
+  },
+  {
+    "original": "fresh/home/pump-choice.png",
+    "originalSha256": "553ab58b0ed53afcdf60b8ef7b8642563cccf3c930afbd38053095e5588410d5",
+    "preview": "fresh/home/pump-choice.webp",
+    "previewSha256": "28485a048cee5311a5339c01dee7b2166a66d44f808718e859a24f673dd32805"
+  },
+  {
+    "original": "fresh/home/gathered-wood.png",
+    "originalSha256": "e587476fb66a362ebc88bcde2219ecc90ae7bc834fead6d0865013d36f5e403c",
+    "preview": "fresh/home/gathered-wood.webp",
+    "previewSha256": "efabb300c81d14cffa782311bf987751e52d1dbe03065ac59d337719e233a30f"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-20.png",
+    "originalSha256": "7b249611d55206bb182d1e86b7bcee74985f807ff537c5a7321d3a53239c88ac",
+    "preview": "fresh/home/16-blessing-line-20.webp",
+    "previewSha256": "bda099699a84b2fcd7376947fb82bcd2063461dcfdb2ee118ac36236f0dce558"
+  },
+  {
+    "original": "fresh/home/dax-job-line-1.png",
+    "originalSha256": "5649b4042514858db3a4f1298bf19f99cd81f65c90186d5adc90c66a8b59b932",
+    "preview": "fresh/home/dax-job-line-1.webp",
+    "previewSha256": "4586c475996af7949d8935b4a369d4137b87c17bb7a1af7dc8c62853492534e5"
+  },
+  {
+    "original": "fresh/home/dax-job-line-0.png",
+    "originalSha256": "cb89f141fdd7d17c46a80f6f31c8d819fc3e57441af69b43f56de87374501a35",
+    "preview": "fresh/home/dax-job-line-0.webp",
+    "previewSha256": "e5c6a6ad3216fe6c74921a9334ad1da3a96caadf31a487ebd7af5090c18ed00d"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-21.png",
+    "originalSha256": "116e0598093f8650a58b18d48e48c756871082e584b420e47d4f3dc9786c2b73",
+    "preview": "fresh/home/16-blessing-line-21.webp",
+    "previewSha256": "5a6930bb281a9e6b554db87e7645639ee05cd964436dec3af5cfaff3b30a014a"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-23.png",
+    "originalSha256": "6327e83ae732cde01f248cf9158c38b53fed7be9c28890912b5eefb98fac42e8",
+    "preview": "fresh/home/16-blessing-line-23.webp",
+    "previewSha256": "ac3bb4cc4db44cd5e5e7c616c50a72e9279f540248e56f5d0cc848a5dcbb13fb"
+  },
+  {
+    "original": "fresh/home/hobb-card.png",
+    "originalSha256": "a171a43589eb0886584f04119e07bd894543b7431c6c355cac1040ca872f415f",
+    "preview": "fresh/home/hobb-card.webp",
+    "previewSha256": "a95d186ff508d6127af4f3ed3ef121397e82b2a426a490d3b1c68a40df8a44ca"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-before.png",
+    "originalSha256": "7d81bf232f9576ed626d2115bf521541097200d914b139242e240530c2b3737b",
+    "preview": "fresh/home/19-thistlehog-before.webp",
+    "previewSha256": "c53ffaf57d795d0e7b3b77d29d44b787d6cd34221dae5c93fb905d9b62411356"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-22.png",
+    "originalSha256": "99e41652f0e3541b22f76e5db0f24399faa1d2883aa06056c7c71357c6640153",
+    "preview": "fresh/home/16-blessing-line-22.webp",
+    "previewSha256": "42f2370d7ce5b44b0caeb1d14668a5240f46dedc6443b122c7b3eda9b8611612"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-9.png",
+    "originalSha256": "98f6a80b42d5463b59715f6279f949a79fdec1190a8bb0e0bff3c5a6be659647",
+    "preview": "fresh/home/16-blessing-line-9.webp",
+    "previewSha256": "c893cbadac386bc2710ea7aa046b95bb9c7443ab4e2a1b5cf70dbb131dc0203f"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-1.png",
+    "originalSha256": "3b0f94a48f48586eb7d29571b9e03a6c6479dce3de1fa1542880a5f971886f5a",
+    "preview": "fresh/home/18-hobb-dax-line-1.webp",
+    "previewSha256": "06616b812291c0219c3ff44b38b0d4259637771c840cfc4563cdd06a6fbd9019"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-10.png",
+    "originalSha256": "fc237d09f4d6a88f7f52044a0efbef631371916daf33cfcecbc9a4ceb2f9df3a",
+    "preview": "fresh/home/18-hobb-dax-line-10.webp",
+    "previewSha256": "c9404d4d50ce6b88af14e683c32f81395c95f4ede1c91458cf0dd198b3722455"
+  },
+  {
+    "original": "fresh/home/pump-choice-line-4.png",
+    "originalSha256": "fe86b369f1b389282c86f7af980f552c509d09b6216f08cb9cbbfe9f920f304c",
+    "preview": "fresh/home/pump-choice-line-4.webp",
+    "previewSha256": "cb47d812718f764a76ce994ad21b96911fc4400901cd3c5fca55e1f2c109fd97"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-11.png",
+    "originalSha256": "7c27e379105369483d7404bcea6cce05947f6d878e82081ddc3c5b9b6de6e3b6",
+    "preview": "fresh/home/18-hobb-dax-line-11.webp",
+    "previewSha256": "a93185ec36b936121f2e4ff26f91d09135bc59b87899162f318a673ffd51955f"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-0.png",
+    "originalSha256": "af9e85d4a7cd116fe406acfe6f805cf2297b576d39cb2c56a7c4594f2f500d96",
+    "preview": "fresh/home/18-hobb-dax-line-0.webp",
+    "previewSha256": "d3502ecd4e27560f798a444dd15a715ff968f31cf64b820a909d601b6416e2fe"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-8.png",
+    "originalSha256": "42a54bceb6fdfe701b0738cf49f8e777290f089d14859764d910c1b56f00c6d2",
+    "preview": "fresh/home/16-blessing-line-8.webp",
+    "previewSha256": "da57dc1d3d2e84da633f04eb7df5d594c17e4b12a395c2bf895d2f9e54331280"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-2.png",
+    "originalSha256": "e869de7aeee790a692b7404a26b74e37733e21bad0555f3c9d1f2c83e2110633",
+    "preview": "fresh/home/18-hobb-dax-line-2.webp",
+    "previewSha256": "0d12730b377a8a4831ac97f2829df0d622cf2017f61dca45c28e9a07793aec61"
+  },
+  {
+    "original": "fresh/home/hobb-job-line-1.png",
+    "originalSha256": "9ed3ae1919cf1c72ee2567a7c88d24c72c42348c658d32c1fd66f39b4a6fc343",
+    "preview": "fresh/home/hobb-job-line-1.webp",
+    "previewSha256": "9d664e40d8fa904828d951ea2d3c319dcb5316f1c6b64e9908855feef11f78d8"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-calm-line-5.png",
+    "originalSha256": "55b38550d74832754720dcb275a9574afb612ffa01e6a599b2f9b2b0248e0392",
+    "preview": "fresh/home/19-thistlehog-calm-line-5.webp",
+    "previewSha256": "f37b728ff599751883d7b734409e7d374f2013e0bc372c5cf0986e3b65bc25e0"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-calm-line-4.png",
+    "originalSha256": "b8ec696a314a0d6b441247780fed21a7048b55d891411e5ac94c222195b253c0",
+    "preview": "fresh/home/19-thistlehog-calm-line-4.webp",
+    "previewSha256": "c1e2b117b56bbdf1eb5839563963f079514b4a0d479e0135f67fc4f5e80bd5ed"
+  },
+  {
+    "original": "fresh/home/hobb-job-line-0.png",
+    "originalSha256": "71b29f76f38d33498417ec63867f10f729ff970483b4b16e5aafaf808a21bb76",
+    "preview": "fresh/home/hobb-job-line-0.webp",
+    "previewSha256": "4b0ee726064b707db7c5f1995ffe2080ecee86f7487684a3a8d3609344656ca3"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-3.png",
+    "originalSha256": "10b345cbdc57e6c7edda11ecddb46ca1daba19a618af670f2790bfef197354c4",
+    "preview": "fresh/home/18-hobb-dax-line-3.webp",
+    "previewSha256": "72b4d84f47600060d293db71fa6844406040a3c4bebcb6f202dfaa6780d7cbf6"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-7.png",
+    "originalSha256": "4af4dd1f6e800464a321b814a2742aaf3f5c1630f97f8dad4fbdcdb94c54aa5f",
+    "preview": "fresh/home/18-hobb-dax-line-7.webp",
+    "previewSha256": "a529fbdbcc6f4edd0ac712c0628a57fff15dc4bb2e7bb8a1c279d75eff4c89f7"
+  },
+  {
+    "original": "fresh/home/pump-choice-line-2.png",
+    "originalSha256": "775d622287d9b409e4385806f876c8f51d31a26657db9ada7e507c9c63d64f63",
+    "preview": "fresh/home/pump-choice-line-2.webp",
+    "previewSha256": "3c26a9d143ac791a39a495cbe44dd49a59e1c2ae874be9f9ce4555280831d52e"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-calm-line-1.png",
+    "originalSha256": "a1abb80fef00ee691d96b2812e199a53418205d52fa586ccd83a77a973f1dbec",
+    "preview": "fresh/home/19-thistlehog-calm-line-1.webp",
+    "previewSha256": "1eef8c777ccf65659005e598de3b97f6c8ac223e348e19cb78cc568f21c789c1"
+  },
+  {
+    "original": "fresh/home/pump-choice-line-3.png",
+    "originalSha256": "3e634da2afbff196717106914d1fb1a1c59e07abda2f05c2bbc93c1fc68fb458",
+    "preview": "fresh/home/pump-choice-line-3.webp",
+    "previewSha256": "4021f5921707ba560909a10c54f04991e6ae8f7b30ca9d843697c711966e5ae5"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-6.png",
+    "originalSha256": "feb1118742a312dea1f48c6b93faa67f619eb68859e33e259a6639b0cae05400",
+    "preview": "fresh/home/18-hobb-dax-line-6.webp",
+    "previewSha256": "850b70c1f5fb46bf4bac8cd6fce58b41d8a4a3afbd2fa6b12300b6dbccb89cc0"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-calm.png",
+    "originalSha256": "7e99a99bce3f07856697167ee3a9825091ddfbb266f483bc3c9d702cc83a82c2",
+    "preview": "fresh/home/19-thistlehog-calm.webp",
+    "previewSha256": "2160307830c1b93cd436bff7171a032988f59b682b7bbf318512ed95772ef4f5"
+  },
+  {
+    "original": "fresh/home/thistlehog-start.png",
+    "originalSha256": "dd3722c4d4bdae250a90a57e548f31d1445a169892d96fe999fcd21d8df0ba48",
+    "preview": "fresh/home/thistlehog-start.webp",
+    "previewSha256": "2df31befab91aa6b53040ff85c02e43e4226a62a6041c132305523f0dd5b45df"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-4.png",
+    "originalSha256": "266f39876cdfb446001423825593691d42aa30e954ca4d77824bfc833999a300",
+    "preview": "fresh/home/18-hobb-dax-line-4.webp",
+    "previewSha256": "9e02aa7c7e7c29a47856e4c49573dc92d0592ca725c043618a8c11b3057e17fe"
+  },
+  {
+    "original": "fresh/home/pump-choice-line-1.png",
+    "originalSha256": "aaf4813b03e104ac0406edd064f0b685fb2d1c235b5976343ac5d0107e6cf903",
+    "preview": "fresh/home/pump-choice-line-1.webp",
+    "previewSha256": "c908b9a24aabaae1d82314ccf667aa60d8abf6c0520f37b78ccad380901f75b5"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-calm-line-3.png",
+    "originalSha256": "1a623c70510e19ec30edf78e93a85b527ef76d524d7d0381a2c23f5919c05662",
+    "preview": "fresh/home/19-thistlehog-calm-line-3.webp",
+    "previewSha256": "ea7c44d5d4c9d953cae362156b9e3eb91bd74b3b337f829ba97edf7f4cd6b90c"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-calm-line-2.png",
+    "originalSha256": "3a3fe1183598518628855f828a8723cda7085ec24da1a022072e5ed446b0f1ca",
+    "preview": "fresh/home/19-thistlehog-calm-line-2.webp",
+    "previewSha256": "e0001b64e9b8aeb2cc3b6bb72e08db7c482debf92188af395cf8ead2ff219d98"
+  },
+  {
+    "original": "fresh/home/pump-choice-line-0.png",
+    "originalSha256": "7c62460bf65e0899f960e17fb49a323709462050f8dc5101a3d42dd8cd3676c3",
+    "preview": "fresh/home/pump-choice-line-0.webp",
+    "previewSha256": "7188459b31fbaab23902b748d8e05a4797061357735cd90ed738dede53669910"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-5.png",
+    "originalSha256": "b9afae94b42dead30d414fef2ad2bf57490480ee2e792b767f4679259284a487",
+    "preview": "fresh/home/18-hobb-dax-line-5.webp",
+    "previewSha256": "acf121ebb9b0b3cfaf0d7192842f3d6c1f7c5b0a61c3adb7ec945e63bb849d90"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-0.png",
+    "originalSha256": "6c8ed71de7ae5eae1417f04a24ea66f3ec5b0b584a6fe9e2f408ac31d5a8d9bf",
+    "preview": "fresh/home/16-blessing-line-0.webp",
+    "previewSha256": "fd43d0b963fd49fcaec653740e3691de3d35a41920e903fdfacf9537a62f3dd7"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-4.png",
+    "originalSha256": "c608a32a19934e4621c34db9fdac761938dc294451717faeeeab97db96e11de9",
+    "preview": "fresh/home/17-custodian-line-4.webp",
+    "previewSha256": "fc7a4f741e22d822d2162c65b4bf4a22bfef531ff9aca04cbc510aa76be48d86"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-8.png",
+    "originalSha256": "f7d8b61a226979ca463ea7fabd94144e6bc8a0154912f372e4a717891b212d83",
+    "preview": "fresh/home/18-hobb-dax-line-8.webp",
+    "previewSha256": "43337dd173a4391f73e06992615be914b88caa94bca24a0e0dadfd51ad636b80"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax-line-9.png",
+    "originalSha256": "b4655fc17a0d56524e1738448a558a3cefe4a5b0a551f5a40d0af9ef85bead29",
+    "preview": "fresh/home/18-hobb-dax-line-9.webp",
+    "previewSha256": "097df0f201f7fed44f99365546bd3ac16f7c225f8696e6128b5db258425526cf"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-5.png",
+    "originalSha256": "f5a55de06ec7be555c4858038fb6004e5adb0d7b23f442922efaba359cf7bdab",
+    "preview": "fresh/home/17-custodian-line-5.webp",
+    "previewSha256": "dcd4bc3fae5bf0e732c3eea789c892c1ad329609eaceaa89166644b794cd1152"
+  },
+  {
+    "original": "fresh/home/16-blessing.png",
+    "originalSha256": "88bbbc842db1d50233d95b47502cfc4af798a51e5894bb235bb5fdedf4d5b3d1",
+    "preview": "fresh/home/16-blessing.webp",
+    "previewSha256": "5c219d450fdec2f91070fea238562c093aa421cc6571e88ac5185473eb9992ea"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-1.png",
+    "originalSha256": "7c3868cf3ab208ad52707eb28438879c1a629ac516a671e884ce8e0940928921",
+    "preview": "fresh/home/16-blessing-line-1.webp",
+    "previewSha256": "a7c2bc2aa24095d103f020b07f9490a82cec60967140247b3936d5de3a53f120"
+  },
+  {
+    "original": "fresh/home/dax-card.png",
+    "originalSha256": "7a1b16f119ff8130ee221c900ad41926c0692dd8f60e51f345d0b58015689190",
+    "preview": "fresh/home/dax-card.webp",
+    "previewSha256": "bf7bc8edc68e7d13f81ae05ab07d3ab1cc81f10acf9233728e4c1a568817f885"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-3.png",
+    "originalSha256": "679920530485dbac55040cc958fd8252ab65230028f45bf162322d993011ced2",
+    "preview": "fresh/home/16-blessing-line-3.webp",
+    "previewSha256": "28f7c56fc2a5e889db7e5537a0578b02a0d458ddad792257c7af90a6f1857cf4"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-7.png",
+    "originalSha256": "b04e6e63c601ee7656360407ef8d8545aaa3a95ada467100fd7436be07effad1",
+    "preview": "fresh/home/17-custodian-line-7.webp",
+    "previewSha256": "9fae30f98c337fdb45ca7b407eb777b52780a78be056b0a3c12de5e4092bc107"
+  },
+  {
+    "original": "fresh/home/roof-and-beds.png",
+    "originalSha256": "7d724a31c227a9bd0382969f2d60fbde45b851f7dd1b2043bb2442336a7c56b9",
+    "preview": "fresh/home/roof-and-beds.webp",
+    "previewSha256": "84351b7e3eef279f26fbad06d0e991716d4e209918af6039d0f1d23a0a856cbc"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-6.png",
+    "originalSha256": "d99681e2b6527873ef9affada2e080c83079f528554ed3060b5197bd705716c4",
+    "preview": "fresh/home/17-custodian-line-6.webp",
+    "previewSha256": "6d37319be19c8f2fbe6015b8d10de2e50c2c3e9371e9bc4d4c66f7344d2f7ec3"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-2.png",
+    "originalSha256": "fb3ed146083548d53b5cfa3d6ea4169783f93df0e35fd66007918761fc9d25b5",
+    "preview": "fresh/home/16-blessing-line-2.webp",
+    "previewSha256": "97e34366f3bbb06f4bd8a9045bf48bd6f63041395ae003be92545613bb4da912"
+  },
+  {
+    "original": "fresh/home/meal.png",
+    "originalSha256": "74955efc6ab759095514776668c5346ee657da002bb5ae329c665bd7221f770a",
+    "preview": "fresh/home/meal.webp",
+    "previewSha256": "9272292caccb3102b07c23a7aefd0c12b98f483ae09defe82778fc9f2b88dc6e"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-6.png",
+    "originalSha256": "a007a158acb51b65dcd5a2d67b9d7be8cb05257664306d4e471176b4e26f8b0b",
+    "preview": "fresh/home/16-blessing-line-6.webp",
+    "previewSha256": "0551f16b4bccf308b7bdd04e0057175dcbdfe31d787d35977f900ee259829191"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-2.png",
+    "originalSha256": "6950ffbea8003899b3a9782a72d8291062a9beb3fc9d171f62986ea4046c464e",
+    "preview": "fresh/home/17-custodian-line-2.webp",
+    "previewSha256": "c957d977408e9b532be72a60ecfc5189fc08f3d1c9873b03d5866cd6bc5dc926"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-3.png",
+    "originalSha256": "a92231ab62ca2c531354852482cdc5da062a56feede2214e287ea93c82f7af6e",
+    "preview": "fresh/home/17-custodian-line-3.webp",
+    "previewSha256": "7705d57759f85d55db977cead21a6c5920325a6b56cb8469e9e700cafafa2e3d"
+  },
+  {
+    "original": "fresh/home/18-hobb-dax.png",
+    "originalSha256": "40f64adb9fa75a2ca5745ff23498e3ee317189da279f1e567bb308593a15427c",
+    "preview": "fresh/home/18-hobb-dax.webp",
+    "previewSha256": "26f102f879826202438eae5009d8e9206d6154266e43a1cb3a81824e63562dd9"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-7.png",
+    "originalSha256": "86d26f3fd1d0979be3ea5cc52dfac61d80b0072d8e59a5526d1cb4b1b185fa56",
+    "preview": "fresh/home/16-blessing-line-7.webp",
+    "previewSha256": "03309863f85dac2bdd5eae479689d86a2a54b9c5c1fdd4ae00de0c573b8c02ac"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-5.png",
+    "originalSha256": "454c49286a1ea2aecb25114bab5318fe3498bf09268f309a40d379fee872ee2b",
+    "preview": "fresh/home/16-blessing-line-5.webp",
+    "previewSha256": "f34f599ff798bd84b759ee49426b990fa03b74f0930e0bfeea9c68b606bc6bd6"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-1.png",
+    "originalSha256": "ae87314305224de94da847ab5b4b42682e061946014900ada0740dbf7454347f",
+    "preview": "fresh/home/17-custodian-line-1.webp",
+    "previewSha256": "180c65a0fc5e619fb72f10e522b44fc5609da315964b53d59bc3b1716263f2fd"
+  },
+  {
+    "original": "fresh/home/17-custodian-line-0.png",
+    "originalSha256": "b04476b119fa981a94b03f256a44ebef5c2592003ee4c932c14cd602fc4e91ce",
+    "preview": "fresh/home/17-custodian-line-0.webp",
+    "previewSha256": "3dda825911a5556430326e8f9d616a5cd8ca19dd6d628ed6ebf49aaa26e91234"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-4.png",
+    "originalSha256": "a4a6836cf2e4ddd21605d3ff01be72a7078426cb515e90e8101c7e933d76921b",
+    "preview": "fresh/home/16-blessing-line-4.webp",
+    "previewSha256": "9afb8005fd758a21bafcc8684504be10462207a463ac991ac89302d4eaba46df"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-13.png",
+    "originalSha256": "48b91eeab1d4b9774691415562808ccfe1da10e310ac8ea16e7d981515821f65",
+    "preview": "fresh/home/16-blessing-line-13.webp",
+    "previewSha256": "17907ec0f067f1d1528758283bad19aecd287cdd73f8c4f53e7f7fed1584b66d"
+  },
+  {
+    "original": "fresh/home/17-custodian.png",
+    "originalSha256": "cdecfeb58df28266daf1a3f529d328d3372112f1a8a298d5a3ddd5fbabab0c36",
+    "preview": "fresh/home/17-custodian.webp",
+    "previewSha256": "23acb54b7204025b75ef09fe3e611897550b85bd255a2872370e5d655642452b"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-before-line-2.png",
+    "originalSha256": "5286336500833ccf30795cc12b17f803e3348a8ed827e82a3f1aa9054aa991ba",
+    "preview": "fresh/home/19-thistlehog-before-line-2.webp",
+    "previewSha256": "2d77ceb7fb8e02cad28913b4d33b943e6f3d8e1e6e65cbd6d90101c8555772dd"
+  },
+  {
+    "original": "fresh/home/dax-job.png",
+    "originalSha256": "f4b070362f0a1431ba817da0fc705847769d0d87711cf42c2f147e42874ed66c",
+    "preview": "fresh/home/dax-job.webp",
+    "previewSha256": "a7e973c5eab805601b9f7c1b1d03a6cd61ed72e0ec00a0b1d9b687680dd4cabd"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-12.png",
+    "originalSha256": "e10556e31277ef21a2fb92109b7eddecb5adb28f5c79d1a9c9afab5b82be339a",
+    "preview": "fresh/home/16-blessing-line-12.webp",
+    "previewSha256": "8b3e22672a1e49e5f7dc486e8fb24a5c65b9816c3c602049b161b73839355232"
+  },
+  {
+    "original": "fresh/home/construction.png",
+    "originalSha256": "17d28339466771fb33e71ea22d21955c817f0c9140e37aa6039c4f569a9c5cb3",
+    "preview": "fresh/home/construction.webp",
+    "previewSha256": "4e98e67d1cb4addfe6c54ef11b1ab0b4f0b309d97fedaace637a3b63c7184155"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-10.png",
+    "originalSha256": "7aa3177dd7f1e4c2ef2eaab13390632b531fc3c9638a63986dba67e0b5e4cbc7",
+    "preview": "fresh/home/16-blessing-line-10.webp",
+    "previewSha256": "6c00fb9876a66f286034dd218676af9c1d408773745896c76778b6991a991de9"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-before-line-1.png",
+    "originalSha256": "b86ca6934b266cc78bdfa0f5a8e3e3e9890121c0d4ca6131e3c6c53cdff888f5",
+    "preview": "fresh/home/19-thistlehog-before-line-1.webp",
+    "previewSha256": "3a1072790093c9eb4b1a01599326103015b305878abdfccef8da6358c177f250"
+  },
+  {
+    "original": "fresh/home/19-thistlehog-before-line-0.png",
+    "originalSha256": "364217cf206e1b89cc1e0e322109f6835359107c5e31d402ca2c3246966e5a34",
+    "preview": "fresh/home/19-thistlehog-before-line-0.webp",
+    "previewSha256": "3b1d1e5a5a751fc98b40305fcf37c150a8aad9d5d9f0ec5d2c20e2e64759d95f"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-11.png",
+    "originalSha256": "efa45f442ac56067f5e671618c8ad6af7a9595e94b8a3753836cf765a886518e",
+    "preview": "fresh/home/16-blessing-line-11.webp",
+    "previewSha256": "1008cd2004b8f6df6bf293452b78e6aced3e7a7aa636d89874b6d36838bbeb01"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-15.png",
+    "originalSha256": "ada90531809f56ca7274eace58342f695ce86187eab4dd2ddfdb5e4146b0ab48",
+    "preview": "fresh/home/16-blessing-line-15.webp",
+    "previewSha256": "75a1061524b798e4e38d9d69bb3edf18a0c9eff0d2df800e161011950455f4c8"
+  },
+  {
+    "original": "fresh/home/kitchen-built.png",
+    "originalSha256": "068aa456713be42a37da24ff3938dc1104e91b73c3fc9f348c71789cf6c970fe",
+    "preview": "fresh/home/kitchen-built.webp",
+    "previewSha256": "6b9a7038ba369dc65121d4cc71818f47ee2db86f6afd088b76049a0fb5f23930"
+  },
+  {
+    "original": "fresh/home/pump-crated.png",
+    "originalSha256": "44cb4820b710d1b85b79ca93e4ca98fbdf705944806f83b012ecac3a19d153fc",
+    "preview": "fresh/home/pump-crated.webp",
+    "previewSha256": "bc787db9e73d17a6920700446bb5eb3b11ba1cce7906563ae69561238d95055a"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-14.png",
+    "originalSha256": "6c03be35b1dffa3574bb5104baf9a375e8be8a8ba9f82a0d7421ed8746a9854c",
+    "preview": "fresh/home/16-blessing-line-14.webp",
+    "previewSha256": "816b77c71427d15b681a7bfc3a9ae8fd7e5b275c82024c4c0d100ef882d13729"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-16.png",
+    "originalSha256": "25d04a22fcefc7cd5ae707519990c58c7d740fa05e63e778622e579b56c18c66",
+    "preview": "fresh/home/16-blessing-line-16.webp",
+    "previewSha256": "2fd1e017e8db4c1e9f1b1fb0e5636051c43a7371a91373ce9be1a1a938644a92"
+  },
+  {
+    "original": "fresh/home/continued.png",
+    "originalSha256": "d645f9d95c5c0ce995751eeb4aeef6eb17b075e27f6739489103b83a137103c4",
+    "preview": "fresh/home/continued.webp",
+    "previewSha256": "876c0fc6ca54147a89d7b71eb3c43cac176936928570a7a479f0f6dca21db040"
+  },
+  {
+    "original": "fresh/home/16-blessing-line-17.png",
+    "originalSha256": "be9f326a67f71f93515af3ac0ffebbf9237744c8e45cd70d0e7ca3f494f72dd7",
+    "preview": "fresh/home/16-blessing-line-17.webp",
+    "previewSha256": "d74fbaf2efc035db2433e78c93f9854cced82d9e9007b72d601133ee64bae5c2"
+  },
+  {
+    "original": "fresh/greywood/06-boar.png",
+    "originalSha256": "3039ac666cf89529a0f5c009935be74b17ce8bbd68a35085459ea57173d4efb3",
+    "preview": "fresh/greywood/06-boar.webp",
+    "previewSha256": "12959285569947bbe6bfb6c2cbee371c107daef9f46be4138822705b920d2f06"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-12.png",
+    "originalSha256": "13b8572b6dd294e21451773154597aa1701a0f1bad4402e2eee5bd5ae42a2f9b",
+    "preview": "fresh/greywood/20-wren-line-12.webp",
+    "previewSha256": "345206686d8ead83235615cbf3219ca004e8abe3ef2db4e8fe3ee162991d3cd7"
+  },
+  {
+    "original": "fresh/greywood/03-pack-start.png",
+    "originalSha256": "e084d648fd2277f035acc5c4b5d392a9b1573f9f24ff60cea4da6174186037bb",
+    "preview": "fresh/greywood/03-pack-start.webp",
+    "previewSha256": "68da56d06946d8f7d2b5cbd2e6c074f28d00648d02684ff72ff954a03f5cd7b8"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-13.png",
+    "originalSha256": "3dfaf1d9255b08d98e930341bd8180fa93c8827290759e1247e83e9abd76106b",
+    "preview": "fresh/greywood/20-wren-line-13.webp",
+    "previewSha256": "e6807b3d83f51fc1fa87a05d527304bfe6a801497091c9cbc1763f5bd5c5e60d"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-11.png",
+    "originalSha256": "a4cef66474b077fc3605af5ddf935156df8124c2d517af72adace38a56dc3773",
+    "preview": "fresh/greywood/20-wren-line-11.webp",
+    "previewSha256": "b95c434a1ef8a4833be51d6c54820ade0f36307d23ac036d25a250bc78d475f3"
+  },
+  {
+    "original": "fresh/greywood/21-boar-before.png",
+    "originalSha256": "231ab2f1b9bd9edd87ae9987ec7cb68c7bf318cfcaf9538791cec030f8f4364a",
+    "preview": "fresh/greywood/21-boar-before.webp",
+    "previewSha256": "2a6c3b8620bca76a6fec0a51c49a8ce2355382dba35ad9ebd6d9f7c5d3056c60"
+  },
+  {
+    "original": "fresh/greywood/20-wren.png",
+    "originalSha256": "5a0c073611bfca00a8f2ca6b50b9e9bfb20719061171920cb37e9febfdcb03f1",
+    "preview": "fresh/greywood/20-wren.webp",
+    "previewSha256": "afd191188feea8eeb2cb0372df4d9d95411bcd287eb183a3c96d0eb54092c7fd"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-10.png",
+    "originalSha256": "f8db61c8f5ff1c8082278716f65702c3c40afd42487706b25ad6312e4e3c90d0",
+    "preview": "fresh/greywood/20-wren-line-10.webp",
+    "previewSha256": "a75257b19fe0bb66f54a571970a31077825d38a52339d6643c7cfeebdb68fa9b"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-11.png",
+    "originalSha256": "7cb60cd3489dcc3e20bf460db12ca9b88776c322e12fb6f20cd4ce74327fec2d",
+    "preview": "fresh/greywood/21-not-yet-line-11.webp",
+    "previewSha256": "39f49839f8507b2ac8b35dd3207bc7fd2b50338a0e0af6361ff6d6e5d73c70e2"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-10.png",
+    "originalSha256": "4e7890152f6929b2c67a93fc1fcb947b971c2f3bc276076e7a249ecf5b756a9b",
+    "preview": "fresh/greywood/21-not-yet-line-10.webp",
+    "previewSha256": "0e9f665f9bd6b4b5cba0c98c84ec6e7652ea462bf9a30d9c3f408def31f9b242"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-9.png",
+    "originalSha256": "5b7415a018cac7e540e432232fb31e5b291229670d493e8645fe851a48be62cf",
+    "preview": "fresh/greywood/21-not-yet-line-9.webp",
+    "previewSha256": "173526ff22fa14c2004898302bd0994d8d99b840f29f4304545b526d0c98a60e"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-8.png",
+    "originalSha256": "257bba2e2923e15976a0d30001d77bd8f2d9b1e5ed5332803f51d8f075d30815",
+    "preview": "fresh/greywood/21-not-yet-line-8.webp",
+    "previewSha256": "373480b9dd4aec41211b33e977b9dcf88b5eb3ebb6b9a9879fbcf473b11e5fe3"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-1.png",
+    "originalSha256": "83ffb349c7c45693f2ac5f5c6d43b1252cab143712bccf9be4fba91f7296246b",
+    "preview": "fresh/greywood/20-wren-line-1.webp",
+    "previewSha256": "0cbf5cb8ef04178e024464690689aa4410c6d1f285e03c9237a28dd155a19844"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-0.png",
+    "originalSha256": "b5ebc5bbf5b0e3b56273968c1ba9fea33ad2c102ab34fed551baecc5108ae22f",
+    "preview": "fresh/greywood/20-wren-line-0.webp",
+    "previewSha256": "54e739d17e832be2204dc2bcde9bfa7c1fd54c9f0089b4b7013f89082f2344f0"
+  },
+  {
+    "original": "fresh/greywood/01-fox-cue.png",
+    "originalSha256": "4a9667773058662166bc8ba18c2cf174b16263339cc343c242bb7d713c49d545",
+    "preview": "fresh/greywood/01-fox-cue.webp",
+    "previewSha256": "322e46cd8672dc6b8afe8d43b87d4fb5026409f75e53ba5867d2a9c93c6b31b0"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-2.png",
+    "originalSha256": "e7e6baf451bf2d315919e09fea3a031b5c19e1b6964ca52b36613501c6ced7a7",
+    "preview": "fresh/greywood/20-wren-line-2.webp",
+    "previewSha256": "8a3ac4f8119738505926e4ed6dcd2e24fd9acca9227568a2eec52d4b10daf052"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-3.png",
+    "originalSha256": "dd6d8eee3845f9ee4dcb26f884b2564310dd8889868326012cdc39f668cbb99f",
+    "preview": "fresh/greywood/20-wren-line-3.webp",
+    "previewSha256": "d90d0d02bbf5af1f95f87ad4af6a670992dd063f7ce8769c32070d7c07d9b760"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-7.png",
+    "originalSha256": "ee78753c20ef7900ddcf0e9b1800f442923cb2096064212f70965d93fea31e0e",
+    "preview": "fresh/greywood/20-wren-line-7.webp",
+    "previewSha256": "bebe4327dcef7f0a397a494a81cd3471efea116355f0df2fa43f3592824b0af3"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-6.png",
+    "originalSha256": "32ba8c50054feb6a7b1eed8953b99d8633e96e786a33140d4230f8885edd5e75",
+    "preview": "fresh/greywood/20-wren-line-6.webp",
+    "previewSha256": "b502ff622275a5bce1274001b79dc46240d40823e8a83c62a91c54089f6e9177"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet.png",
+    "originalSha256": "1f55014c4299ed3f983c30dcfea1b0f7dac2d8f9d8d6fdbe66f9ec57695b59f6",
+    "preview": "fresh/greywood/21-not-yet.webp",
+    "previewSha256": "85205d467422fabe0d55d9765890135dec3b9d8ef67ffad6e977f48baf5c5564"
+  },
+  {
+    "original": "fresh/greywood/07-bonded.png",
+    "originalSha256": "b91951cf929ed6f771d0c6eb892b11c1c05e3dc168a365d41df13297bff6c641",
+    "preview": "fresh/greywood/07-bonded.webp",
+    "previewSha256": "6dde6a2dc765cd4f116aad32748cf72b89c442ca4e15e6b2f5850ffa9254882d"
+  },
+  {
+    "original": "fresh/greywood/05-pack-calmed.png",
+    "originalSha256": "1d26ba75475d701a1021c40c29a0e06ef4bcd6dd27f5f142105e79c04126208f",
+    "preview": "fresh/greywood/05-pack-calmed.webp",
+    "previewSha256": "5770323d922281b6ebf0059c16575216999dec92a11c43f0d8d8437d0eb3583b"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-4.png",
+    "originalSha256": "fbf7ac56e489f8d40e5b93de7e5bcc4d6dac146ee0920384a0d76fd6b918d001",
+    "preview": "fresh/greywood/20-wren-line-4.webp",
+    "previewSha256": "31147099592584f224c0d64c7b30db132c91b7852e23ed52cbb4291bfbe0d2b1"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-5.png",
+    "originalSha256": "8bff690f764c5a04431a709689d0f4b2b152af2bf0fc2d913ee62126b3c3fd41",
+    "preview": "fresh/greywood/20-wren-line-5.webp",
+    "previewSha256": "72b922030405905b4d704c4efa6319b62ecfa001231a905839a843a2c1428b68"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-8.png",
+    "originalSha256": "ddd7f4a6af2c13f0559ce6d1f7322f4761e1b6861776c93617c410d653f57d3a",
+    "preview": "fresh/greywood/20-wren-line-8.webp",
+    "previewSha256": "2370794d652b12a9cdf59677f816fbb1540c2ace8652a95780f3f5d6df075cef"
+  },
+  {
+    "original": "fresh/greywood/20-wren-line-9.png",
+    "originalSha256": "4fe9ecbf2b4d93c94a2b714877a9e3599ce032bbc9c8ea71488d5b738ed7a403",
+    "preview": "fresh/greywood/20-wren-line-9.webp",
+    "previewSha256": "9ae6d5c9e476ed2d102a7d6578fecf88992d59123b7304a650649986007045e4"
+  },
+  {
+    "original": "fresh/greywood/08-home.png",
+    "originalSha256": "fcd6fa9e05160256bc92b63dbb33266806aa9ee8ba44fe3ba801ffccf22e7eca",
+    "preview": "fresh/greywood/08-home.webp",
+    "previewSha256": "d8f5392fede27873179c83d2e7e14066975b448e2af5ad697da9bf1b437bd5dc"
+  },
+  {
+    "original": "fresh/greywood/02-continued-forest.png",
+    "originalSha256": "ec08546dc2a978df2954df2231c0332dbe937c74fd90188b59b9ce328c212111",
+    "preview": "fresh/greywood/02-continued-forest.webp",
+    "previewSha256": "c9ed28569cf971e3defc03b3f3aba08ded64c7391b5637ae2f36770b28ffe337"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-5.png",
+    "originalSha256": "653d63bae1a03730d0482e13b61cc807c2d143ae06b29f41b1d44eee986f2bac",
+    "preview": "fresh/greywood/21-not-yet-line-5.webp",
+    "previewSha256": "c152b74173e1bff2940d8f2b35c88043ab85cea95f610ff64d7e7c73b3e1b5c8"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-4.png",
+    "originalSha256": "7464866b73426439f6bbb40f6372864b1ed512136c6844f6028c11665c5651ce",
+    "preview": "fresh/greywood/21-not-yet-line-4.webp",
+    "previewSha256": "d7ec8da2d8d5026ce02a33f2e5566a00eee935dfe4cfe7a9e5a849c020dfd5ee"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-6.png",
+    "originalSha256": "f2faa71e62dd756f9aea25e5d92353fb64e6a156c5f63426e452b09a55c7d5b2",
+    "preview": "fresh/greywood/21-not-yet-line-6.webp",
+    "previewSha256": "b2c8a45a86e2908534709d0304ecb0065938887825d9bc5ea71b190126d4f143"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-7.png",
+    "originalSha256": "eb6f99ed191f2dafb74e7c77858d9575c5a4343ee791980b951ceea8b2dd6ef3",
+    "preview": "fresh/greywood/21-not-yet-line-7.webp",
+    "previewSha256": "b70c922cb9314808ccefa86212b4b7dbe4b2de15a48cebc2b4fe06036b0803f6"
+  },
+  {
+    "original": "fresh/greywood/21-boar-before-line-2.png",
+    "originalSha256": "10473bc282a5059cdb7f178d404b791361863a2630b2cca86b7933c9af90a0d1",
+    "preview": "fresh/greywood/21-boar-before-line-2.webp",
+    "previewSha256": "493e61d8279a10c2e82c070731f612383ff4109265cc157dff62d7ccc6f4d731"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-3.png",
+    "originalSha256": "b9ff909196868d83baadd407c9c4c2d6774a7e07cc4c6ee713d75f749d23c81d",
+    "preview": "fresh/greywood/21-not-yet-line-3.webp",
+    "previewSha256": "35efb92154ac1885d570625c4d87cd5227bd402265a4f054b66bf7db0fb01a6f"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-2.png",
+    "originalSha256": "178995aa5782a63d318ff59b17df428076be625c5e26027e35426ed2e5de1e8d",
+    "preview": "fresh/greywood/21-not-yet-line-2.webp",
+    "previewSha256": "fa3ceadf218c1585b017febff30e7fbf874f5c23893d4d0a4df7a4e221fb6e3a"
+  },
+  {
+    "original": "fresh/greywood/21-boar-before-line-3.png",
+    "originalSha256": "fc07bde7a1cf465b0cab5ede3e732bb804d314b1c1c3dacd7dc7bc08f8fb1f2d",
+    "preview": "fresh/greywood/21-boar-before-line-3.webp",
+    "previewSha256": "e9403ac6e8738ba0fe4c880e01f4418326ec48442a7e4b5510793dfbf4bc6cab"
+  },
+  {
+    "original": "fresh/greywood/21-boar-before-line-1.png",
+    "originalSha256": "8e3e9ef475e4339529449a2b4945d6e81f66dcb68a759bb390fdca5d0f6c56bf",
+    "preview": "fresh/greywood/21-boar-before-line-1.webp",
+    "previewSha256": "5daf444f1f60da1a8f22c7faf4d9bedffd3bceb4ff6738a694a74331529fab18"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-0.png",
+    "originalSha256": "41bf545a9795163635597265d651b59cb58e2a9d3ec3d19cc4666c29bfcb6593",
+    "preview": "fresh/greywood/21-not-yet-line-0.webp",
+    "previewSha256": "894b3c57e3ff847e2550e6cc82d6062cab7fff2f8d207b334587742e5b53a88a"
+  },
+  {
+    "original": "fresh/greywood/21-not-yet-line-1.png",
+    "originalSha256": "c110525f970c4347d08e5b0da41e48f622221979d0c8857812163d1d0eaf10f1",
+    "preview": "fresh/greywood/21-not-yet-line-1.webp",
+    "previewSha256": "46e181491a9143bcb89a152d8613229f2fe01d34dec1ecc67c6b034895bd6960"
+  },
+  {
+    "original": "fresh/greywood/21-boar-before-line-0.png",
+    "originalSha256": "5c539112f031c773be4071de6f6adf99e72309489f210bfd2e5fe9964bc35eb2",
+    "preview": "fresh/greywood/21-boar-before-line-0.webp",
+    "previewSha256": "593e1b08a4017989ee049a2262939468f5aef849d4332dbe85770b47e81da28d"
+  },
+  {
+    "original": "fresh/copper/01-settled-home.png",
+    "originalSha256": "e63d44f44de38f7140fc5ee1772dcbc4983fe0a1233ae5d026bcab1ecd2b0e30",
+    "preview": "fresh/copper/01-settled-home.webp",
+    "previewSha256": "f900c64244cd6203e4de51e8d339acd3e34ec7598ddcb508d9e6446b2079e56e"
+  },
+  {
+    "original": "fresh/copper/dax-yard-line-1.png",
+    "originalSha256": "f04e65377115e504425a6a80e2c74580df2cdbfe7aa258b1993cdd8bba6f0917",
+    "preview": "fresh/copper/dax-yard-line-1.webp",
+    "previewSha256": "ea4d83cdf1aabf0d1da42cefa7f49f00b3edd61ccd6f907a6911699925916229"
+  },
+  {
+    "original": "fresh/copper/11-carrot.png",
+    "originalSha256": "26567b9fd3bc2b40949fe11752fca33610af92281976218e72275e1406f0ac01",
+    "preview": "fresh/copper/11-carrot.webp",
+    "previewSha256": "07f1006879eadedc60a2291f6277fb08a10f509a4c8eb83a3d2b09156db785fa"
+  },
+  {
+    "original": "fresh/copper/02-jacket-before.png",
+    "originalSha256": "898332984bd1cd02189eb49824bf240a1e00d2881e2f50feaa6c4d05e3a9b481",
+    "preview": "fresh/copper/02-jacket-before.webp",
+    "previewSha256": "2b55a567b494b3bb521d6293b559e3005edfe2f624fb8d32cf7d92b98218890e"
+  },
+  {
+    "original": "fresh/copper/13-ring.png",
+    "originalSha256": "6ebfb47ecef7a3ead31182051034c19024b41118181347ea418da3e5db775a20",
+    "preview": "fresh/copper/13-ring.webp",
+    "previewSha256": "d58066abad16f3d467a80e7c034c9b75d61e95fd056ae891b0b8c1b878758279"
+  },
+  {
+    "original": "fresh/copper/10-hedge-seeds.png",
+    "originalSha256": "fee3f0c25cda7777dbc0fadf248ba4a73d383f96cf589fbb717ef6bc636d21ad",
+    "preview": "fresh/copper/10-hedge-seeds.webp",
+    "previewSha256": "d02b33266a9626f8a76616061c0b8cddd9182eff9d41bea06abd0bf6e0262474"
+  },
+  {
+    "original": "fresh/copper/dax-yard-line-0.png",
+    "originalSha256": "e249915ac70256ae7e3c15bf368551274e4baa3f9ba0126961f1491fade49abf",
+    "preview": "fresh/copper/dax-yard-line-0.webp",
+    "previewSha256": "11a32815a90d8d81d88402ca5eed8ec352c3cac16983d452effcdfb9f173f901"
+  },
+  {
+    "original": "fresh/copper/06-middle-continued.png",
+    "originalSha256": "d687a0e6676579ad30b2c3b0d163e4779d8d48da4180efcc5f88a1d0b63d8193",
+    "preview": "fresh/copper/06-middle-continued.webp",
+    "previewSha256": "4a58916cbfc80440ee7ac3b238f45c85bd9e64256e8b37d3ead7ba4f836fdf9f"
+  },
+  {
+    "original": "fresh/copper/03-jacket-made.png",
+    "originalSha256": "11cf58ffbd63af04190944c3a2f94a88e29873c2d2a2b0556f31ec5f981c052c",
+    "preview": "fresh/copper/03-jacket-made.webp",
+    "previewSha256": "c0359f3997ab5cb9192b83bc4f930dff542b67a1a3926c65a406a2c841813b09"
+  },
+  {
+    "original": "fresh/copper/17-give.png",
+    "originalSha256": "ff49ebfad213c55764aad82badbf7cdc612aa0eb31f4a35c1702e486cfcf21f9",
+    "preview": "fresh/copper/17-give.webp",
+    "previewSha256": "936ccfe92df00c8eb6243bb51d389904a0995e716cf6451c85867d0c6180eaac"
+  },
+  {
+    "original": "fresh/copper/08-berries.png",
+    "originalSha256": "a2fb85a371da085e657eb2d738ed10857112d3e663f1922cdb1214e1621ec605",
+    "preview": "fresh/copper/08-berries.webp",
+    "previewSha256": "c472c227e86314894a25231b106c7d3832955c17458f2b0f6264ea06c0a91b86"
+  },
+  {
+    "original": "fresh/copper/15-copper.png",
+    "originalSha256": "ac437bd72b95a9a4b5959d437432050c1a6e9c461a9071f0bd1c419789b6c802",
+    "preview": "fresh/copper/15-copper.webp",
+    "previewSha256": "24734ea2a6c791b2bddf69e2e1af0c297583a548fbac1a36ba9719fb60af2174"
+  },
+  {
+    "original": "fresh/copper/visitor-pelt.png",
+    "originalSha256": "a5eefd05e3900a9cc040c11c86bc1c58978e6842191221f8623161828f935346",
+    "preview": "fresh/copper/visitor-pelt.webp",
+    "previewSha256": "b9a3ae00aee86e20fc9c1689ab50cb15db0a05c38555dbe1c37f6c94c5c4ab4b"
+  },
+  {
+    "original": "fresh/copper/04-post.png",
+    "originalSha256": "af63230c701bc1364899fa4f33b61cfbcda40934994192ea1e0e145b8eaad211",
+    "preview": "fresh/copper/04-post.webp",
+    "previewSha256": "c8dd267087addf59ac50ba4f8611addd52f17a4ee05e38d4fb1e50da7d0db21b"
+  },
+  {
+    "original": "fresh/copper/05-quill.png",
+    "originalSha256": "4de7c6bc561b702f7946be4cf15c4f4a43f539a9cf20c43f9c79bee199835eed",
+    "preview": "fresh/copper/05-quill.webp",
+    "previewSha256": "66467a0fb039f385d39376ae4597860b45c5883d54a9976c9d31c1abfa881184"
+  },
+  {
+    "original": "fresh/copper/dax-yard.png",
+    "originalSha256": "7bb5561492f178ff8ab765437342ff90ecc7ebdd596a7ef57e1f80064ad6b80c",
+    "preview": "fresh/copper/dax-yard.webp",
+    "previewSha256": "f92f7f933984f62edc2da9ad75cb393f944a5c63ceb42ec3e69486306d58a555"
+  },
+  {
+    "original": "fresh/copper/12-stones.png",
+    "originalSha256": "386843c34b867a048d5546acfa5b2127b99f5734d68e3412e96edd3469e94883",
+    "preview": "fresh/copper/12-stones.webp",
+    "previewSha256": "581bb0fd41e2f17239c0725029d2c546708e8aa1dc9f392ee74ddb8177f62651"
+  },
+  {
+    "original": "fresh/copper/visitor-strip.png",
+    "originalSha256": "fea11091f44090be1d90cd066ee42e0e2bbfec09cf33358adca8772c1343bb8c",
+    "preview": "fresh/copper/visitor-strip.webp",
+    "previewSha256": "b475a079b76d6cf11e651865834c658a5c08e1c229a2c34698a61b3c2731f49d"
+  },
+  {
+    "original": "fresh/copper/07-equipped-strip.png",
+    "originalSha256": "225fc44f04fe805034169666667f4293ff28f4fbba021ccf95067281588e445b",
+    "preview": "fresh/copper/07-equipped-strip.webp",
+    "previewSha256": "eb791185080bcf7ab8564a48e6e1fc81995f1516796ce784ae7e5e20c7bfac62"
+  },
+  {
+    "original": "fresh/copper/14-burrower.png",
+    "originalSha256": "7df6eb71836c2bdd591192d68bf1cd2771a27b1b39dd6e1ee24960c83c29ff72",
+    "preview": "fresh/copper/14-burrower.webp",
+    "previewSha256": "1cf48b7cab7c2abbd61c6c9a071bb4e109b993ef3cd8f2a075e12b2be5b612c7"
+  },
+  {
+    "original": "fresh/copper/09-hedge-planted.png",
+    "originalSha256": "ace9d8f7f5d605c6a36c28086373a20d9033249c69a47c705f7304d072cc2dbb",
+    "preview": "fresh/copper/09-hedge-planted.webp",
+    "previewSha256": "f81cf5e93b8094d7ba39385cf4ba496e95a87782371ad63fc5f28f41057928ab"
+  },
+  {
+    "original": "chain/01-grant/17-quay.png",
+    "originalSha256": "2ba01ee97a7566ad3e6d31bea97e94d1eb6b3c3585c6abecfb67c59e9d389589",
+    "preview": "chain/01-grant/17-quay.webp",
+    "previewSha256": "cd252b8f6c63e615c47b03c0b4d41c553d0ec436d0bbf822dc2347b12a602211"
+  },
+  {
+    "original": "chain/01-grant/07-lock.png",
+    "originalSha256": "cc69a98b27f8772cb851183efdf2b7196db9491b68e1322ecee9550f55e2f741",
+    "preview": "chain/01-grant/07-lock.webp",
+    "previewSha256": "e2169c84e681163f811115a53de5b1973e5b173cee32cff3fde405b05e42512c"
+  },
+  {
+    "original": "chain/01-grant/12-continue-title.png",
+    "originalSha256": "06d572172f5641e3623556b942ae439adfa5bf1c7cc99c9bc6b3f01dd35a7418",
+    "preview": "chain/01-grant/12-continue-title.webp",
+    "previewSha256": "415cef6371efcbd601d26720f4eec7ea7f93d52d089a624509d247972e7dee2f"
+  },
+  {
+    "original": "chain/01-grant/17-quay-settled.png",
+    "originalSha256": "0092cd61ed16ac0479d2a03f9a364b12a9554c384b727a45fec216ee3a112433",
+    "preview": "chain/01-grant/17-quay-settled.webp",
+    "previewSha256": "acacedf7ee0973c66f93efdb2e4f36f56740c19c3234291103580744007f1b9f"
+  },
+  {
+    "original": "chain/01-grant/16-deed.png",
+    "originalSha256": "0b56d8e15a1fb3e792bdd488bdeeb300b3c239ff9481f5882c04efe734f97738",
+    "preview": "chain/01-grant/16-deed.webp",
+    "previewSha256": "9a13b4c3a94f371486c27e9d590a9810e1373cca4c1f6ed6361e17b22187dd9a"
+  },
+  {
+    "original": "chain/01-grant/09-rack.png",
+    "originalSha256": "b8422e9f2aff770a12833464b65d5aa07939cb47b480a7b5dbe8e0c028c56042",
+    "preview": "chain/01-grant/09-rack.webp",
+    "previewSha256": "45e15127f361d0fbda8f41bad9fc85790af55eac97a32695303018ec5bfaef38"
+  },
+  {
+    "original": "chain/01-grant/17-quay-approach.png",
+    "originalSha256": "61f73e7830785b5710961c50ba56576d891e16a5c8a2b9b3fdfb01ee45ef42a8",
+    "preview": "chain/01-grant/17-quay-approach.webp",
+    "previewSha256": "171925d1bea06ec60d2b5bcfc54456a0c02b0e37b47b677a02ad3ea653d9a8d0"
+  },
+  {
+    "original": "chain/01-grant/08-map.png",
+    "originalSha256": "17dc1d2af7e6a82f3b8dbe9e85c847342608674284f24a5fff32b70b28dd72eb",
+    "preview": "chain/01-grant/08-map.webp",
+    "previewSha256": "95ba5f0142d00fe61607ba46d5f6c5ae86a061f656e1c55c843a357c349e1c1a"
+  },
+  {
+    "original": "chain/01-grant/02-hobb-wake.png",
+    "originalSha256": "515530624e26b8f51c343ca44b20ca8d6e7b91c34c34c188cfcc2e82c60a3cd6",
+    "preview": "chain/01-grant/02-hobb-wake.webp",
+    "previewSha256": "bb615f0c9efd5cc4e4717a8962bb103a5c9ffc9a68129527a052cbd1554c47b2"
+  },
+  {
+    "original": "chain/01-grant/18-ferry.png",
+    "originalSha256": "098d2ea926af43a79c1b7177f25d1b72cb7a592180b55a3331002ed27e76c5ed",
+    "preview": "chain/01-grant/18-ferry.webp",
+    "previewSha256": "e7d70eb8dcfea75b9f8936ba05a9302df82e61fd0ae74e90b209d95575b64fc6"
+  },
+  {
+    "original": "chain/01-grant/04-mirror-choice.png",
+    "originalSha256": "30a49c280cd2d295c38a2bb96350947f669034e3f1ed192850345fd09c2fc855",
+    "preview": "chain/01-grant/04-mirror-choice.webp",
+    "previewSha256": "4f4f9647befd182dacde96469e56fec9f5b6ac03d86aa81c8f424cbb8e8992fa"
+  },
+  {
+    "original": "chain/01-grant/15-grant.png",
+    "originalSha256": "55f5b8768671f886d23303208b89ebb78b27dd89c86fbecb702af55f76f8019e",
+    "preview": "chain/01-grant/15-grant.webp",
+    "previewSha256": "3c85277d159bec22822dcf59acb1d8f171c8af5fd389275ffe6f728b831f16c3"
+  },
+  {
+    "original": "chain/01-grant/11-spar-checkpoint.png",
+    "originalSha256": "0fd14e31290f7675168b2b006cdac20b1b6abc7df64a77470c196149494e2831",
+    "preview": "chain/01-grant/11-spar-checkpoint.webp",
+    "previewSha256": "a4d24ff67c4cd636f5254cb0dba4b48e7fb283443ce4b301fa209f89959f892b"
+  },
+  {
+    "original": "chain/01-grant/05-breakfast-prompt.png",
+    "originalSha256": "e7d15b5c19e5112056725a619a2f9f60c96d583964ef7be1dc211da1a450ff17",
+    "preview": "chain/01-grant/05-breakfast-prompt.webp",
+    "previewSha256": "50814e9c1c8655586c60d69430d1d368a24d7aba1ae8cc670f0032a389337b0a"
+  },
+  {
+    "original": "chain/01-grant/19-landing.png",
+    "originalSha256": "ee4b068b5a4dcc3d4c7b828b3f25538abd487f569762eae1cd05841bbe2a3256",
+    "preview": "chain/01-grant/19-landing.webp",
+    "previewSha256": "a6ebcab3dead3e617af34be7a949d54c2bce29da7acb4d9a5cb5a47d9cc8798c"
+  },
+  {
+    "original": "chain/01-grant/14-spar-after.png",
+    "originalSha256": "e0ba3f03bb41ca071f697ca244468dc19a1db3c47c50a44146d9a1984e4f2ba4",
+    "preview": "chain/01-grant/14-spar-after.webp",
+    "previewSha256": "25164dcb5953cc96c200f5f6b1aba1e3f41a6568d00183a56374d8bbf23b0a32"
+  },
+  {
+    "original": "chain/01-grant/03-mirror-prompt.png",
+    "originalSha256": "d7178a1a693fa32c3e15df247937d8c96bdd112c2a5844090621999e53e3faf9",
+    "preview": "chain/01-grant/03-mirror-prompt.webp",
+    "previewSha256": "6dcfc37da57f204fd1256735e795abad0b8d61d8c42ecccc6510082ab6ff1955"
+  },
+  {
+    "original": "chain/01-grant/17-quay-entry.png",
+    "originalSha256": "4d499d78273fbe91991c44fbe55db3b53cf0c1d52f4bafaf68628902b9652624",
+    "preview": "chain/01-grant/17-quay-entry.webp",
+    "previewSha256": "52aab6e61ae5b89076b1397d5ade2c60e3234d1fb01437b9a0fa16dc1e32ac35"
+  },
+  {
+    "original": "chain/01-grant/06-breakfast.png",
+    "originalSha256": "66228a492129a359400ec5724ea2417f0a151bf2b293fab914ec6ce64a5a74a7",
+    "preview": "chain/01-grant/06-breakfast.webp",
+    "previewSha256": "63b39684d14339d0e752baeca550afe694a7a3bd7998029ff8f957aac4e65f61"
+  },
+  {
+    "original": "chain/01-grant/15-grant-entry.png",
+    "originalSha256": "16e6ee214bea77146cefd41a021c84b4afbaa0fb70cc18683ea65c74d65cac73",
+    "preview": "chain/01-grant/15-grant-entry.webp",
+    "previewSha256": "c511d558d68af0091b9d0bd0cb3ea8154354b59fa8f038e68e978138dba9a60c"
+  },
+  {
+    "original": "chain/01-grant/15-grant-approach.png",
+    "originalSha256": "b752374994cbe3919e265dd5f55af85663b378be6033e1a8a6c9a4d2ebe99d8a",
+    "preview": "chain/01-grant/15-grant-approach.webp",
+    "previewSha256": "2c4ebe43b11722c1ef4267d4bcafa04959414e220f38a3d7ba2d74e0a3019654"
+  },
+  {
+    "original": "chain/01-grant/13-spar-restored.png",
+    "originalSha256": "bc5a94f56f112fd4e57117595cc749d1c5c4ac716f30232cf4b50ef4cf121b94",
+    "preview": "chain/01-grant/13-spar-restored.webp",
+    "previewSha256": "38bdc1c8adee23cfb885f45f3e88aa78c1d57a194f89b4817a1fbf88dd720aad"
+  },
+  {
+    "original": "chain/01-grant/18-river-1.png",
+    "originalSha256": "212ceeaac54f7f84e2ac4406cb2268b29fcc3db1a3686eb736f9bce77588eed7",
+    "preview": "chain/01-grant/18-river-1.webp",
+    "previewSha256": "c9028e10e4418087a150b3d567b67309ef250f07fd80ce82ab5eea8a722987d6"
+  },
+  {
+    "original": "chain/01-grant/10-rack-and-dax.png",
+    "originalSha256": "a2f1e8c0d6f7b1f7504597a81fd83d8ef179c5b4fd6958d21bda48ae972efefb",
+    "preview": "chain/01-grant/10-rack-and-dax.webp",
+    "previewSha256": "265b66e18e1b7feb8c6a6cbac3fe60f89d196ba1144bbde1b56a3bd1ac06f586"
+  },
+  {
+    "original": "chain/01-grant/01-film.png",
+    "originalSha256": "8b7c0d433473a9eaff283be3dab728c3659ccd16a16f41d566551ee12b5d37ec",
+    "preview": "chain/01-grant/01-film.webp",
+    "previewSha256": "1e0f068c8dff3d181e72033f1ec859afcbe2ef6eba5bd054ba953b477083b948"
+  },
+  {
+    "original": "chain/01-grant/18-river-2.png",
+    "originalSha256": "c675bf2d92c508723a2db9cc812b945ce15af21ca5766af7ddf0fcc5921581a0",
+    "preview": "chain/01-grant/18-river-2.webp",
+    "previewSha256": "2b30e7a717d9d987bee5ecc8e06a244d91a3ca294f83a7cd7e5b3ab9eb57c140"
+  },
+  {
+    "original": "chain/01-grant/18-river-3.png",
+    "originalSha256": "5a9d0bebd4a10daf3349d42cd83da69859c6419a858984b595b5589c645b9da6",
+    "preview": "chain/01-grant/18-river-3.webp",
+    "previewSha256": "b469b9e30e5b04bb1a5b9305450ac2fb2482fc0b01517624df218fe68583d152"
+  },
+  {
+    "original": "chain/01-grant/15-grant-settled.png",
+    "originalSha256": "1952bbd12c800d262d932f4881f8f3881459fc08d83e9e0869f1a72468226d62",
+    "preview": "chain/01-grant/15-grant-settled.webp",
+    "previewSha256": "937cb4c87314050ae14f8bb02b30fab350a9a53d93ccdefa561d1f21c6627a54"
+  },
+  {
+    "original": "chain/01-grant/18-river-4.png",
+    "originalSha256": "816dfc575fee00c1f3435ffbdc9085b5481b65a59fc393b9c407f40f2dccff27",
+    "preview": "chain/01-grant/18-river-4.webp",
+    "previewSha256": "ce7d52e28cfa1e9ffb93c108d4bf797a58d084076164dc3636384a4043d517c5"
+  },
+  {
+    "original": "chain/02-night/02-ditch-attempt.png",
+    "originalSha256": "7b605da8f4cf5043f0cd62ee4f8d4f7ae02ad7e6447e9dd50c905dae59f62336",
+    "preview": "chain/02-night/02-ditch-attempt.webp",
+    "previewSha256": "8778fa017826d7279eb19f035b5ea6106c12f2568050546abb13be54ddacd682"
+  },
+  {
+    "original": "chain/02-night/13-calm.png",
+    "originalSha256": "d17f0108f33cd01d16e82e95494a29cbb5e4996628c143ed25870f02fe3d0e0b",
+    "preview": "chain/02-night/13-calm.webp",
+    "previewSha256": "dc190690bac371cd682559127245e04fd93fc518f069f56c64e35cac159f1ab3"
+  },
+  {
+    "original": "chain/02-night/12-custodian.png",
+    "originalSha256": "a3703b41edd420862cfde2e9842c9d6ef494bc1ccd6654b350e255c281270868",
+    "preview": "chain/02-night/12-custodian.webp",
+    "previewSha256": "1fd8af1763a619a57e13467cf96fb706907cd91ee1ae350f358ea47a1c641632"
+  },
+  {
+    "original": "chain/02-night/09-fox-after-fade.png",
+    "originalSha256": "a65af1cf09d330535159b0276bd77c792574c40100a58093ebd47f422fdc8957",
+    "preview": "chain/02-night/09-fox-after-fade.webp",
+    "previewSha256": "d695b1aa8cdf07507598d155b40a343ad6f19a15b248c36f75e9221f07e17504"
+  },
+  {
+    "original": "chain/02-night/06-tent-prompt.png",
+    "originalSha256": "d2b0d5e6faa24981e5105deca1797d41a5207cca6bbaf79779bc1c01fa68f8f5",
+    "preview": "chain/02-night/06-tent-prompt.webp",
+    "previewSha256": "fda234523579fc85e3c9fd1de5bce8c0cd1c8bcf65c49b7e0c6d6ad9c3bfe37d"
+  },
+  {
+    "original": "chain/02-night/08-shut-door.png",
+    "originalSha256": "b88c8b57d0beece280e1bb9c9097cdb438ef5f1470e35a6592d24b59dc3cff2c",
+    "preview": "chain/02-night/08-shut-door.webp",
+    "previewSha256": "d5cad7e41adeea687be76423e14305873bf5fc09e89d9db86be211a06d71106e"
+  },
+  {
+    "original": "chain/02-night/15-morning.png",
+    "originalSha256": "96eaaba0e2dccbae86d89ac45bba733af58d4f8b7659c0cd76c412ce2610e02a",
+    "preview": "chain/02-night/15-morning.webp",
+    "previewSha256": "f0e3c613c2b936218e4c0953cbfc3014222597635420cb34a7a82560154597b3"
+  },
+  {
+    "original": "chain/02-night/07-camp.png",
+    "originalSha256": "ac7c65ba2273e34da285b8cc063ee93bf06fd88c9346c3b5c83523207d160ea9",
+    "preview": "chain/02-night/07-camp.webp",
+    "previewSha256": "b101c81005fc1de497f9e64b35b395425b36be30f5181caa3a38057f46135894"
+  },
+  {
+    "original": "chain/02-night/14-heart.png",
+    "originalSha256": "7ce5ffc5c1713e80734dce195f40da4d8cb95a4c6866518b1952ec911a3d1042",
+    "preview": "chain/02-night/14-heart.webp",
+    "previewSha256": "b342b3314f3645b000944a2463e0f031ea67ca157a5a1334770c34a4d3e2c903"
+  },
+  {
+    "original": "chain/02-night/05-field-return.png",
+    "originalSha256": "f043b67ff6ef43a976aade9ce91c22f7722062913c1b357c39f7f62bfbfd19d0",
+    "preview": "chain/02-night/05-field-return.webp",
+    "previewSha256": "cd192f79c9d964e468a73335d376e0edca871a3d9c810f7fe1f20174ec3d2620"
+  },
+  {
+    "original": "chain/02-night/05-field-outward.png",
+    "originalSha256": "513dad8acca230740957741528e61a0217a7a8f234e88e238d654378a6287ad9",
+    "preview": "chain/02-night/05-field-outward.webp",
+    "previewSha256": "f550983600ec7f23b033418df09488437a67bb04c23ee39d7d00cd27eec9b861"
+  },
+  {
+    "original": "chain/02-night/05-gathered.png",
+    "originalSha256": "606675f1b3269a86268fa301436d377c599cfbe95c514083c501cb4b137da96a",
+    "preview": "chain/02-night/05-gathered.webp",
+    "previewSha256": "2fbeff8b7de7ba73920c3f2a5ee6eff8802ed480268c4ed980e19f10e19dd8e6"
+  },
+  {
+    "original": "chain/02-night/10-door-opens.png",
+    "originalSha256": "c8d118bdc948180214051a4431b9a1deda208b2574589d0ce29ebcc5775012c5",
+    "preview": "chain/02-night/10-door-opens.webp",
+    "previewSha256": "83fde3a90abddf800d1274b0fe7546e51c59f9ac58dc3aa71c1895e904572c52"
+  },
+  {
+    "original": "chain/02-night/08-wait-until-dusk.png",
+    "originalSha256": "4246eb77918d41a2c567b6ed8e5c01e01e4eb065adaaa96918794d2897b8b57d",
+    "preview": "chain/02-night/08-wait-until-dusk.webp",
+    "previewSha256": "bc1168db4f2cb484a3a04bfa56781ef054132ea8e9f0da3c9f90a8f8e720ae94"
+  },
+  {
+    "original": "chain/02-night/03-ditch-continued.png",
+    "originalSha256": "94849ece1da1beee608ef0d3ba9ef701c5804fff4c2d851e1ab4fa1dc1c6edef",
+    "preview": "chain/02-night/03-ditch-continued.webp",
+    "previewSha256": "14b441101ce55a2cc43e624fcf08bfdeef9aec8d4cc8dd28d8056453fb917af5"
+  },
+  {
+    "original": "chain/02-night/09-fox.png",
+    "originalSha256": "18a37d22dd0d4e90013c982adb566a2548f2476403252327a97fe8f903b7f50e",
+    "preview": "chain/02-night/09-fox.webp",
+    "previewSha256": "d6fb91d08f8b41a4b1e81d38438037aeb230c7837bd8d37ddc2f3e685cf9b5d9"
+  },
+  {
+    "original": "chain/02-night/11-mark.png",
+    "originalSha256": "4b9639fad8357c854ded4a07080bf927cde369801467e18cab92928c17af8b29",
+    "preview": "chain/02-night/11-mark.webp",
+    "previewSha256": "d9028f13dcde1dba45820075abe08868a3381dc7179462aaf3adee4e9160dbef"
+  },
+  {
+    "original": "chain/02-night/01-pond.png",
+    "originalSha256": "bcb6d0948b3962754ecbfb03808d3c7aae1890400c8c498a25b0276812201c88",
+    "preview": "chain/02-night/01-pond.webp",
+    "previewSha256": "19001e90b89ec36d7444f0d0481a4feb2446dd26aa0d5dbea920c1924a74b8b3"
+  },
+  {
+    "original": "chain/02-night/04-brambles.png",
+    "originalSha256": "751f68fa3eb17728b4c8c77348d95160c23e05880e9146d2cd5aec98b70d1aa3",
+    "preview": "chain/02-night/04-brambles.webp",
+    "previewSha256": "5439330f9ca1aed9201ab8313949d675c40f7063b8759cd11f4469060f36e011"
+  },
+  {
+    "original": "chain/02-night/16-tamsin.png",
+    "originalSha256": "5b57c2ab516cb444bcb9be37c9ae6d1f08bcdbca7e307b09f5bba3e3dcabb30c",
+    "preview": "chain/02-night/16-tamsin.webp",
+    "previewSha256": "9c790c9958d64f6e410a1f9838d4ad1ba45ea7f0f7e37fad54f299457f9244fc"
+  },
+  {
+    "original": "chain/03-home/mosslings-observed.png",
+    "originalSha256": "591f012b075c8da0be943ff2baf2e7cd2156b37f76060f8de2d5d2b549bb3a9d",
+    "preview": "chain/03-home/mosslings-observed.webp",
+    "previewSha256": "eb2e3d050799f40a5b490f783f6279081bf2eb4583dc92127b04acc1877fac94"
+  },
+  {
+    "original": "chain/03-home/hobb-job.png",
+    "originalSha256": "c866f38f9ee2fcb7c739130e70af885eec7a9e434c45c0ae6d830bd4b2252fb8",
+    "preview": "chain/03-home/hobb-job.webp",
+    "previewSha256": "4326931c8f11b6f44a1c97944668808bf4333fd2a0fa71bf51bcc69b6b8437bd"
+  },
+  {
+    "original": "chain/03-home/pump-choice.png",
+    "originalSha256": "bbb71c10b78f832806e9bc93441d057cbc6a4d2b55564136b5d7687132bf8fac",
+    "preview": "chain/03-home/pump-choice.webp",
+    "previewSha256": "7306ff6cfd48767838018c92e0c78bdda2367e31a0cd25ad4e74848f527e0589"
+  },
+  {
+    "original": "chain/03-home/gathered-wood.png",
+    "originalSha256": "6ea1d9b4ff2a64269d23ae69a8fdbdcf9f34859a1ddae91ac1d50c356322495d",
+    "preview": "chain/03-home/gathered-wood.webp",
+    "previewSha256": "bda1c6f742ef78a0bddd051a45240384e2ea33f36186261dd9de7457b3f85be8"
+  },
+  {
+    "original": "chain/03-home/hobb-card.png",
+    "originalSha256": "6c69fd55bf25d6c9f8859693978861961e5dc0ceb46b39ed3b3b4d8f92afaddf",
+    "preview": "chain/03-home/hobb-card.webp",
+    "previewSha256": "54170fa88df96e989f429ec4d7e766a9e1e01a45847656d06b948f8dfefb55bf"
+  },
+  {
+    "original": "chain/03-home/19-thistlehog-before.png",
+    "originalSha256": "d8e16f38b331126ad24358527f69ef2d817b754af46b3e99e879194135c4e1d4",
+    "preview": "chain/03-home/19-thistlehog-before.webp",
+    "previewSha256": "095e3f872a71918e737bb1e07ea2de54356c8b4545695c5a7ba28883d65d865c"
+  },
+  {
+    "original": "chain/03-home/19-thistlehog-calm.png",
+    "originalSha256": "a59ba69ad1e392501d0f6705392cd020675838c6d2cce926adcc20925d61af85",
+    "preview": "chain/03-home/19-thistlehog-calm.webp",
+    "previewSha256": "88945482930b29897203e9d2ffe9bbcf31f084dd1e90f81da908534d789509c2"
+  },
+  {
+    "original": "chain/03-home/thistlehog-start.png",
+    "originalSha256": "346b8988ec52fd9e322221a70edd0d92d3ccce60516749e1907a58338cc1a885",
+    "preview": "chain/03-home/thistlehog-start.webp",
+    "previewSha256": "1fb3025fff6e22cc880b606580ae62c59d5830bbc2238369363503af0b3df90d"
+  },
+  {
+    "original": "chain/03-home/16-blessing.png",
+    "originalSha256": "d4fc6c202ab785f0d167b394bc833a8bce0759f9ff3bf9fc5c81c93320420333",
+    "preview": "chain/03-home/16-blessing.webp",
+    "previewSha256": "0ba161e43517a74db2432f3a1f62e301ef8ebeaccc3b59c34328a1d8bb68f7a4"
+  },
+  {
+    "original": "chain/03-home/dax-card.png",
+    "originalSha256": "2a7d321aec142a37d78271c6b7452bf77abbcfe935c26d5d218e20dc1292cfd5",
+    "preview": "chain/03-home/dax-card.webp",
+    "previewSha256": "538df24ffaa1ea2a1814adf0465f8d2c7e9bc08c9a8928784be70aaf1d9d6f42"
+  },
+  {
+    "original": "chain/03-home/roof-and-beds.png",
+    "originalSha256": "feb48f0d503d07339543d97a0664083ea6310fbea80ea7e8b0cf169e0f7c3c02",
+    "preview": "chain/03-home/roof-and-beds.webp",
+    "previewSha256": "b37d0b88b5cfd7d409f5eab710b68eb905e4601f1da1a74f83066949579000c2"
+  },
+  {
+    "original": "chain/03-home/meal.png",
+    "originalSha256": "e6bf215b88e781113147575069f6aae9fc3b72c76a870a68fd6c71e25a0a307c",
+    "preview": "chain/03-home/meal.webp",
+    "previewSha256": "08705b32e99c8df442230afb8c9ea1cc78a9e6d46efaee5bce89a56c16ce3ec7"
+  },
+  {
+    "original": "chain/03-home/18-hobb-dax.png",
+    "originalSha256": "a718153717b7092a6788af2148ffea19f1a24942fc2e19b8b5b1c53fe9fd635e",
+    "preview": "chain/03-home/18-hobb-dax.webp",
+    "previewSha256": "f5f99ba0cdcd9088e11c3c29b8915ee2cba179b4c77634d0d540ac36fbeb5f7b"
+  },
+  {
+    "original": "chain/03-home/17-custodian.png",
+    "originalSha256": "a591d315e21493b44d76fe17b50de263b52bde1560f6c94ac3d7a5dbae889c3c",
+    "preview": "chain/03-home/17-custodian.webp",
+    "previewSha256": "15a7d46aa9d9013d43b35b6048bc2b98514816059dadc44c1eafbb2edde872a2"
+  },
+  {
+    "original": "chain/03-home/dax-job.png",
+    "originalSha256": "78196ea1f063d2458a8957a2c211221e75039b3fd35c709433388da707697b87",
+    "preview": "chain/03-home/dax-job.webp",
+    "previewSha256": "02e136fc7d3894485636e8fe07f4df79089f7379343ed11d5751b283be55ba6d"
+  },
+  {
+    "original": "chain/03-home/construction.png",
+    "originalSha256": "a912e5794fe43e6cce9f982d1c5b73f90958bc8751f254777ff33b7c179f6b17",
+    "preview": "chain/03-home/construction.webp",
+    "previewSha256": "09996fb0cf03a780dae520dbccf86bec95b0d2341350bf5fc36ec2b7bfc1066e"
+  },
+  {
+    "original": "chain/03-home/kitchen-built.png",
+    "originalSha256": "bb203b04dc001d3d8fc3fff09197e7eb20540712925a65504b4f3ae8e0adcb37",
+    "preview": "chain/03-home/kitchen-built.webp",
+    "previewSha256": "0520c06d94574f97c0b46703920f63ef788f22c495913d8282a86c62d43f1d09"
+  },
+  {
+    "original": "chain/03-home/pump-crated.png",
+    "originalSha256": "3605a49bee9b193f4c46963dcc127ecb0344b2bcb2c38635f8011fd5d21b09b9",
+    "preview": "chain/03-home/pump-crated.webp",
+    "previewSha256": "baf90b25ed4be28171527b3e1d8dc6bf93688971c1d0909f1d023b0778f34e3b"
+  },
+  {
+    "original": "chain/03-home/continued.png",
+    "originalSha256": "8d0bef7e884b1b2e7870aa65f518997dd7de3d2145e2f66386dbb1e5880d6dc5",
+    "preview": "chain/03-home/continued.webp",
+    "previewSha256": "850f7eec1663a83bd889445fe2d85abcbadda4fe0199acfe911f2a12cd54dc75"
+  },
+  {
+    "original": "chain/04-grey/01-fox-cue.png",
+    "originalSha256": "12019dff859bb43b4ce7b141f9da6965bd49fba80bd1c8718965299a6d73c403",
+    "preview": "chain/04-grey/01-fox-cue.webp",
+    "previewSha256": "1b2551ce492cf7b00252940c888e32b0af89f978d83e75dba9d1cde1319d8f74"
+  },
+  {
+    "original": "copper-bed/11-carrot.png",
+    "originalSha256": "cc44fd779961e8b053423aaef0a31f8a7ffa3efcdd80ac26a5639f46e533bf38",
+    "preview": "copper-bed/11-carrot.webp",
+    "previewSha256": "035392ffb2489cec68ba6a40fd08178086778c1f9ac1cb2e8c24a856cebae241"
+  },
+  {
+    "original": "copper-bed/13-ring.png",
+    "originalSha256": "a2661c67cd1223b549b4f10c522df4bb3d92668ae0f8c0f3ddada38e8f1c18a7",
+    "preview": "copper-bed/13-ring.webp",
+    "previewSha256": "25b0a011d41eda3ab050b3109d52493f7faa3d835cc5a12021a79198b9fe5810"
+  },
+  {
+    "original": "copper-bed/failed.png",
+    "originalSha256": "b9f69d7a663ee457c51224ea58cb60d97ab0f65bcd16d072f1dba01064bded7e",
+    "preview": "copper-bed/failed.webp",
+    "previewSha256": "cb99957153f85381d305286106b6ee690a088a0716f97a2669701f6fefdf01fd"
+  },
+  {
+    "original": "copper-bed/17-give.png",
+    "originalSha256": "d8646e21926783a6e22f6d6b192abf6a5a4d45af31c2bcc18cb370a4da1490a9",
+    "preview": "copper-bed/17-give.webp",
+    "previewSha256": "45c7380200d2e2bba85e6de509f1376fa372551c009088dd4dd9a826f57abddf"
+  },
+  {
+    "original": "copper-bed/18-binding-before.png",
+    "originalSha256": "74468f241f73949b4c08aaf1fb3ea3bd6e148ae53320306ad8c9a6d8a538535b",
+    "preview": "copper-bed/18-binding-before.webp",
+    "previewSha256": "b45dfdc2b2c313b8e2bca9ae7b1d6893921146076bf9ea814156c07f13bfa4f6"
+  },
+  {
+    "original": "copper-bed/15-copper.png",
+    "originalSha256": "3dd3f77c6988d1c225399219544c94e757bc8bbb2e0fa039e9f01a0af1abf42c",
+    "preview": "copper-bed/15-copper.webp",
+    "previewSha256": "bb86cdb76d348df92e8c272032e3af739420784d327199e28d0d20f65b042aee"
+  },
+  {
+    "original": "copper-bed/16-pre-choice.png",
+    "originalSha256": "8f039745e45dfe82e6137698c62827b7383ad72dc05e7e5693c567c42bbe4081",
+    "preview": "copper-bed/16-pre-choice.webp",
+    "previewSha256": "41ac9b3a50eb7fdcc50fd2cc53faee365ba7ab008d07cbbfd7a376087f748f51"
+  },
+  {
+    "original": "copper-bed/12-stones.png",
+    "originalSha256": "9273268b7b0914ad511c9f7ab3211eb04f1e2c4575567f79ca343d2ef72d791b",
+    "preview": "copper-bed/12-stones.webp",
+    "previewSha256": "7f3938ac9012f9f2ef9e2f97551b5f7044b707c8304e4ea3b4c1cbb17c75b90b"
+  },
+  {
+    "original": "copper-bed/14-burrower.png",
+    "originalSha256": "d655d48ce0a7ac73d5f5b0573dce10cdaa386f5b154e42273a2921172423f3aa",
+    "preview": "copper-bed/14-burrower.webp",
+    "previewSha256": "46ba23aab05a40c330c78501b28c1e4fc084621d9987575b95fccd0dc46a78d7"
+  },
+  {
+    "original": "copper-east/failed.png",
+    "originalSha256": "26b6751388cc1eb4ff2055dcc77a7d241bfcf45144532f359462a41970a69ce4",
+    "preview": "copper-east/failed.webp",
+    "previewSha256": "53548dbba92d182b58fef8bd929e93bcb5bf3ecb55a21796667df44b7b227043"
+  },
+  {
+    "original": "copper-east/04-post.png",
+    "originalSha256": "98d1a8717992a962233cf97875bc7a1068e9167044e9f0d01eabef741a4604fe",
+    "preview": "copper-east/04-post.webp",
+    "previewSha256": "c867c47cf673c9c61d12f07de9b3d5598d6542408b784d070efc39e22e2bd7b3"
+  },
+  {
+    "original": "copper-east/05-quill.png",
+    "originalSha256": "630f39c3c257e07b4a44b43aa4a00cf898e5475438f90c90a3ee5751856b0197",
+    "preview": "copper-east/05-quill.webp",
+    "previewSha256": "8cd98736e721dc70a3799c0118963bfa7239d254d0ddc4a642e8bd2d11b09801"
+  },
+  {
+    "original": "copper-east/09-hedge-planted.png",
+    "originalSha256": "6193b84577da4583f0a242d53dc80f3a6d3a0d55bb52a7396a61632996a3c38d",
+    "preview": "copper-east/09-hedge-planted.webp",
+    "previewSha256": "cb7ab88655706e58ccddd38bdcbc0080a8cf81635a67506ea36b0e2bcf7b7f9b"
+  },
+  {
+    "original": "copper-quill/failed.png",
+    "originalSha256": "801671825f4147e9c4c3386a1c67e655b842758aefd9a95586a292d133c6ea46",
+    "preview": "copper-quill/failed.webp",
+    "previewSha256": "a229467c2455886c94cc66a4ecbd7edc97b080cfd34018efb0522ae33a3f1496"
+  },
+  {
+    "original": "copper-quill/04-post.png",
+    "originalSha256": "810db9c9cc7e3eadd55316342de4bdf091880e972a4613495ec2eb37067dd1ed",
+    "preview": "copper-quill/04-post.webp",
+    "previewSha256": "38ef3cfb4bb1e839d56c1d5cd509686a4de67878ca9efedae168c4a245d3b0a5"
+  },
+  {
+    "original": "copper-post/failed.png",
+    "originalSha256": "eeea7abc5285742a21485515eb1fd37b15a72d068f9496dfc174830fd3b891e3",
+    "preview": "copper-post/failed.webp",
+    "previewSha256": "abd651cb1997d27341a273cc88265fb566513a7d9b99dd8392fe0f02f8ecbc84"
+  },
+  {
+    "original": "copper-click/failed.png",
+    "originalSha256": "7031d7d419856e6c57bb9633b4f0fdcd0bf47e9fdaed4695844a8d266f84ab71",
+    "preview": "copper-click/failed.webp",
+    "previewSha256": "8becb4e132fc2470638c54eb25b2230f7d3c088a47418b7818c5ac309d77329c"
+  },
+  {
+    "original": "copper-click/04-post.png",
+    "originalSha256": "4440651e40dbf32f47df8062b6ed5b9896453f91b714621554cda1f961e65c2d",
+    "preview": "copper-click/04-post.webp",
+    "previewSha256": "bb3f3d0cee2523727b993d00117e4c4061595fd0ae2e10b21b5ce8d9c4e0ef88"
+  },
+  {
+    "original": "copper-diagnostic/failed.png",
+    "originalSha256": "127bd98223f49c31d2cc7768185608fce96748bc8286dad0d3a188efc1878c59",
+    "preview": "copper-diagnostic/failed.webp",
+    "previewSha256": "5caefbe9d442123bd00d364f6d76c2b8ca0c57e5e34b57acc4f46a9925da24c2"
+  },
+  {
+    "original": "dax-return/18-binding-before.png",
+    "originalSha256": "6ab60ef66e988673ecec67779d13d9f51c4b689450bb89e3588485383938723f",
+    "preview": "dax-return/18-binding-before.webp",
+    "previewSha256": "e0e41bdd077228a92e79c32a7bac96fbd3a62f890c491cf912466d4fd32ad72f"
+  },
+  {
+    "original": "dax-return/20-home.png",
+    "originalSha256": "bb636a816e23788058d2f8a3f15ce8db5046e015b4665d56f939ebff4a2dfe85",
+    "preview": "dax-return/20-home.webp",
+    "previewSha256": "7ff6cd7045d628a25f1df444b784e8d662e30bd3daec0539d2c61effb9809513"
+  },
+  {
+    "original": "dax-return/19-copper-gear.png",
+    "originalSha256": "ee7348d80b546fff1a631762abfb1325552c0f85ac8b85d515257a47c5578cb5",
+    "preview": "dax-return/19-copper-gear.webp",
+    "previewSha256": "44a8e21bd039c0254fe04b78229b96b0f162ad591891ef0f2384fa0478b57c11"
+  },
+  {
+    "original": "fresh/copper-final/01-settled-home.png",
+    "originalSha256": "bf475a4f00389e6712f41a91d0618c6273defbc318075cba702a75f3d9c570c7",
+    "preview": "fresh/copper-final/01-settled-home.webp",
+    "previewSha256": "3a4664f8d31b23487d3ccaad6e5660a4593b9f83098011f84eecfdd90354ac9a"
+  },
+  {
+    "original": "fresh/copper-final/dax-yard-line-1.png",
+    "originalSha256": "07fa25a799b480c0161037f1709c0fc7352ff30a1428d66e45a581e45c3dfa45",
+    "preview": "fresh/copper-final/dax-yard-line-1.webp",
+    "previewSha256": "87f21ea65745328e5384b0c644c19d96cec8e542d210c25dbd6b2be28b62021e"
+  },
+  {
+    "original": "fresh/copper-final/11-carrot.png",
+    "originalSha256": "7c4e76a4d32133ee90b01e9eb4711db835ac4b2b057de4c84f4103123f502aee",
+    "preview": "fresh/copper-final/11-carrot.webp",
+    "previewSha256": "3045ada3105481ffed8ae8467a38afada02e0617fda9be2d98b8fc20239dee4e"
+  },
+  {
+    "original": "fresh/copper-final/02-jacket-before.png",
+    "originalSha256": "51223cb8f52949c15886a0e6476f3daa12f14cff675d5efa6fafdd4bcf4e7251",
+    "preview": "fresh/copper-final/02-jacket-before.webp",
+    "previewSha256": "0ab553fde5ad61818ec4ed4cd214c5b015209d5c966d72bca19861c58b99a15f"
+  },
+  {
+    "original": "fresh/copper-final/13-ring.png",
+    "originalSha256": "854d6dfe275164438c7a1d0abf9d5471c01453c4d224a7757f4be6b462f55df1",
+    "preview": "fresh/copper-final/13-ring.webp",
+    "previewSha256": "f97619b977dac8ecd488113f42898a226b0335a3cf2e4c1576d98186f1b904ad"
+  },
+  {
+    "original": "fresh/copper-final/10-hedge-seeds.png",
+    "originalSha256": "e50ca7bc70077c7dfd4b9d71d2d354fb33271b3911d48a765c87a83e54b9cf14",
+    "preview": "fresh/copper-final/10-hedge-seeds.webp",
+    "previewSha256": "e459954cbc5fb54a8203637aa4ae7f3b7c4923c380ce6f46d255c50dad6b4d99"
+  },
+  {
+    "original": "fresh/copper-final/dax-yard-line-0.png",
+    "originalSha256": "72e62ced15385e60163dec26589a3b70399fcf9313020dae46afb53fe26d1a39",
+    "preview": "fresh/copper-final/dax-yard-line-0.webp",
+    "previewSha256": "a27c36d4cd61fe3f87d0567ab48055c8648c267a0f8b8e3034dc039f6dc3e625"
+  },
+  {
+    "original": "fresh/copper-final/06-middle-continued.png",
+    "originalSha256": "e958961ac41f1c547d980f1a5c8e474a099df19c7e5e19ce6e68af3f92455a42",
+    "preview": "fresh/copper-final/06-middle-continued.webp",
+    "previewSha256": "dbb428361544c3d2d842bba78a896c9f4d1a240873e9ee13bf40548ee14aefbc"
+  },
+  {
+    "original": "fresh/copper-final/03-jacket-made.png",
+    "originalSha256": "aadef235f404e351d09b89320d17a61603f6760f95889ea755bfd1c404997fb7",
+    "preview": "fresh/copper-final/03-jacket-made.webp",
+    "previewSha256": "f50fd2fc27861a2bc3e548ef8ff4a7381f80854083819097129828995f45a1ee"
+  },
+  {
+    "original": "fresh/copper-final/17-give.png",
+    "originalSha256": "0a50d4608a0d31c91a627d2b1f2d3a945c59142f8ee361c9ed4a6d08f9abb62d",
+    "preview": "fresh/copper-final/17-give.webp",
+    "previewSha256": "74658776600c6cf3a6f939b6bb0f2a3470e41fb97a41c4a09964f30cc365361d"
+  },
+  {
+    "original": "fresh/copper-final/08-berries.png",
+    "originalSha256": "59acc660b6f8f2209a4b62df53199f6f30a3346a7dd8bf90756a4a1e69055264",
+    "preview": "fresh/copper-final/08-berries.webp",
+    "previewSha256": "18c2363e1ea6314d467fb796aa345886fb79de4cd9729fab89102a57c348fcb3"
+  },
+  {
+    "original": "fresh/copper-final/18-binding-before.png",
+    "originalSha256": "7931e22ae5425aac6d0ef06f732dcbcff53991ca13411071acfca45e322cb951",
+    "preview": "fresh/copper-final/18-binding-before.webp",
+    "previewSha256": "5230db6de1576f8b3be265d10c3284ec726c831dcc2c4108ea5b83deca918be5"
+  },
+  {
+    "original": "fresh/copper-final/15-copper.png",
+    "originalSha256": "c61862c5e672c8ce28d54f9ec9743e413d8068873824cce9f073b42ec5a3ddbd",
+    "preview": "fresh/copper-final/15-copper.webp",
+    "previewSha256": "ff60cac6d04c9750c2b22b55424dd04a21ed41bbb0086788a9c245aa855b1a2a"
+  },
+  {
+    "original": "fresh/copper-final/visitor-pelt.png",
+    "originalSha256": "7c771a02d04f59413009b9280f40224d437134a0a0f4180cd207941c78c56208",
+    "preview": "fresh/copper-final/visitor-pelt.webp",
+    "previewSha256": "0a01b44f3ebbd5d3296d157a1ee3f75c67d7cbc9f4589fe2b7fea668829d6dda"
+  },
+  {
+    "original": "fresh/copper-final/04-post.png",
+    "originalSha256": "7b2ec4f37f756a07bc3999274ba00c38ba9037161ad0d0ca78d211b01a9603aa",
+    "preview": "fresh/copper-final/04-post.webp",
+    "previewSha256": "b5dd85ed374c8652a950e7bc1e7bdc4675b501b624f0004ad38cf50e527fb032"
+  },
+  {
+    "original": "fresh/copper-final/20-home.png",
+    "originalSha256": "26b068a08cc739035d97e1267a1f6ce66a849ab42561ada27894eafe90258438",
+    "preview": "fresh/copper-final/20-home.webp",
+    "previewSha256": "3d2299a952517dbd642d4a21b824184c328b19e77f1dcdb7e86b3028d0845421"
+  },
+  {
+    "original": "fresh/copper-final/05-quill.png",
+    "originalSha256": "fb7fdd92c7cf3a74c1a84567fddfe8ed9ee5c1f940ec9e40aa26f6858303aa5c",
+    "preview": "fresh/copper-final/05-quill.webp",
+    "previewSha256": "c0ff0267fbb41187ad153a3bd02b57a84ad2c1c8730e79206fd875cf78434d9b"
+  },
+  {
+    "original": "fresh/copper-final/dax-yard.png",
+    "originalSha256": "cde36328a54a0888805ecb5e15093fbdb2189bbbeb900c051f779da57eeb6d25",
+    "preview": "fresh/copper-final/dax-yard.webp",
+    "previewSha256": "97ade310f97cc3d13814b607e980b35cfd5ff3b43902e88a51034079e247e6ec"
+  },
+  {
+    "original": "fresh/copper-final/12-stones.png",
+    "originalSha256": "73cb3e0c614aefc921e7172eadb18ac78d6238b1bb1664de93c014da25ab4b29",
+    "preview": "fresh/copper-final/12-stones.webp",
+    "previewSha256": "789f14c64704280e89df1ec4d2112c91d7fc386da4dfa743ce884775e4d6eb71"
+  },
+  {
+    "original": "fresh/copper-final/visitor-strip.png",
+    "originalSha256": "d42c60eab9db85dcbc6e8a75346a397a85e038ee85bfb66e5c5f10f3238a958b",
+    "preview": "fresh/copper-final/visitor-strip.webp",
+    "previewSha256": "a0154b3a198605b3575dd9fbaa0d78b51afdd5213995235e7b92b2803288fb18"
+  },
+  {
+    "original": "fresh/copper-final/07-equipped-strip.png",
+    "originalSha256": "a641dc836e33b8abacfe70373f4218f206f9ee3063462db66e84689066c656da",
+    "preview": "fresh/copper-final/07-equipped-strip.webp",
+    "previewSha256": "b4be0c132a5b843a5b8d29aee9cbfbdc2a99618621aef122b6a749e422693332"
+  },
+  {
+    "original": "fresh/copper-final/14-burrower.png",
+    "originalSha256": "ffea97efad65a2c44273ace0ef707b21fe8276cc66e9ec181c26f5cc901c916c",
+    "preview": "fresh/copper-final/14-burrower.webp",
+    "previewSha256": "da8f09fcda2806f7160d62fd607aa4db37df9e01b3fdd1fab819931c5c6c118a"
+  },
+  {
+    "original": "fresh/copper-final/09-hedge-planted.png",
+    "originalSha256": "46d8554976170ef7f538c1f8eedd3a744e73961c0215e095239c847561f640bf",
+    "preview": "fresh/copper-final/09-hedge-planted.webp",
+    "previewSha256": "189f6e722f43287eb00bd336e0eb8a96c4126f66086a8770642cff8c3b38cdcd"
+  }
+]
