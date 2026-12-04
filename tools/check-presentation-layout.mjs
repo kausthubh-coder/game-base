@@ -15,7 +15,7 @@ const errors = [];
 async function labels(page) {
   const layout = await page.evaluate(() => {
     const nodes = [...document.querySelectorAll('.hp-tag,.fm-tag[data-farm]')].filter(
-      (e) => e.getBoundingClientRect().width && getComputedStyle(e).display !== 'none',
+      (e) => e.getBoundingClientRect().width && getComputedStyle(e).visibility !== 'hidden',
     );
     const rect = (e) => {
       const r = e.getBoundingClientRect();
@@ -39,6 +39,11 @@ async function labels(page) {
         if (overlap(a, b)) failures.push('labels overlap ' + a.text + ' / ' + b.text);
       for (const b of hud) if (overlap(a, b)) failures.push('HUD overlap ' + a.text);
     });
+    const prompt = document.querySelector('.gu-prompt');
+    const active = window.__game.view.game.systems.interact.nearest()?.id;
+    if (prompt?.getBoundingClientRect().width && active?.startsWith('farm:') &&
+        !nodes.some(el => el.dataset.farm === active.slice(5)))
+      failures.push('active farm tag missing ' + active);
     return { boxes, hud, failures };
   });
   const tags = await page.locator(farmTagSelector).evaluateAll(readFarmTags);
