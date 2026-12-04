@@ -30,6 +30,7 @@ import { comeUpOn } from '../farming-lab/burrower.sim.ts';
 import { BEE, BURROWER, FOX, FROG, GEARLING, LANTERNFLY, LIGHT, MOSS, ROOTSNARE, THISTLEHOG, steps } from '../farming-lab/numbers.sim.ts';
 import { wheelTurns } from '../farming-lab/parts.sim.ts';
 import { ITEMS, type Actor, type Item, type Species } from '../farming-lab/state.sim.ts';
+import { touchDevice } from '../shell/keys.ts';
 import { spriteHeight } from '../shell/art.ts';
 import type { GameView, ScreenPoint } from '../shell/view.ts';
 import { bookOf } from '../uiview/book.ts';
@@ -40,7 +41,7 @@ import { addStyle } from '../uiview/theme.ts';
 const CELLS = 16, SIDE = 32;
 const BLOB = 0, RING = 1, OUTLINE = 2, BUBBLE = 3, NEED0 = 4, HAND = 11, STARTLE = 12, PUFF = 13, KEY0 = 14, QUILL0 = 17, VINE0 = 20;
 const DAMP = 23, DAMP_GRASS = 24, STONE_DAMP = 25, MOSS_CELL = 26, CHURNED = 27, STUBBLE = 28, POOL = 29;
-const THISTLE_PIC = 30, FLOWER_PIC = 31, WHEEL_PIC = 32, GOODS = 33;
+const THISTLE_PIC = 30, FLOWER_PIC = 31, WHEEL_PIC = 32, REEDS = 33, LEAVES = 34, HEDGE = 35, BERRIES = 36, GOODS = 37;
 /** The vertex shader draws a negative cell as an overhead cue. */
 const overhead = (cell: number) => -cell - 1;
 /** The need pictures of the `farm-cues` sheet, in the order of the bubble cells. */
@@ -288,6 +289,29 @@ export function install(view: GameView): void {
         pen2d.fillStyle = '#714626'; pen2d.fillRect(x + 14, y + 9, 5, 5);
       }
     }
+    // Reeds have tall brown heads. Grazed or drained plants keep their leaves; off the tilled beds a hedge
+    // uses the same silhouette bare and in fruit. On tilled beds the crop view draws the berry bush sheet.
+    for (const cell of [REEDS, LEAVES, HEDGE, BERRIES]) {
+      const x = cellX(cell), y = cellY(cell);
+      if (cell === REEDS) {
+        for (let k = 0; k < 4; k++) {
+          const px = x + 5 + k * 6, py = y + 2 + (k % 3) * 3;
+          pen2d.fillStyle = '#647634'; pen2d.fillRect(px, py + 6, 2, y + 32 - py - 6);
+          pen2d.fillStyle = '#6b4826'; pen2d.fillRect(px - 1, py, 4, 9);
+        }
+      } else {
+        const bush = cell !== LEAVES;
+        pen2d.fillStyle = '#334d29'; pen2d.fillRect(x + 14, y + 18, 4, 14);
+        for (let k = 0; k < 5; k++) {
+          const px = x + 2 + k * 5, py = y + 11 + Math.abs(2 - k) * 3;
+          pen2d.fillStyle = k % 2 ? '#577d38' : '#78974a';
+          pen2d.fillRect(px, py, bush ? 9 : 6, bush ? 10 : 5);
+          if (cell === BERRIES) {
+            pen2d.fillStyle = '#aa4246'; pen2d.fillRect(px + 2, py + 2, 4, 4);
+          }
+        }
+      }
+    }
     x = cellX(WHEEL_PIC); y = cellY(WHEEL_PIC);
     pen2d.strokeStyle = '#75502f'; pen2d.lineWidth = 3;
     pen2d.beginPath(); pen2d.arc(x + 16, y + 16, 11, 0, Math.PI * 2);
@@ -420,7 +444,7 @@ export function install(view: GameView): void {
   decals.renderOrder = 2;
   group.add(decals);
   function sizeDecals(reach: number) {
-    const cap = 2 * (2 * reach + 1) ** 2;
+    const cap = 5 * (2 * reach + 1) ** 2; // Up to three soil layers and two plant cards per tile.
     if (cap === decalCap) return;
     decalCap = cap;
     decalPos = new Float32Array(cap * 12);
@@ -470,6 +494,9 @@ export function install(view: GameView): void {
     decalPos[p + 4] = (smooth ? groundNear(x1, z0, top) : top) + LIFT;
     decalPos[p + 7] = (smooth ? groundNear(x0, z1, top) : top) + LIFT;
     decalPos[p + 10] = (smooth ? groundNear(x1, z1, top) : top) + LIFT;
+    quadInk(k, cell, alpha, tileU, tileV, tiles);
+  }
+  function quadInk(k: number, cell: number, alpha: number, tileU = 0, tileV = 0, tiles = 1) {
     const span = (SIDE - 1) / tiles;
     const u0 = (cellX(cell) + 0.5 + tileU * span) / canvas.width, u1 = u0 + span / canvas.width;
     const v0 = 1 - (cellY(cell) + SIDE - 0.5 - tileV * span) / canvas.height, v1 = v0 + span / canvas.height;
@@ -482,7 +509,6 @@ export function install(view: GameView): void {
   }
   let decalsAt = -Infinity, decalsX = NaN, decalsZ = NaN;
   function drawGround(b: Board, cx: number, cz: number) {
-    decalCount = 0;
     const { s, land } = b.run;
     const { width, depth, x0, z0 } = b.grid;
     const reach = q.farmlandReach;
@@ -518,6 +544,41 @@ export function install(view: GameView): void {
             wx - b.colX(closest) + LIGHT.lampRadius, wz - b.colZ(closest) + LIGHT.lampRadius, 2 * LIGHT.lampRadius + 1);
         }
       }
+  }
+
+  /** Board plants share the decal buffer. When S8 supplies the ground the plant cards still stand on their tiles. */
+  function drawPlants(b: Board, cx: number, cz: number) {
+    const reach = q.farmlandReach, { width, depth, x0, z0 } = b.grid;
+    const x1 = Math.min(x0 + width - 1, Math.floor(cx) + reach), z1 = Math.min(z0 + depth - 1, Math.floor(cz) + reach);
+    for (let z = Math.max(z0, Math.floor(cz) - reach); z <= z1; z++) {
+      for (let x = Math.max(x0, Math.floor(cx) - reach); x <= x1; x++) {
+        const t = b.run.s.tiles[(z - z0) * width + x - x0];
+        let cell: number, height: number;
+        switch (t.plant) {
+          case 'thistle': cell = t.stage ? THISTLE_PIC : LEAVES; height = t.stage ? 0.95 : 0.45; break;
+          case 'flower': cell = t.stage && !t.timer ? FLOWER_PIC : LEAVES; height = t.stage ? 0.8 : 0.45; break;
+          case 'reeds': cell = REEDS; height = 1.25; break;
+          case 'hedge':
+            if (t.surface === 'soil' || t.surface === 'ditch') continue; // Already in crops.all().
+            cell = t.stage ? BERRIES : HEDGE; height = 1.2; break;
+          default: continue;
+        }
+        const y = groundNear(x + 0.5, z + 0.5, t.h + 1);
+        for (let side = 0; side < 2; side++) {
+          if (decalCount === decalCap) return;
+          const k = decalCount++, j = k * 12, za = z + (side ? 0.85 : 0.15), zb = z + (side ? 0.15 : 0.85);
+          decalPos[j] = decalPos[j + 6] = x + 0.15;
+          decalPos[j + 3] = decalPos[j + 9] = x + 0.85;
+          decalPos[j + 2] = decalPos[j + 8] = za;
+          decalPos[j + 5] = decalPos[j + 11] = zb;
+          decalPos[j + 1] = decalPos[j + 4] = y + height;
+          decalPos[j + 7] = decalPos[j + 10] = y;
+          quadInk(k, cell, 1);
+        }
+      }
+    }
+  }
+  function commitQuads() {
     decalGeometry.setDrawRange(0, decalCount * 6);
     for (const name of ['position', 'uv', 'opacity'] as const) {
       const attr = decalGeometry.getAttribute(name) as THREE.BufferAttribute;
@@ -674,7 +735,7 @@ export function install(view: GameView): void {
   // ------------------------------------------------------------------------------------------------ the lens
   const lensKey = document.createElement('div');
   lensKey.className = 'fl-lens-key';
-  lensKey.innerHTML = '<kbd>X</kbd>Hold to read the land';
+  lensKey.innerHTML = touchDevice() ? 'Hold a tile to read it' : '<kbd>X</kbd>Hold to read the land';
   lensKey.style.display = 'none';
   const lens = document.createElement('div');
   lens.className = 'fl-lens';
@@ -690,7 +751,30 @@ export function install(view: GameView): void {
     lensRead = -Infinity;
   });
   window.addEventListener('keyup', (e) => { if (e.code === 'KeyX') lensHeld = false; });
-  window.addEventListener('blur', () => { lensHeld = false; });
+  // The first touch already aims; a stationary hold reads that tile. A pan, another finger, or a tool stroke
+  // keeps the ordinary touch control. Releasing the finger closes the lens, just as releasing X does.
+  let touchId = -1, touchX = 0, touchY = 0, timer = 0, touchHeld = false;
+  function endTouch() {
+    window.clearTimeout(timer);
+    touchId = -1;
+    touchHeld = false;
+  }
+  view.canvas.addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'touch') return;
+    endTouch();
+    if (!e.isPrimary || view.keys.primary || sys.build?.active || !view.started || view.paused || book.covered || game.player.busy) return;
+    touchId = e.pointerId;
+    touchX = e.clientX; touchY = e.clientY;
+    timer = window.setTimeout(() => { touchHeld = true; lensRead = -Infinity; }, 400);
+  });
+  window.addEventListener('pointermove', e => {
+    if (e.pointerId === touchId && Math.hypot(e.clientX - touchX, e.clientY - touchY) > 8) endTouch();
+  });
+  const releaseTouch = (e: PointerEvent) => { if (e.pointerId === touchId) endTouch(); };
+  window.addEventListener('pointerup', releaseTouch);
+  window.addEventListener('pointercancel', releaseTouch);
+  view.canvas.addEventListener('lostpointercapture', releaseTouch);
+  window.addEventListener('blur', () => { lensHeld = false; endTouch(); });
   const point: ScreenPoint = { x: 0, y: 0 }, other: ScreenPoint = { x: 0, y: 0 };
   // Keep the four pictures and the needs list mounted while the pointer moves between tiles.
   const heading = document.createElement('h3');
@@ -870,7 +954,10 @@ export function install(view: GameView): void {
       decalsAt = time;
       decalsX = me.x;
       decalsZ = me.z;
+      decalCount = 0;
       drawGround(b, me.x, me.z);
+      drawPlants(b, me.x, me.z);
+      commitQuads();
     }
 
     const cam = view.ctx.camera;
@@ -1016,8 +1103,10 @@ export function install(view: GameView): void {
 
     // The lens: the hero's aimed tile, or the one they stand on.
     const open = !book.menuOpen && !book.covered && !game.player.busy;
-    lensKey.style.display = open && !lensHeld && b.index(me.x, me.z) >= 0 ? '' : 'none';
-    if (lensHeld && open) {
+    if (touchId >= 0 && (!open || view.paused || view.keys.primary || sys.build?.active)) endTouch();
+    const reading = touchHeld || lensHeld;
+    lensKey.style.display = open && !reading && b.index(me.x, me.z) >= 0 ? '' : 'none';
+    if (reading && open) {
       const i = tileUnderLens(b);
       if (i >= 0) {
         const top = s.tiles[i].h + 1;
