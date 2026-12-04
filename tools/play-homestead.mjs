@@ -126,7 +126,7 @@ function film(name) {
   let on = true, n = 0;
   const dir = resolve(out, 'film-' + name);
   mkdirSync(dir, { recursive: true });
-  const loop = (async () => { while (on) { try { await page.screenshot({ path: resolve(dir, String(n++).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 55 }); } catch {} await new Promise(r => setTimeout(r, 250)); } })();
+  const loop = (async () => { while (on) { try { await page.screenshot({ path: resolve(dir, String(n++).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 55 }); } catch { break; } await new Promise(r => setTimeout(r, 250)); } })();
   return async () => {
     on = false; await loop;
     const made = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '4', '-i', resolve(dir, '%04d.jpg'), '-vf', 'scale=960:-2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', resolve(out, 'film-' + name + '.mp4')]);
