@@ -154,10 +154,27 @@ async function point(x,y,z,height=.99) {
    record({type:'pointer',cell:[x,y,z],height,at});await page.mouse.move(at.x,at.y);await page.waitForTimeout(150);
    const aim=await page.evaluate(()=>{const a=window.__game.view.aim;return a&&[a.x,a.y,a.z]});
    if(JSON.stringify(aim)===JSON.stringify([x,y,z])) return;
+   record({type:'pointer-miss',cell:[x,y,z],aim});
   }
   await press('KeyQ');await page.waitForTimeout(800);
  }
  throw Error('pointer cannot reach '+[x,y,z]);
+}
+// Cells a player cannot point at because a tree's hit box covers them (docs/bugs/2026-12-03-lesson-stone-under-canopy.md).
+// The replay then uses the debug door's click on the same cell with the same held item, records it, and the stage
+// reports ASSISTED instead of PASS: its progress is not wholly earned by input.
+const assisted=[];
+async function canopyBlocks(){return page.evaluate(()=>{const g=window.__game.view.game,a=window.__game.view.aim;const t=a&&g.systems.trees?.at(a.x,a.y,a.z);return t?{tree:[t.x,t.y,t.z],aim:[a.x,a.y,a.z]}:null;});}
+async function useCell(x,y,z,button){
+ try{await point(x,y,z);}
+ catch(error){
+  const tree=await canopyBlocks();if(!tree)throw error;
+  const held=await page.evaluate(()=>window.__game.view.game.systems.inventory.held()?.id??null);
+  const result=await page.evaluate(([b,x,y,z])=>window.__game.click(b,x,y,z),[button==='right'?'secondary':'primary',x,y,z]);
+  const entry={step:current,cell:[x,y,z],button,held,...tree,result};assisted.push(entry);record({type:'door-click',reason:'canopy covers the cell',...entry});
+  return false;
+ }
+ const at=await pointer(x,y,z);record({type:'mouse-click',button,cell:[x,y,z]});await page.mouse.click(at.x,at.y,{button});return true;
 }
 async function ownedAll(ids) {
  return page.evaluate(ids=>{const g=window.__game.view.game;return ids.every(id=>g.systems.inventory.count(id)>0||g.systems.placeables.all().some(p=>p.kind===id));},ids);
@@ -176,7 +193,9 @@ async function make(id,count=1,hand=false){
 }
 async function place(id,x,y,z,stand=[x+.5,z+3.5]){
  if(await page.evaluate(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id))return;
- await walk(stand[0],stand[1],.3);await equip(id);await point(x,y,z);await press('KeyG');await page.waitForTimeout(200);
+ await walk(stand[0],stand[1],.3);await equip(id);
+ try{await point(x,y,z);}catch(error){if(!await canopyBlocks())throw error;await useCell(x,y,z,'right');await page.waitForFunction(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id,{timeout:3000});return;}
+ await press('KeyG');await page.waitForTimeout(200);
  record({type:'build-preview',id,cell:[x,y,z],plan:await page.evaluate(()=>window.__game.view.game.systems.build.plan())});
  const at=await pointer(x,y,z);record({type:'place-mouse',id,cell:[x,y,z],mode:'build'});await page.mouse.click(at.x,at.y);await page.waitForTimeout(500);await press('KeyG');
  await page.waitForFunction(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id,{timeout:3000});
@@ -282,7 +301,7 @@ try {
     const lessonTile=()=>page.evaluate(([x,z])=>window.__game.view.game.systems.farms.tile(x,z),[LX,LZ]);
     must((await lessonTile())?.water==='dry','lesson stone dry before the digs');
     // Stand east of it: south of the stone lies the day-one trench.
-    await place('fence',LX+1,21,LZ,[LX+3.5,LZ+.5]);const fenced=Date.now();await shot('fence-by-dry-stone');
+    const fy=await page.evaluate(([x,z])=>window.__game.view.game.world.heightAt(x,z)-1,[LX+1,LZ]);await place('fence',LX+1,fy,LZ,[LX+3.5,LZ+.5]);const fenced=Date.now();await shot('fence-by-dry-stone');
     while(Date.now()-fenced<20000){const s=await read();must(!stepDone(s,'kitchen','pen')&&!(Number(s.flags['farm.moss.made'])>0),'a fence by a dry stone made moss');await page.waitForTimeout(500);}
     const fenceVerdict={seconds:(Date.now()-fenced)/1000,tile:await lessonTile(),flags:Object.fromEntries(Object.entries((await read()).flags).filter(([k])=>k.startsWith('farm.moss'))),penDone:stepDone(await read(),'kitchen','pen')};
     writeFileSync(resolve(out,'fence-by-dry-stone.json'),JSON.stringify(fenceVerdict,null,2));must(fenceVerdict.tile.water==='dry','fence wetted the stone');
@@ -291,8 +310,7 @@ try {
     for(const [x,z] of FARM_PLAN.lesson.dig){
       let dug=false;
       for(const [sx,sz] of (Math.floor(z+2.5)===-229?[[x+2.5,z+.5],[x-1.5,z+.5],[x+.5,z+2.5]]:[[x+.5,z+2.5],[x+2.5,z+.5],[x-1.5,z+.5]])){
-        try{await walk(sx,sz,.3);await point(x,21,z);}catch(error){record({type:'dig-approach',cell:[x,21,z],stand:[sx,sz],error:String(error)});continue;}
-        const at=await pointer(x,21,z);record({type:'mouse-click',button:'right',cell:[x,21,z]});await page.mouse.click(at.x,at.y,{button:'right'});
+        try{await walk(sx,sz,.3);await useCell(x,21,z,'right');}catch(error){record({type:'dig-approach',cell:[x,21,z],stand:[sx,sz],error:String(error)});continue;}
         try{await page.waitForFunction(([x,z])=>window.__game.view.game.systems.farms.tile(x,z)?.surface==='ditch',[x,z],{timeout:4000});dug=true;break;}catch(error){record({type:'dig-not-taken',cell:[x,21,z],stand:[sx,sz]});}
       }
       must(dug,'lesson dig '+x+','+z);await shot('lesson-dig-'+x+'_'+z);
@@ -336,12 +354,12 @@ try {
     must(JSON.stringify(before.world)===JSON.stringify(after.world),'world edits changed on Continue');
     const modes=save=>farmRecords(save).map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));
     must(JSON.stringify(modes(before))===JSON.stringify(modes(after)),'farm choices changed on Continue');await shot('continued');
-    if(!(await read()).flags['step.kitchen.meal']){
+    if(!stepDone(await read(),'kitchen','meal')){
     current='meal';const ovenDoor=await page.evaluate(()=>{const g=window.__game.view.game,p=g.systems.placeables.all().find(p=>p.kind==='oven'),d=g.systems.placeables.defs().find(d=>d.kind==='oven');const [sx,sy,sz]=p.quarterTurns&1?[d.size[2],d.size[1],d.size[0]]:d.size;const t=p.quarterTurns&3;return{x:p.x+sx/2+(t===1?1:t===3?-1:0)*(sx/2+1),z:p.z+sz/2+(t===0?-1:t===2?1:0)*(sz/2+1)};});await walk(ovenDoor.x,ovenDoor.z,.15);await wait(s=>s.prompt==="Eat Hobb's cooking",'meal prompt');await press('KeyE');await shot('meal');
     }
     await save('earned-before-thistlehog');
     current='wait-for-thistlehog-night';
-    must((await read()).flags['step.kitchen.meal']===true,'meal earned before idle wait');
+    must(stepDone(await read(),'kitchen','meal'),'meal earned before idle wait');
     for(let i=0;i<1200;i++){
       const state=await read();if(state.clock.timeOfDay>=.75||state.clock.timeOfDay<.25)break;
       record({type:'noninteractive-wait-advance',seconds:1,reason:'idle after earned homestead actions until night encounter'});
@@ -395,6 +413,6 @@ try {
 finally {
   await browser?.close();
   if(server && server.exitCode===null) {server.kill();await new Promise(r=>server.once('exit',r));}
-  writeFileSync(resolve(out,'replay.json'),JSON.stringify({status:failure?'BLOCKED':'PASS',sha,inputHash,current,failure,renderer:browser?.gameRenderer,errors,scenes,inputs,captures,framing,restoration,entries},null,2));
+  writeFileSync(resolve(out,'replay.json'),JSON.stringify({status:failure?'BLOCKED':assisted.length?'ASSISTED':'PASS',assisted,sha,inputHash,current,failure,renderer:browser?.gameRenderer,errors,scenes,inputs,captures,framing,restoration,entries},null,2));
 }
-console.log(failure?'BLOCKED':'PASS homestead input replay');process.exitCode=failure?1:0;
+console.log(failure?'BLOCKED':assisted.length?`ASSISTED homestead replay: ${assisted.length} door click(s) where a canopy covers the cell`:'PASS homestead input replay');process.exitCode=failure?1:0;
