@@ -1,50 +1,21 @@
 import { describe, expect, test } from 'bun:test';
 import { spawnActor } from './actors.sim.ts';
-import { LAB_GRID, makeGrid, type Grid, type Tile } from './board.sim.ts';
+import type { Grid } from './board.sim.ts';
 import { give } from './goods.sim.ts';
 import { createRun, stepRun } from './lab.sim.ts';
-import { Ground, MEADOWS, type MeadowId } from './meadows.sim.ts';
 import { refresh, type Run, type Species } from './state.sim.ts';
+import { tiledMeadows } from './tiled.sim.ts';
 
 /**
  * The campaign's land is 128 by 48 tiles (docs/round-nov29/farming-campaign.md, 1.1 and 1.5). This board is 32
  * lab meadows side by side, 8 across and 4 down, each at its third build with its cast, so every rule runs on it
  * at once.
  */
-function tiledLand(cols = 8, rows = 4): Run {
-  const g = makeGrid(cols * LAB_GRID.width, rows * LAB_GRID.depth);
-  const ids = Object.keys(MEADOWS) as MeadowId[];
-  const tiles: Tile[] = new Array(g.size),
-    untouched: Tile[] = new Array(g.size);
-  const slots: { id: MeadowId; to: (i: number) => number }[] = [];
-  for (let k = 0; k < cols * rows; k++) {
-    const id = ids[k % ids.length],
-      m = MEADOWS[id];
-    const ox = (k % cols) * LAB_GRID.width,
-      oz = Math.floor(k / cols) * LAB_GRID.depth;
-    const to = (i: number) => g.cell(ox + (i % LAB_GRID.width), oz + Math.floor(i / LAB_GRID.width));
-    const ground = new Ground();
-    m.ground(ground);
-    const before = structuredClone(ground.tiles);
-    m.v3(ground);
-    for (let i = 0; i < LAB_GRID.size; i++) {
-      tiles[to(i)] = ground.tiles[i];
-      untouched[to(i)] = before[i];
-    }
-    slots.push({ id, to });
-  }
-  const r = createRun(tiles, 'cycle', untouched, 'tiled', { grid: g });
-  for (const { id, to } of slots) {
-    const m = MEADOWS[id];
-    for (const [kind, x, z, fields = {}] of [...(m.actors ?? []), ...(m.cast?.V3 ?? [])]) {
-      const moved: Record<string, unknown> = { ...fields };
-      for (const key of ['home', 'post', 'post2'] as const)
-        if (typeof moved[key] === 'number' && (moved[key] as number) >= 0) moved[key] = to(moved[key] as number);
-      spawnActor(r, kind, to(LAB_GRID.cell(x, z)), moved);
-    }
-    for (const [kind, [x, z]] of Object.entries(m.spawns ?? {}) as [Species, [number, number]][])
-      r.s.spawns[kind] ??= to(LAB_GRID.cell(x, z));
-  }
+function tiledLand(): Run {
+  const m = tiledMeadows();
+  const r = createRun(m.tiles, 'cycle', m.untouched, 'tiled', { grid: m.grid });
+  for (const [kind, at, fields] of m.cast) spawnActor(r, kind, at, fields);
+  for (const [kind, at] of Object.entries(m.spawns) as [Species, number][]) r.s.spawns[kind] ??= at;
   return r;
 }
 
