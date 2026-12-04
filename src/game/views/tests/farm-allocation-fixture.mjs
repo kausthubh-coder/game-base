@@ -53,6 +53,7 @@ class ElementStub {
   getContext() { return pen; }
   querySelector() { return null; }
   querySelectorAll() { return empty; }
+  getElementsByClassName() { return empty; }
 }
 const root = new ElementStub(), canvas = new ElementStub(), win = new EventTarget();
 Object.assign(globalThis, {

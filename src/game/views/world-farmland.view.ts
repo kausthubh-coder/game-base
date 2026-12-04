@@ -575,8 +575,8 @@ export function install(view: GameView): void {
   const mark = new Float64Array(7);
   const MX = 0, MY = 1, MZ = 2, MW = 3, MH = 4, MA = 5, MT = 6;
   /** The next `beside`: the point x, y, z it is beside, how far across and up the screen, its size. */
-  const by = new Float64Array(6);
-  const BX = 0, BY = 1, BZ = 2, ACROSS = 3, UP = 4, SIZE = 5;
+  const by = new Float64Array(7);
+  const BX = 0, BY = 1, BZ = 2, ACROSS = 3, UP = 4, SIZE = 5, HEAD = 6;
   /** Camera right and up for offsetting loose goods and choosing the side of a vine. */
   const camAxes = new Float64Array(6);
   const right = new THREE.Vector3(), up = new THREE.Vector3();
@@ -611,7 +611,7 @@ export function install(view: GameView): void {
   const baseOf: string[] = new Array(SLOTS).fill('');
   /** What each creature lacks now, by slot: -1 nothing, a NEEDS index, or TAKE. */
   const need = new Int8Array(SLOTS).fill(-1);
-  const feet = { x: 0, y: 0, z: 0 };
+  const feet = new THREE.Vector3();
   const heights = new Map<string, number>();
   const heightOf = (sprite: string): number => {
     let h = heights.get(sprite);
@@ -978,21 +978,21 @@ export function install(view: GameView): void {
     for (let k = 0; k < s.actors.length; k++) {
       const a = s.actors[k], slot = a.id & (SLOTS - 1);
       if (a.at < 0) continue;
-      const meter = a.kind === 'gearling' || a.kind === 'rootsnare' || a.kind === 'thistlehog';
+      const meter = a.kind === 'gearling' || (a.kind === 'rootsnare' && a.marks.length > 0) || (a.kind === 'thistlehog' && a.n > 0);
       const mood = a.mood === 'startled' || a.mood === 'give' || need[slot] >= 0;
       if (!meter && !mood) continue;
       const actor = actorFor[slot] === a.id ? actorOf[slot] : null;
       creatureFeet(b, a, actor);
       if (Math.abs(feet.x - meX) > reach || Math.abs(feet.z - meZ) > reach) continue;
       by[BX] = feet.x; by[BY] = feet.y; by[BZ] = feet.z;
-      const head = actor ? heightOf(actor.sprite) : 0.7;
-      if (meter) bodyMeter(b, a, head);
-      if (mood) moodMark(a, head, need[slot]);
+      by[HEAD] = actor ? heightOf(actor.sprite) : 0.7;
+      if (meter) bodyMeter(b, a);
+      if (mood) moodMark(a, need[slot]);
     }
   }
 
-  function bodyMeter(b: Board, a: Actor, head: number) {
-    const px = head / 20, time = view.ctx.time;
+  function bodyMeter(b: Board, a: Actor) {
+    const head = by[HEAD], px = head / 20, time = view.ctx.time;
     if (a.kind === 'thistlehog' && a.n > 0) {
       // Up to six loose quills fanned round the coat, the inner three first.
       const n = Math.min(6, a.n);
@@ -1020,7 +1020,8 @@ export function install(view: GameView): void {
     }
   }
 
-  function moodMark(a: Actor, head: number, n: number) {
+  function moodMark(a: Actor, n: number) {
+    const head = by[HEAD];
     if (a.mood === 'startled') {
       by[ACROSS] = 0; by[UP] = head + 0.25; by[SIZE] = 0.5;
       beside(overhead(STARTLE));

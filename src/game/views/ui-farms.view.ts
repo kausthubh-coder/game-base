@@ -603,7 +603,7 @@ export function install(view: GameView): void {
     const board = landOf(game)?.board() ?? null;
     const me = view.playerPosition;
     const hidden = !view.started || open !== null || book.covered || book.menuOpen || game.player.busy;
-    if (ordered.length) layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
+    let heroProtected = false;
     pass++;
     for (let k = 0; k < ordered.length; k++) {
       const tag = tags.get(keyOf(ordered[k]));
@@ -627,21 +627,30 @@ export function install(view: GameView): void {
       }
       const tenths = Math.round(farm.perMinute * 10);
       if (tag.farmId !== farm.id || tag.good0 !== farm.good || tag.tenths !== tenths || tag.pip !== farm.pips || tag.handsFree !== farm.handsFree) {
+        const name = farm.id ? farmDef(farm.id).name : itemName(farm.good);
+        if (tag.farmId !== farm.id || tag.good0 !== farm.good) {
+          tag.root.dataset.farm = farm.id ?? '';
+          tag.title.textContent = name;
+        }
+        if (tag.good0 !== farm.good) {
+          const picture = icon(itemIcon(farm.good));
+          if (picture) tag.good.replaceChildren(picture);
+        }
+        if (tag.tenths !== tenths) tag.sub.textContent = `· ${rate(farm.perMinute)} a min`;
+        if (tag.pip !== farm.pips)
+          for (let k = 0; k < tag.pips.length; k++) tag.pips[k].className = k < farm.pips ? 'fm-dia' : 'fm-dia is-off';
+        // A new tag also needs the correct initial display when both values are false.
+        if (tag.pip < 0 || tag.handsFree !== farm.handsFree) tag.free.style.display = farm.handsFree ? '' : 'none';
         tag.farmId = farm.id;
-        tag.root.dataset.farm = farm.id ?? '';
         tag.good0 = farm.good;
         tag.tenths = tenths;
         tag.pip = farm.pips;
         tag.handsFree = farm.handsFree;
-        const picture = icon(itemIcon(farm.good));
-        if (picture) tag.good.replaceChildren(picture);
-        const name = farm.id ? farmDef(farm.id).name : itemName(farm.good);
-        tag.title.textContent = name;
-        tag.sub.textContent = `· ${rate(farm.perMinute)} a min`;
-        // A loop, not forEach: an arrow that reads `farm` would make this block's scope on every pass, written or not.
-        for (let k = 0; k < tag.pips.length; k++) tag.pips[k].className = k < farm.pips ? 'fm-dia' : 'fm-dia is-off';
-        tag.free.style.display = farm.handsFree ? '' : 'none';
         tag.root.setAttribute('aria-label', `${name}: ${rate(farm.perMinute)} ${itemName(farm.good)} a minute, ${farm.pips} of 3 pips${farm.handsFree ? ', hands-free' : ''}`);
+      }
+      if (!heroProtected) {
+        layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
+        heroProtected = true;
       }
       const placed = tag.place(on.x, on.y, shown === 0 ? 240 : 160, placedBox);
       if (placed) {

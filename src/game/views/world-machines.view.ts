@@ -85,6 +85,11 @@ export function install(view: GameView): void {
   const { game, scene } = view;
   const sys = game.systems as Partial<Systems>;
   const { material, uniforms } = createPropMaterial();
+  // Shader compilation retains this uniform object. Give its value a numeric field separate from texture uniforms.
+  class ClockUniform { value = 0.5; }
+  const propTime = new ClockUniform();
+  propTime.value = game.clock.seconds;
+  uniforms.uPropTime = propTime;
   const group = new THREE.Group();
   group.name = 'machines';
   scene.add(group);
@@ -466,7 +471,7 @@ export function install(view: GameView): void {
   function updateMaterial() {
     const t = game.clock.seconds;
     frameNumbers[TIME] = t;
-    uniforms.uPropTime.value = t;
+    propTime.value = t;
     // The night tint is worked out again only when the day has moved a little.
     const day = game.clock.timeOfDay;
     if (!(Math.abs(day - frameNumbers[DAY]) < 1 / 2048)) {

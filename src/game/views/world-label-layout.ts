@@ -77,32 +77,31 @@ function makeLayout(root: HTMLElement) {
   const entries: Entry[] = [],
     blockers: LabelBox[] = [];
   const hero: LabelBox = { x: -10000, y: -10000, w: 0, h: 0 };
-  let hud = root.querySelectorAll<HTMLElement>(HUD);
+  // These collections follow insertions, removals and class changes without observing every text or label mutation.
+  const collections = HUD.split(',').map(selector => root.getElementsByClassName(selector.slice(1)));
+  const hud: HTMLElement[] = [];
   const hudBoxes: LabelBox[] = [];
-  let hudCount = 0, dirty = true, membershipChanged = true, animations = 0;
+  let hudCount = 0, dirty = true;
+  const moving = new Set<Element>();
   const invalidate = () => { dirty = true; };
   const sizes = new ResizeObserver(invalidate);
   const styles = new MutationObserver(invalidate);
-  // Child text and world labels move frequently. Re-list blockers only when a HUD element enters or leaves.
-  function containsHud(nodes: NodeList): boolean {
-    for (let i = 0; i < nodes.length; i++) {
-      const n = nodes[i];
-      if (n instanceof Element && (n.matches(HUD) || n.querySelector(HUD))) return true;
-    }
-    return false;
-  }
-  new MutationObserver(records => {
-    for (let i = 0; i < records.length; i++) {
-      const record = records[i];
-      if (containsHud(record.addedNodes) || containsHud(record.removedNodes)) {
-        membershipChanged = dirty = true;
-        return;
+  function syncHud() {
+    let count = 0, changed = false;
+    for (let i = 0; i < collections.length; i++) {
+      const nodes = collections[i];
+      for (let j = 0; j < nodes.length; j++) {
+        const node = nodes[j] as HTMLElement;
+        if (node !== hud[count]) {
+          hud[count] = node;
+          changed = true;
+        }
+        count++;
       }
     }
-  }).observe(root, { childList: true, subtree: true });
-  function refreshHud() {
-    if (membershipChanged) {
-      hud = root.querySelectorAll<HTMLElement>(HUD);
+    if (changed || hud.length !== count) {
+      hud.length = count;
+      for (const node of moving) if (!root.contains(node)) moving.delete(node);
       sizes.disconnect();
       styles.disconnect();
       for (let i = 0; i < hud.length; i++) {
@@ -111,8 +110,10 @@ function makeLayout(root: HTMLElement) {
           styles.observe(p, { attributes: true, attributeFilter: ['style', 'class', 'hidden'] });
         }
       }
-      membershipChanged = false;
+      dirty = true;
     }
+  }
+  function refreshHud() {
     hudCount = 0;
     for (let i = 0; i < hud.length; i++) {
       const target = hud[i], rect = target.getBoundingClientRect();
@@ -125,7 +126,8 @@ function makeLayout(root: HTMLElement) {
   }
   function motion(event: Event) {
     if (!(event.target instanceof Element) || !event.target.matches(HUD)) return;
-    animations = Math.max(0, animations + (event.type === 'animationstart' || event.type === 'transitionrun' ? 1 : -1));
+    if (event.type === 'animationstart' || event.type === 'transitionrun') moving.add(event.target);
+    else if (!event.target.getAnimations().some(animation => animation.playState === 'running' || animation.pending)) moving.delete(event.target);
     dirty = true;
   }
   for (const event of ['animationstart', 'animationend', 'animationcancel', 'transitionrun', 'transitionend', 'transitioncancel'])
@@ -146,7 +148,8 @@ function makeLayout(root: HTMLElement) {
       return (x: number, y: number, reach = Infinity, placed?: LabelBox): boolean => {
         entry.w = node.offsetWidth;
         entry.h = node.offsetHeight;
-        if (dirty || animations) refreshHud();
+        syncHud();
+        if (dirty || moving.size) refreshHud();
         let count = 0;
         for (let i = 0; i < hudCount; i++) blockers[count++] = hudBoxes[i];
         for (let i = 0; i < entries.length; i++) {
