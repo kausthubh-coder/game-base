@@ -34,6 +34,8 @@ export function ring(g: Grid, root: number) {
 }
 
 const isRoot = (r: Run, i: number) => r.s.tiles[i].plant === 'carrot';
+/** A root crop on the untouched land at this tile or two steps from it, where a Burrower would come up for it. */
+const wildRootNear = (r: Run, i: number) => r.pristine.tiles.some((t, j) => t.plant === 'carrot' && r.g.within(i, j, 2));
 const claimedBy = (r: Run, self: Actor, root: number) =>
   r.s.actors.some((o) => o !== self && o.kind === 'burrower' && o.post !== undefined && o.post >= 0 && r.g.within(o.post, root, BURROWER.shareRoots - 1));
 
@@ -113,7 +115,10 @@ export function stepBurrower(r: Run, a: Actor) {
       if (!spotFree(r, i)) return setMood(a, 'blocked');
       const t = r.s.tiles[i];
       if (i === root) Object.assign(t, { plant: 'none', stage: 0 });
-      const earned = !comeUpOn(r.pristine.tiles, r.land.night ? r.pristine.night : r.pristine.day, i);
+      // Earned unless the untouched land would have given it: a tile it could come up on there, beside a root that
+      // grows there (the root itself, or its ring two out). By day the lab's dark is the player's roof; at night
+      // the campaign's whole land is dark, and only a planted root brings a Burrower up.
+      const earned = !(comeUpOn(r.pristine.tiles, r.land.night ? r.pristine.night : r.pristine.day, i) && wildRootNear(r, i));
       if (!give(r, i, 'copper', 1, 'burrower', earned)) return setMood(a, 'blocked');
       Object.assign(t, { surface: 'soil', soil: 'churned', churnAge: 0 });
       markBusy(r.land, i);
