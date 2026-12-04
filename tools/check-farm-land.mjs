@@ -207,6 +207,16 @@ const parts = {
     await load(startRaw);
     const tile = await page.evaluate(([x, z]) => window.__game.view.game.systems.farms.tile(x, z), [LX, LZ]);
     must(tile?.water === 'damp' && tile.light === 'none', 'the save has no damp, shaded lesson stone: ' + JSON.stringify(tile));
+    // The earned save keeps check 2's fence beside the stone, on the first chest's cell: pick it up first, as a
+    // player would, by holding the button on it.
+    for (const p of V2.filter((p) => p.chest)) {
+      const [x, z] = p.chest;
+      const placed = await page.evaluate(([x, z]) => window.__game.view.game.systems.placeables.all().filter((q) => q.x === x && q.z === z).map((q) => ({ kind: q.kind, y: q.y })), [x, z]);
+      for (const q of placed) {
+        const picked = await door(`pick up the ${q.kind} at ${x},${q.y},${z}`, ([x, y, z, fx, fz]) => { const d = window.__game; d.teleport(fx + 0.5, 22, fz + 0.5); return d.click('primary', x, y, z, [0, 1, 0]).broke; }, [x, q.y, z, p.mouth[0], p.mouth[1]]);
+        must(picked, `could not pick up the ${q.kind} at ${x},${z}`);
+      }
+    }
     await door('give 3 collector chests', () => window.__game.give('collector_chest', 3));
     for (const p of V2) {
       if (p.dig) await clickAt('spade', p.dig, [p.dig[0], p.dig[1] + 2]);
