@@ -1,9 +1,5 @@
-// The land's plain view (docs/round-nov29/farming-campaign.md 5.4 S6, farming-design.md section 6): what the
-// farms system's board holds, drawn flat and readable so the new farming plays. Astra's slice S8 makes it good.
-//
-// - The ground: damp soil and grass as a dark stain that runs a little past its tile, damp stone dark, moss green as
-//   it grows, churned soil and stubble, and a lamp's warm pool where its light reaches at night. One mesh, rebuilt a
-//   few times a second from the board, with each corner on the drawn ground.
+// The farm board in the world (farming-design.md section 6). The field paints the ground, water and falls.
+// Wild plant cards and night-time lamp pools share a second mesh.
 // - Marks on the land: loose goods as their icons on a blob shadow, tumbling while they roll and bobbing while they
 //   float; one ring for each sound, grown to its true radius in 0.4 s; the body meters (the Gearling's key, the
 //   Thistlehog's quills, the Rootsnare's vines); the gold outline of the Mossling lesson's two digs; the lens's tile.
@@ -16,6 +12,7 @@
 // The board is read straight from the farms system's arrays (farming-campaign.md 1.5): nothing here makes an object
 // per frame. Reach, caps and the ground's refresh come from src/content/quality.ts.
 import * as THREE from 'three';
+import { createFarmland } from '../../features/farmland/index.ts';
 import { emptyHit } from '../../features/world/index.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { darkness } from '../../features/props/index.ts';
@@ -27,7 +24,7 @@ import { LIGHT_LAMP, LIGHT_NONE, LIGHT_SUN, hasMoss, stillEnd } from '../farming
 import { spotFree } from '../farming-lab/goods.sim.ts';
 import { boxKept } from '../farming-lab/bees.sim.ts';
 import { comeUpOn } from '../farming-lab/burrower.sim.ts';
-import { BEE, BURROWER, FOX, FROG, GEARLING, LANTERNFLY, LIGHT, MOSS, ROOTSNARE, THISTLEHOG, steps } from '../farming-lab/numbers.sim.ts';
+import { BEE, BURROWER, FOX, FROG, GEARLING, LANTERNFLY, LIGHT, MOSS, ROOTSNARE, THISTLEHOG, WATER, steps } from '../farming-lab/numbers.sim.ts';
 import { wheelTurns } from '../farming-lab/parts.sim.ts';
 import { ITEMS, type Actor, type Item, type Species } from '../farming-lab/state.sim.ts';
 import { touchDevice } from '../shell/keys.ts';
@@ -40,7 +37,7 @@ import { addStyle } from '../uiview/theme.ts';
 // One canvas of 16 by 16 cells of 32 pixels: painted cues and decals first, goods icons from GOODS on.
 const CELLS = 16, SIDE = 32;
 const BLOB = 0, RING = 1, OUTLINE = 2, BUBBLE = 3, NEED0 = 4, HAND = 11, STARTLE = 12, PUFF = 13, KEY0 = 14, QUILL0 = 17, VINE0 = 20;
-const DAMP = 23, DAMP_GRASS = 24, STONE_DAMP = 25, MOSS_CELL = 26, CHURNED = 27, STUBBLE = 28, POOL = 29;
+const POOL = 29;
 const THISTLE_PIC = 30, FLOWER_PIC = 31, WHEEL_PIC = 32, REEDS = 33, LEAVES = 34, HEDGE = 35, BERRIES = 36, GOODS = 37;
 /** The vertex shader draws a negative cell as an overhead cue. */
 const overhead = (cell: number) => -cell - 1;
@@ -73,12 +70,8 @@ const RING_GROW = 0.4, RING_FADE = 0.35;
 const BUBBLE_SIZE = 0.85;
 /** Seconds a new good bounces with a puff beside it. */
 const POP = 0.6;
-/** The stain of damp ground runs this far past its tile on each side. */
-const SPREAD = 1 / 6;
 /** Above the drawn ground, so the decals never fight with it. */
 const LIFT = 0.03;
-/** How the board's moss steps read as 0 to 1. */
-const MOSS_FULL = steps(MOSS.grow);
 /** Sim steps between two readings of what each creature lacks. */
 const BUBBLE_EVERY = 10;
 /** How far round a creature its need is looked for, in tiles. */
@@ -161,6 +154,13 @@ export function install(view: GameView): void {
   const group = new THREE.Group();
   group.name = 'farmland';
   scene.add(group);
+  const field = createFarmland(view.ctx, {
+    groundAt: view.groundAt,
+    reach: WATER.reach,
+    mossGrowSteps: steps(MOSS.grow),
+    mossFadeSteps: steps(MOSS.fade),
+  });
+  group.add(field.group);
   view.perf.costs.tag(group, 'farmland');
   addStyle(view.root, 'farmland', STYLE);
 
@@ -192,8 +192,8 @@ export function install(view: GameView): void {
     pen2d.drawImage(tmp, cellX(cell) + inset, cellY(cell) + inset, SIDE - inset * 2, SIDE - inset * 2);
     return true;
   }
-  /** A soft blot of colour that fades to its cell's edge, with flecks of a second colour. */
-  function blot(cell: number, inner: string, outer: string, fleck: string | null, seed: number) {
+  /** A soft blot of colour that fades to its cell's edge. */
+  function blot(cell: number, inner: string, outer: string) {
     const x = cellX(cell), y = cellY(cell);
     const g = pen2d.createRadialGradient(x + 16, y + 16, 2, x + 16, y + 16, 16);
     g.addColorStop(0, inner);
@@ -201,43 +201,11 @@ export function install(view: GameView): void {
     g.addColorStop(1, outer);
     pen2d.fillStyle = g;
     pen2d.fillRect(x, y, SIDE, SIDE);
-    if (!fleck) return;
-    pen2d.fillStyle = fleck;
-    let s = seed;
-    for (let k = 0; k < 9; k++) {
-      s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-      const fx = 6 + (s % 20);
-      s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-      const fy = 6 + (s % 20);
-      pen2d.fillRect(x + fx, y + fy, 2, 2);
-    }
-  }
-  /**
-   * A stain that fills its cell and fades over the last quarter to each edge, so the quads of side-by-side damp
-   * tiles, which overlap by that much, join into one band. Flecks of a second colour on top.
-   */
-  function stain(cell: number, rgb: readonly [number, number, number], alpha: number, fleck: readonly [number, number, number] | null, seed: number) {
-    const img = pen2d.createImageData(SIDE, SIDE);
-    const fade = SIDE / 4;
-    let s = seed;
-    for (let y = 0; y < SIDE; y++)
-      for (let x = 0; x < SIDE; x++) {
-        const edge = Math.min(x + 0.5, y + 0.5, SIDE - x - 0.5, SIDE - y - 0.5);
-        s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-        const grain = 0.9 + 0.2 * ((s >> 8) % 100) / 100;
-        const k = (y * SIDE + x) * 4;
-        img.data[k] = rgb[0]; img.data[k + 1] = rgb[1]; img.data[k + 2] = rgb[2];
-        img.data[k + 3] = Math.round(255 * Math.min(1, alpha * grain) * Math.min(1, edge / fade));
-        if (fleck && edge > fade && (s >> 4) % 23 === 0) {
-          img.data[k] = fleck[0]; img.data[k + 1] = fleck[1]; img.data[k + 2] = fleck[2]; img.data[k + 3] = 230;
-        }
-      }
-    pen2d.putImageData(img, cellX(cell), cellY(cell));
   }
   function paintAtlas() {
     pen2d.clearRect(0, 0, canvas.width, canvas.height);
     // A blob shadow.
-    blot(BLOB, 'rgba(14,16,12,0.55)', 'rgba(14,16,12,0)', null, 0);
+    blot(BLOB, 'rgba(14,16,12,0.55)', 'rgba(14,16,12,0)');
     // A ring for a sound: a bright line with a soft inner glow.
     let x = cellX(RING), y = cellY(RING);
     pen2d.strokeStyle = 'rgba(255,246,214,0.95)';
@@ -327,50 +295,7 @@ export function install(view: GameView): void {
     ['farm-key-upright', 'farm-key-diagonal', 'farm-key-sideways'].forEach((n, k) => blit(n, KEY0 + k));
     ['farm-quill-left', 'farm-quill-up', 'farm-quill-right'].forEach((n, k) => blit(n, QUILL0 + k));
     ['farm-vine-left', 'farm-vine-back', 'farm-vine-right'].forEach((n, k) => blit(n, VINE0 + k));
-    // Ground states. Damp soil dark brown with bright flecks; damp grass a darker green-brown; damp stone dark and
-    // glossy; moss green; churned soil in rough clods; stubble short pale stalks; a lamp's pool warm.
-    stain(DAMP, [44, 30, 18], 0.78, [150, 190, 220], 7);
-    stain(DAMP_GRASS, [22, 38, 24], 0.42, null, 3);
-    x = cellX(STONE_DAMP); y = cellY(STONE_DAMP);
-    pen2d.fillStyle = 'rgba(38,44,52,0.62)';
-    pen2d.fillRect(x + 2, y + 2, SIDE - 4, SIDE - 4);
-    pen2d.fillStyle = 'rgba(200,226,255,0.55)';
-    pen2d.fillRect(x + 7, y + 8, 9, 2);
-    pen2d.fillRect(x + 18, y + 19, 6, 2);
-    x = cellX(MOSS_CELL); y = cellY(MOSS_CELL);
-    let s = 91;
-    for (let k = 0; k < 44; k++) {
-      s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-      const mx = 3 + (s % 24);
-      s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-      const my = 3 + (s % 24);
-      pen2d.fillStyle = k % 3 === 0 ? '#9fd05a' : k % 3 === 1 ? '#5f9a3a' : '#3f7a2c';
-      pen2d.fillRect(x + mx, y + my, 5, 4);
-    }
-    x = cellX(CHURNED); y = cellY(CHURNED);
-    pen2d.fillStyle = 'rgba(52,34,20,0.85)';
-    pen2d.fillRect(x + 2, y + 2, SIDE - 4, SIDE - 4);
-    s = 33;
-    for (let k = 0; k < 14; k++) {
-      s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-      const cx = 3 + (s % 23);
-      s = (Math.imul(s, 1103515245) + 12345) & 0x7fffffff;
-      const cz = 3 + (s % 23);
-      pen2d.fillStyle = '#7a5434';
-      pen2d.fillRect(x + cx, y + cz, 5, 3);
-      pen2d.fillStyle = '#26160c';
-      pen2d.fillRect(x + cx, y + cz + 3, 5, 1);
-    }
-    x = cellX(STUBBLE); y = cellY(STUBBLE);
-    for (let row = 0; row < 4; row++)
-      for (let k = 0; k < 6; k++) {
-        const sx = x + 3 + k * 5 + (row % 2) * 2, sy = y + 4 + row * 7;
-        pen2d.fillStyle = '#e8d49a';
-        pen2d.fillRect(sx, sy, 2, 4);
-        pen2d.fillStyle = '#8f7a44';
-        pen2d.fillRect(sx, sy + 4, 2, 1);
-      }
-    blot(POOL, 'rgba(255,196,96,0.55)', 'rgba(255,196,96,0.08)', null, 0);
+    blot(POOL, 'rgba(255,196,96,0.55)', 'rgba(255,196,96,0.08)');
     goodCell.clear();
     texture.needsUpdate = true;
   }
@@ -439,12 +364,12 @@ export function install(view: GameView): void {
   let decalPos = new Float32Array(0), decalUv = new Float32Array(0), decalOpacity = new Float32Array(0);
   const decalGeometry = new THREE.BufferGeometry();
   const decals = new THREE.Mesh(decalGeometry, decalMaterial);
-  decals.name = 'farmland-ground';
+  decals.name = 'farmland-plants-and-pools';
   decals.frustumCulled = false;
-  decals.renderOrder = 2;
+  decals.renderOrder = 2.2;
   group.add(decals);
   function sizeDecals(reach: number) {
-    const cap = 5 * (2 * reach + 1) ** 2; // Up to three soil layers and two plant cards per tile.
+    const cap = 3 * (2 * reach + 1) ** 2; // One lamp pool and two plant cards per tile.
     if (cap === decalCap) return;
     decalCap = cap;
     decalPos = new Float32Array(cap * 12);
@@ -508,8 +433,9 @@ export function install(view: GameView): void {
     decalOpacity.fill(alpha, k * 4, k * 4 + 4);
   }
   let decalsAt = -Infinity, decalsX = NaN, decalsZ = NaN;
-  function drawGround(b: Board, cx: number, cz: number) {
+  function drawLampPools(b: Board, cx: number, cz: number) {
     const { s, land } = b.run;
+    if (!land.lamps.length) return;
     const { width, depth, x0, z0 } = b.grid;
     const reach = q.farmlandReach;
     const tx0 = Math.max(0, Math.floor(cx) - x0 - reach), tx1 = Math.min(width - 1, Math.floor(cx) - x0 + reach);
@@ -519,18 +445,6 @@ export function install(view: GameView): void {
         const i = tz * width + tx;
         const t = s.tiles[i];
         const wx = x0 + tx, wz = z0 + tz, top = t.h + 1;
-        const damp = land.damp[i] === 1 && land.water[i] === 0;
-        if (t.surface === 'soil') {
-          if (damp) quad(DAMP, wx - SPREAD, wz - SPREAD, 1 + SPREAD * 2, top, false, 1);
-          if (t.soil === 'churned') quad(CHURNED, wx, wz, 1, top, false, 1);
-          else if (t.soil === 'stubble') quad(STUBBLE, wx, wz, 1, top, false, 1);
-        } else if (t.surface === 'grass') {
-          if (damp) quad(DAMP_GRASS, wx - SPREAD, wz - SPREAD, 1 + SPREAD * 2, top, true, 1);
-        } else if (t.surface === 'stone') {
-          if (damp) quad(STONE_DAMP, wx, wz, 1, top, true, 1);
-          const moss = hasMoss(t) ? 1 : Math.min(1, t.moss / MOSS_FULL);
-          if (moss > 0) quad(MOSS_CELL, wx + 0.04, wz + 0.04, 0.92, top, true, 0.25 + 0.75 * moss);
-        }
         if (land.light[i] === LIGHT_LAMP && !land.water[i]) {
           // Each lit tile samples its part of one pool centred on the closest lamp.
           let closest = -1, distance = Infinity;
@@ -546,7 +460,7 @@ export function install(view: GameView): void {
       }
   }
 
-  /** Board plants share the decal buffer. When S8 supplies the ground the plant cards still stand on their tiles. */
+  /** Board plants share the lamp-pool buffer. */
   function drawPlants(b: Board, cx: number, cz: number) {
     const reach = q.farmlandReach, { width, depth, x0, z0 } = b.grid;
     const x1 = Math.min(x0 + width - 1, Math.floor(cx) + reach), z1 = Math.min(z0 + depth - 1, Math.floor(cz) + reach);
@@ -945,6 +859,7 @@ export function install(view: GameView): void {
       lens.style.display = 'none';
       return;
     }
+    field.update(dt, view.ctx);
     const night = darkness(game.clock.timeOfDay);
     decalMaterial.uniforms.night.value = night * 0.5;
     (marks.mesh.material as THREE.ShaderMaterial).uniforms.night.value = night * 0.6;
@@ -955,7 +870,8 @@ export function install(view: GameView): void {
       decalsX = me.x;
       decalsZ = me.z;
       decalCount = 0;
-      drawGround(b, me.x, me.z);
+      field.refresh(b.grid, b.run.s.tiles, b.run.land, me.x, me.z, q.farmlandReach);
+      drawLampPools(b, me.x, me.z);
       drawPlants(b, me.x, me.z);
       commitQuads();
     }
