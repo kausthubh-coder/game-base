@@ -120,6 +120,16 @@ export function createCropLand(game: Game): CropLand {
   /** The board's soil tiles, for the rain. */
   const soilTiles: number[] = [];
   let last: Board | null = null;
+  /**
+   * The board's working-out (`land.derived`) the lists were last made against. Water, damp and shade change only
+   * when it moves, so a step on which it did not looks at the busy tiles (every plant is one) and the can's soil
+   * alone, not all 6,144 tiles.
+   */
+  let seenDerived = -1;
+  /** An entry came or went from `shownAt` or `soilAt` since the lists were made. */
+  let listsStale = true;
+  /** Tiles to look at on the next step: the can's water ran out, or a block changed over the soil. Kept, never remade. */
+  const touched: number[] = [];
   /** The time of day at the last step: where a skip starts. */
   let lastTime = game.clock.timeOfDay;
   /** The can's list on the board no longer matches `canWet`. */
@@ -185,6 +195,7 @@ export function createCropLand(game: Game): CropLand {
       if (!shown || shown.state.crop !== def.id || shown.y !== y) {
         shown = { x, y, z, def, state: { crop: def.id, stage, wet, ripe: stage === def.stages - 1 } };
         shownAt.set(i, shown);
+        listsStale = true;
       } else {
         const was = shown.state.stage;
         shown.state.stage = stage;
@@ -192,15 +203,29 @@ export function createCropLand(game: Game): CropLand {
         shown.state.wet = wet;
         if (grew && stage > was) events.emit('crop.grew', { x, y, z, crop: def.id, stage });
       }
-    } else if (shown) shownAt.delete(i);
+    } else if (shown) {
+      shownAt.delete(i);
+      listsStale = true;
+    }
     const wet = isPlot ? wetOf(b, i) : 0;
     let soil = soilAt.get(i);
     if (isPlot && (def || wet > 0) && world.getBlock(x, y, z) === TILLED) {
       if (!soil || soil.y !== y) {
         soil = { x, y, z, wet };
         soilAt.set(i, soil);
+        listsStale = true;
       } else soil.wet = wet;
-    } else if (soil) soilAt.delete(i);
+    } else if (soil) {
+      soilAt.delete(i);
+      listsStale = true;
+    }
+  }
+
+  /** A tile whose crop or soil `show` keeps, or one it might start to: the test `showAll` makes of every tile. */
+  function watched(b: Board, i: number): boolean {
+    const t = b.run.s.tiles[i];
+    if (t.plant !== 'none' || shownAt.has(i) || soilAt.has(i)) return true;
+    return (t.surface === 'soil' || t.surface === 'ditch') && (b.run.land.damp[i] === 1 || canWet.has(colKey(b.colX(i), b.colZ(i))));
   }
 
   /** Every tile: the shown lists made again from the board. `grew` sends the events of stages gained. */
@@ -208,18 +233,61 @@ export function createCropLand(game: Game): CropLand {
     const tiles = b.run.s.tiles;
     soilTiles.length = 0;
     for (let i = 0; i < tiles.length; i++) {
-      const t = tiles[i];
-      if (t.surface === 'soil') soilTiles.push(i);
-      const plotted = t.surface === 'soil' || t.surface === 'ditch';
-      if (t.plant !== 'none' || shownAt.has(i) || soilAt.has(i) || (plotted && (b.run.land.damp[i] || canWet.has(colKey(b.colX(i), b.colZ(i))))))
-        show(b, i, grew);
+      if (tiles[i].surface === 'soil') soilTiles.push(i);
+      if (watched(b, i)) show(b, i, grew);
     }
+    touched.length = 0;
+    seenDerived = b.run.land.derived;
+    makeLists(b);
+  }
+
+  /**
+   * One step's look when the board was not worked out again: only the tiles whose crop or soil can have changed.
+   * A plant's tile is busy (board.sim.ts `isBusy`), and a rule that makes a tile busy lists it at once, so the busy
+   * tiles hold every stage gained and every plant eaten, cut or washed out; the can's soil dries a little each step.
+   * Anything else that changes a tile, the water or the damp works the board out again, and `showAll` runs.
+   */
+  function showChanged(b: Board) {
+    const busy = b.run.land.busy;
+    for (let k = 0; k < busy.length; k++) if (watched(b, busy[k])) show(b, busy[k], true);
+    canBoard = b;
+    canWet.forEach(showCan);
+    for (let k = 0; k < touched.length; k++) show(b, touched[k], true);
+    touched.length = 0;
+    if (listsStale) makeLists(b);
+  }
+  let canBoard: Board | null = null;
+  /** `canWet.forEach`'s callback, made once so a step allocates nothing. */
+  const showCan = (_left: number, k: number) => {
+    const b = canBoard!;
+    const i = b.index(keyX(k), keyZ(k));
+    if (i >= 0) show(b, i, true);
+  };
+
+  function makeLists(b: Board) {
+    listsStale = false;
     shownList.length = 0;
     // A crop under standing water is the board's until the water goes: the cell over it is not open.
-    for (const [i, s] of shownAt) if (!b.run.land.water[i]) shownList.push(s);
+    shownAt.forEach((s, i) => {
+      if (!b.run.land.water[i]) shownList.push(s);
+    });
     soilList.length = 0;
-    for (const s of soilAt.values()) soilList.push(s);
+    soilAt.forEach((s) => soilList.push(s));
   }
+
+  let stepDt = 0;
+  let dryBoard: Board | null = null;
+  /** One step of the can's water running down. Deleting the entry being visited is safe in `Map.forEach`. */
+  const dryCan = (left: number, k: number) => {
+    if (left - stepDt > 0) {
+      canWet.set(k, left - stepDt);
+      return;
+    }
+    canWet.delete(k);
+    canChanged = true;
+    const i = dryBoard!.index(keyX(k), keyZ(k));
+    if (i >= 0) touched.push(i);
+  };
 
   /** Lays the can's damp on the board. Taking damp away works the board out again first, as a sprinkler's does. */
   function applyCan(b: Board) {
@@ -305,7 +373,7 @@ export function createCropLand(game: Game): CropLand {
       if (t.surface === 'grass' && t.h === y) {
         b.sample(i, { h: t.h, surface: 'soil', cover: t.cover, part: t.part, face: t.face });
         changed(b);
-      }
+      } else touched.push(i);
     },
 
     sow(i, def) {
@@ -421,6 +489,8 @@ export function createCropLand(game: Game): CropLand {
       const def = defOf(b, i);
       const k = colKey(b.colX(i), b.colZ(i));
       if (canWet.delete(k)) canChanged = true;
+      // The block over or in place of the soil changed: its soil may show no more.
+      touched.push(i);
       if (!def) return;
       if (t.plant !== 'wheat' || t.sown) game.systems.inventory.add(def.seed, 1);
       Object.assign(t, { plant: 'none', stage: 0, grow: 0, sown: false, soil: 'plain' });
@@ -477,15 +547,12 @@ export function createCropLand(game: Game): CropLand {
           if (!canWet.has(k)) canChanged = true;
           canWet.set(k, farming.waterSeconds);
         }
-      for (const [k, left] of canWet) {
-        if (left - dt > 0) canWet.set(k, left - dt);
-        else {
-          canWet.delete(k);
-          canChanged = true;
-        }
-      }
+      stepDt = dt;
+      dryBoard = b;
+      canWet.forEach(dryCan);
       if (canChanged) applyCan(b);
-      showAll(b, true);
+      if (b.run.land.derived !== seenDerived) showAll(b, true);
+      else showChanged(b);
     },
 
     skip(seconds, slept) {
@@ -535,6 +602,8 @@ export function createCropLand(game: Game): CropLand {
       shownList.length = 0;
       soilList.length = 0;
       last = null;
+      seenDerived = -1;
+      touched.length = 0;
       canChanged = true;
       for (const [x, z, left] of save?.wet ?? []) canWet.set(colKey(x, z), left);
       for (const [x, z] of save?.sunroot ?? []) sunroot.add(colKey(x, z));

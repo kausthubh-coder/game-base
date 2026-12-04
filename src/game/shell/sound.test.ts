@@ -1,5 +1,10 @@
 import { afterEach, expect, test } from 'bun:test';
+import { greenhollowPalettes } from '../../content/palettes/index.ts';
+import { createAudio } from '../../features/audio/index.ts';
 import { createSound, DEFAULT_VOLUMES, type Sound } from './sound.ts';
+
+/** The engine's code given at once, as the game has it once its chunk has arrived. */
+const ENGINE = { createAudio, palettes: greenhollowPalettes };
 
 // Run the real shell, engine and mixer against a recording Web Audio graph.
 // Parameters settle immediately here: this checks routing, not browser fade timing.
@@ -77,7 +82,7 @@ function setup() {
     Object.defineProperty(globalThis, key, { value, configurable: true });
   }
   const volumes = { ...DEFAULT_VOLUMES, master: 0.6 };
-  const engine = createSound(volumes);
+  const engine = createSound(volumes, ENGINE);
   sound = engine;
   const mute = (reason: string, on: boolean) => engine.setMuted(reason, on);
   const advance = () => {
@@ -156,4 +161,39 @@ test('releasing one owner cannot release another, and a muted user preference re
   expect(output()).toEqual({ effects: 0, beds: 0 });
   engine.setVolume('master', 0.4);
   expect(output().effects).toBeGreaterThan(0);
+});
+
+test('the engine fetched as its own chunk: a click before it arrives starts the sound when it does', async () => {
+  setup();
+  let arrive!: (code: typeof ENGINE) => void;
+  const later = createSound({ ...DEFAULT_VOLUMES }, new Promise((done) => (arrive = done)));
+  sound?.dispose();
+  sound = later;
+  expect(later.start()).toBeNull();
+  expect(later.audio).toBeNull();
+  let started = false;
+  later.onStart(() => (started = true));
+  arrive(ENGINE);
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(later.audio).not.toBeNull();
+  expect(started).toBe(true);
+  expect((later.audio!.context as unknown as { state: string }).state).toBe('running');
+});
+
+test('a prepare before the engine arrives makes it silent, and the first click switches it on', async () => {
+  const { window } = setup();
+  let arrive!: (code: typeof ENGINE) => void;
+  const later = createSound({ ...DEFAULT_VOLUMES }, new Promise((done) => (arrive = done)));
+  sound?.dispose();
+  sound = later;
+  later.prepare();
+  arrive(ENGINE);
+  await Promise.resolve();
+  await Promise.resolve();
+  const ctx = later.audio!.context as unknown as { state: string };
+  expect(ctx.state).toBe('suspended');
+  window.dispatchEvent(new Event('pointerdown'));
+  await Promise.resolve();
+  expect(ctx.state).toBe('running');
 });

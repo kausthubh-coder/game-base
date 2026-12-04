@@ -11,7 +11,7 @@ import type { ChestPort } from '../farming-lab/chests.sim.ts';
 import { cutWheat } from '../farming-lab/crops.sim.ts';
 import { findFarms, type Farm } from '../farming-lab/farms.sim.ts';
 import { give } from '../farming-lab/goods.sim.ts';
-import { stepRun } from '../farming-lab/lab.sim.ts';
+import { stepRun } from '../farming-lab/run.sim.ts';
 import { CAMPAIGN_PROFILE, MOSS, steps, type Profile } from '../farming-lab/numbers.sim.ts';
 import { skip, type Paid } from '../farming-lab/skip.sim.ts';
 import { newRun, newState, refresh, type Actor, type Good, type LabEvent, type LabState, type Run, type Species } from '../farming-lab/state.sim.ts';

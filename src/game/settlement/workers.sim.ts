@@ -124,7 +124,11 @@ export function createWorkers(game: Game, needs: WorkerNeeds): Workers {
   function findOven(b: Board): { post: number; front: number; pantry: number } | null {
     const { s, g } = b.run;
     let best: { post: number; front: number; pantry: number } | null = null;
-    for (let i = 0; i < g.size; i++) {
+    // A stove is a part, so its tile is busy (farming-lab/board.sim.ts `isBusy`): the busy tiles, in tile order,
+    // hold every stove without a look at all 6,144.
+    const busy = b.run.land.busy;
+    for (let k = 0; k < busy.length; k++) {
+      const i = busy[k];
       if (s.tiles[i].part !== 'stove') continue;
       const pantry = g.neighbors[i].find((j) => isChest(s.tiles[j].part));
       if (pantry === undefined) continue;
