@@ -47,6 +47,11 @@ const pen = new Proxy({ createRadialGradient: () => ({ addColorStop: noop }) }, 
 class ElementStub {
   style = {}; dataset = {}; offsetWidth = 180; offsetHeight = 32; clientWidth = 1000; clientHeight = 620;
   children = [];
+  get textContent() { return this.text ?? ''; }
+  set textContent(value) {
+    globalThis.__farmAlloc('rewrote text on the fixed board');
+    this.text = value;
+  }
   append(...nodes) { this.children.push(...nodes); }
   addEventListener() {}
   setAttribute() {}

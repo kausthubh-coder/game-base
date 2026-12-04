@@ -4,7 +4,7 @@ import { basename } from 'node:path';
 import { parseAst } from 'vite';
 
 const constructors = new Set(['ArrayExpression', 'ObjectExpression', 'NewExpression', 'ArrowFunctionExpression', 'FunctionExpression']);
-const allocatingMethods = new Set(['map', 'filter', 'slice', 'splice', 'concat', 'flat', 'flatMap', 'sort', 'entries', 'keys', 'values', 'from', 'of', 'clone', 'subarray', 'getBoundingClientRect']);
+const allocatingMethods = new Set(['map', 'filter', 'slice', 'splice', 'concat', 'flat', 'flatMap', 'sort', 'entries', 'keys', 'values', 'from', 'of', 'clone', 'subarray', 'getBoundingClientRect', 'push', 'unshift', 'join', 'split', 'toFixed', 'querySelectorAll']);
 const transpiler = new Bun.Transpiler({ loader: 'ts' });
 let measuring = false;
 export function measure(run) {
@@ -16,7 +16,7 @@ globalThis.__farmAlloc = site => { if (measuring) throw Error('Farm allocated at
 Bun.plugin({
   name: 'farm allocation probe',
   setup(build) {
-    build.onLoad({ filter: /(?:features\/farmland\/[^/]+|views\/(?:world-(?:farmland|crops|machines)\.view|ui-farms\.view|world-label-layout)|farm\/lamp-blocks)\.ts$/ }, ({ path }) => {
+    build.onLoad({ filter: /(?:features\/farmland\/[^/]+|views\/(?:world-(?:farmland|crops|machines)\.view|ui-farms\.view|core-actors\.view|world-label-layout)|farm\/lamp-blocks)\.ts$/ }, ({ path }) => {
       const source = transpiler.transformSync(readFileSync(path, 'utf8'));
       const edits = [];
       function mark(node) {
