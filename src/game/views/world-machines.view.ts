@@ -403,7 +403,6 @@ export function install(view: GameView): void {
     uniforms.uPropPaint.value = paintedLightLive() ? 1 : 0;
     stationary.begin();
     for (const batch of batches.values()) batch.count = 0;
-    const me = view.playerPosition;
     if (machines && view.started) {
       for (const part of machines.parts()) {
         const key = MODEL[part.kind];
