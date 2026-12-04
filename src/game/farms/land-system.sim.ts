@@ -27,7 +27,8 @@ import {
   armCut, blankBoard, boardSound, createBoard, gridOf, goodState, lensOf, loadBoard, pristineLand, saveBoard, setUntouched,
   type Board, type LandSave,
 } from './land.sim.ts';
-import { sampleColumn, type ColumnWorld, type PlacedHere } from './sampler.sim.ts';
+import { sampleColumn, turnsOf, type ColumnWorld, type PlacedHere } from './sampler.sim.ts';
+import type { Tile } from '../farming-lab/board.sim.ts';
 
 /** Which farm id a good belongs to. Bread is no farm's. */
 export const FARM_OF_ITEM: Partial<Record<Item, FarmId>> = {
@@ -63,16 +64,37 @@ const LACKS: Partial<Record<Species, string>> = {
 };
 
 /**
- * The thistlehog's two patches of the land's plan (region.ts, FARM_PLAN), grown on the untouched land. No block or
- * crop makes a thistle, so the board plants them itself: on a new board, and on a save from before they were planted.
+ * The wild things of the land's plan (region.ts, FARM_PLAN) that no block, crop or placed thing makes, so the board
+ * holds them itself: the thistlehog's two patches and the pond's reeds, grown, and the fox's den in the dead garden.
+ * The plants are owned fields, planted on the untouched land and on a new board, and once on a save from before
+ * they were planted (`LandSystemSave.plan`). The den is a sampled field: the plan's own placed thing in its column.
+ *
+ * The lab never lets a dig, a stone or a part onto a planted tile or a den. The campaign's spade cannot be refused,
+ * so a column the player digs or builds over loses its wild plant and its den for good; a placed thing stood on the
+ * den hides it until it is taken away.
  */
-const PLAN_THISTLES = [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east];
-function plantThistles(b: Board, tiles: { plant: string; stage: number }[]): void {
-  for (const [x, z] of PLAN_THISTLES) {
+const PLAN_PLANTS: readonly (readonly [x: number, z: number, plant: 'thistle' | 'reeds'])[] = [
+  ...[...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east].map(([x, z]) => [x, z, 'thistle'] as const),
+  ...FARM_PLAN.reeds.map(([x, z]) => [x, z, 'reeds'] as const),
+];
+/** The version of the plan a save's board was seeded with. A save without it was made before the plan was seeded. */
+const PLAN_SEEDED = 1;
+/** The plan's plants on a board's tiles, where nothing grows yet and the column is ground. */
+function plantPlan(b: Board, tiles: Tile[]): void {
+  for (const [x, z, plant] of PLAN_PLANTS) {
     const i = b.index(x, z);
-    if (i >= 0 && tiles[i].plant === 'none') Object.assign(tiles[i], { plant: 'thistle', stage: 1 });
+    if (i < 0) continue;
+    const t = tiles[i];
+    if (t.plant === 'none' && (t.surface === 'grass' || t.surface === 'soil')) Object.assign(t, { plant, stage: 1, grow: 0 });
   }
 }
+/** Lab direction from one tile to its neighbour: 0 east, 1 south, 2 west, 3 north. */
+const wayTo = ([ax, az]: readonly [number, number], [bx, bz]: readonly [number, number]): number =>
+  bx > ax ? 0 : bz > az ? 1 : bx < ax ? 2 : 3;
+/** The fox's den as a placed thing of the plan. It has no height, so the sampler reads the ground under it. */
+const PLAN_DEN: PlacedHere = { kind: 'den', y: 0, high: 0, quarterTurns: turnsOf(wayTo(FARM_PLAN.den.at, FARM_PLAN.den.mouth)) };
+/** Wild plants that need ground: a ditch, a stone or water in their column ends them. */
+const WILD = new Set<Tile['plant']>(['thistle', 'reeds']);
 
 const WATER = blockId('water');
 const AIR = 0;
@@ -97,6 +119,8 @@ export interface LandSystemSave {
   armCut: number;
   freeFor: [number, number][];
   dampen: [string, number[]][];
+  /** The plan's wild things were seeded on this board (PLAN_SEEDED). Missing in a save from before they were. */
+  plan?: number;
 }
 
 export interface LandSystem {
@@ -260,14 +284,22 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     }
     return next;
   }
+  /** The tile of the plan's den, or -1 when the land does not hold it. */
+  let denAt = -1;
   function sampleOne(b: Board, i: number, reader: ColumnWorld) {
+    const holeY = holeAt.get(i) ?? null;
     const s = sampleColumn(reader, b.colX(i), b.colZ(i), {
-      holeY: holeAt.get(i) ?? null,
-      placed: placedAt.get(i) ?? null,
+      holeY,
+      placed: placedAt.get(i) ?? (i === denAt && holeY === null ? PLAN_DEN : null),
       ref: untouchedH ? untouchedH[i] : null,
     });
     b.sample(i, s);
     if (s.surface === 'ditch') unwritten.add(i);
+    const t = b.run.s.tiles[i];
+    if (WILD.has(t.plant) && s.surface !== 'grass' && s.surface !== 'soil') {
+      Object.assign(t, { plant: 'none', stage: 0, grow: 0 });
+      b.run.dirty = true;
+    }
   }
 
   function build(): Board {
@@ -276,13 +308,14 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     const pristine = untouchedOf(world.seed, bounds);
     const untouched = blankBoard(b0.grid);
     untouchedH = new Int16Array(b0.grid.size);
+    denAt = b0.index(FARM_PLAN.den.at[0], FARM_PLAN.den.at[1]);
     for (let i = 0; i < b0.grid.size; i++) {
-      const s = sampleColumn(pristine, b0.colX(i), b0.colZ(i), { holeY: null, placed: null, ref: null });
+      const s = sampleColumn(pristine, b0.colX(i), b0.colZ(i), { holeY: null, placed: i === denAt ? PLAN_DEN : null, ref: null });
       Object.assign(untouched[i], s);
       untouchedH[i] = s.h;
     }
-    plantThistles(b0, untouched);
-    plantThistles(b0, b0.run.s.tiles);
+    plantPlan(b0, untouched);
+    plantPlan(b0, b0.run.s.tiles);
     setUntouched(b0, untouched);
     for (const [kind, at] of Object.entries(LAND_SPAWNS) as [Species, { x: number; z: number }][]) {
       const i = b0.index(at.x, at.z);
@@ -311,8 +344,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     board = build();
     if (pending) {
       const same = loadBoard(board, pending.board, bounds);
-      const tiles = board.run.s.tiles;
-      if (!PLAN_THISTLES.some(([x, z]) => tiles[board!.index(x, z)]?.plant === 'thistle')) plantThistles(board, tiles);
+      // A save from before the plan was seeded gets its wild plants once. Its den comes with the column read below.
+      if ((pending.plan ?? 0) < PLAN_SEEDED) plantPlan(board, board.run.s.tiles);
       restoreExtras(pending);
       pending = null;
       // The saved columns are the truth until something changes. A grown land samples its new columns.
@@ -320,6 +353,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       holeAt = readHoles(board);
       placedSig = signature();
       if (!same) resample();
+      else if (denAt >= 0) stale.add(denAt);
       for (let i = 0; i < board.grid.size; i++) if (board.run.s.tiles[i].surface === 'ditch') unwritten.add(i);
     } else resample();
     return board;
@@ -791,6 +825,7 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
         armCut: armCuts,
         freeFor: [...freeFor],
         dampen: [...b.damp],
+        plan: PLAN_SEEDED,
       };
     },
     load(data) {

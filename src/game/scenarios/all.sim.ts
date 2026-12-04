@@ -34,12 +34,15 @@ import { storyVaults } from './story-vaults.sim.ts';
 import { townIsProtected } from './town-is-protected.sim.ts';
 import { wheatSaveLoad } from './wheat-save-load.sim.ts';
 import { wheatThreeNights } from './wheat-three-nights.sim.ts';
+import { wildFarms } from './wild-farms.sim.ts';
 import { workbenchCrafting } from './workbench-crafting.sim.ts';
 
 export const SCENARIOS: readonly RunnableScenario[] = [
   farmingLab,
   farmRoster,
   farmCampaign,
+  // The farms that grow from the land's plan: the den, the thistles, the reeds.
+  wildFarms,
   // The spade alone finds stone at the ends of wet ditches: one by quest 5, four by quest 8 (machines/stone.sim.ts).
   stoneByQuest5,
   stoneByQuest8,
