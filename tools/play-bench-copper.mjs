@@ -1,13 +1,15 @@
-import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { requireBetaHash, chapterRuntime } from './lib/beta-chain.mjs';
-// Bench and copper from the exact unedited earned grey-wood save. Required actions use browser keys and mouse.
-// PLAY_PORT=5559 bun tools/play-bench-copper.mjs --save <earned.save.json> --out <new-directory>
+// Bench and copper (quests 7 and 8) from an unedited earned grey-wood save, on the farm board's rules
+// (docs/round-nov29/farming-campaign.md 2.4 and 2.5). Required actions use browser keys and mouse; waits for the
+// land to make goods advance the clock through the debug door, recorded as such.
+// PLAY_PORT=5559 bun tools/play-bench-copper.mjs --dist <dist> --no-build --save <earned-greywood.save.json> --out <new-directory>
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { firstnightFrame, firstnightIssues, settleDialogue } from './lib/firstnight-framing.mjs';
 import { fightPlace } from '../src/game/fights/index.sim.ts';
-import { CAMP } from '../src/game/content/region.ts';
+import { CAMP, FARM_PLAN } from '../src/game/content/region.ts';
+import { flagsAcrossContinue, continueFlagsWhy } from './lib/continue-flags.mjs';
 import { campContains, planCampRoute } from './lib/copper-camp-route.mjs';
 import { createKeyboardSteering } from './lib/keyboard-steering.mjs';
 import { launchChrome } from './lib/chrome.mjs';
@@ -29,20 +31,14 @@ mustSave();
 function mustSave() { if (saveIndex < 0 || !process.argv[saveIndex+1] || process.argv[saveIndex+1].startsWith('--')) throw Error('--save requires an unedited earned stage save'); }
 const rawInput = readFileSync(resolve(root, process.argv[saveIndex+1]), 'utf8');
 const inputHash = createHash('sha256').update(rawInput).digest('hex');
-const recoverDax=process.argv.includes('--recover-dax');
-const resumeGive=process.argv.includes('--resume-earned-give');
-const resume=process.argv.includes('--resume-earned-choice')||resumeGive;
-if (process.env.BETA_PREDECESSOR) {
-  if (recoverDax || resume) throw Error('beta requires the complete Copper route');
-  requireBetaHash(inputHash, null, 'greywood');
-} else if(recoverDax?inputHash!=='9865912499b1f6d8dd5c4ac1ca2ee0f05cb2d363b7bfea6ccac5a9a6df0a30fa':resumeGive?inputHash!=='5d827b4cb2cb992ccc530133f115dad0c086f4545e36830a684eddc35f59333d':resume?inputHash!=='84420052013beb7c95a5e1e78b7578b2b16fe38d6c4f93c0fd54f2c2dfae05b4':inputHash!=='d1de50e2eb48a7de5b9af900e470cabd2a88d6688e2e701a18407db1e2c7290b')throw Error('requires exact historical earned greywood');
+if (process.env.BETA_PREDECESSOR) requireBetaHash(inputHash, null, 'greywood');
 mkdirSync(out, { recursive: true });
 const qualityIndex = process.argv.indexOf('--quality');
 const quality = qualityIndex < 0 ? 'high' : process.argv[qualityIndex + 1];
 
 const sha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).stdout.trim();
 let browser, server, page, failure, current = 'build';
-const inputs = [], captures = [], errors = [], scenes = [], framing = [], restoration = [], entries = [];
+const inputs = [], captures = [], errors = [], scenes = [], framing = [], restoration = [], entries = [], assisted = [];
 async function observeScenes() {
   await page.exposeFunction('grantdayScene', data => scenes.push(data)).catch(e => { if (!String(e).includes('already')) throw e; });
   await page.evaluate(() => window.__game.view.game.events.on('scene.played', data => window.grantdayScene(data)));
@@ -53,7 +49,7 @@ const read = () => page.evaluate(() => {
   const g = window.__game, o = g.view.game.systems.opening;
   const state = g.state();
   if (state.talk) state.talk.scene = g.view.game.systems.talk.current()?.scene;
-  return { ...state, gear:g.view.game.systems.bench.gear(), health:g.view.game.systems.fights.hero(), farms:g.view.game.systems.farms.all(), opening: { stage: o.stage(), hero: o.hero(), ask: o.asking(), bout: o.bout() } };
+  return { ...state, gear:g.view.game.systems.bench.gear(), health:g.view.game.systems.fights.hero(), farms:g.view.game.systems.farms.found?.()??[], opening: { stage: o.stage(), hero: o.hero(), ask: o.asking(), bout: o.bout() } };
 });
 async function shot(name) {
   await page.waitForTimeout(120);
@@ -289,136 +285,122 @@ try {
   record({type:'click',text:'Begin',intent:'Continue'});
   await page.getByRole('button',{name:'Begin',exact:true}).click();
   await wait(s=>s.started && !s.player.busy,'landing Continue');
-  if(recoverDax){
-    current='recover-dax-watch';await shot('00-recovery');await jobDax('watch',[-23,-223]);await shot('01-watch');await jobDax('yard',[-18,-222]);await shot('02-yard');await jobDax('watch',[-23,-223]);await shot('03-watch');await save('recovered-copper');
-  }else{
-  if(!resume){
-  await shot('00-imported-greywood');
-  await wait(s=>s.flags['farm.moss.living']===true&&s.flags.heartstone===2,'settled earned home',30000);
-  await shot('01-settled-home'); await save('settled-home');
-  const healthBefore=(await read()).health;
-  current='jacket';
-  const bench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));
-  await walk(bench.x+.5,bench.z+1.5,.15);await wait(s=>s.prompt==='Craft','workbench prompt');await press('KeyE');await click('[data-key="open-bench"]');await click('[data-key="armor"]');await shot('02-jacket-before');
-  must(await page.locator('[data-key="make"]').isEnabled(),'Padded jacket unavailable during A bench of your own: '+await page.locator('.fm-why').innerText());
-  await click('[data-key="make"]');await press('Escape');
-  await wait(s=>s.flags['step.bench.jacket']===true,'jacket earned');await shot('03-jacket-made');await save('earned-jacket');must((await read()).gear.armor===2&&(await read()).health.maxHealth>healthBefore.maxHealth,'padding must increase actual maximum health');
-  current='thistle-posts'; await make('post',3);
-  for(let x=-8;x<=-3;x++){
-    await walk(x+.5,-218.5,.2);await equip('post');await point(x,21,-220);record({type:'use-post',cell:[x,21,-220]});await press('KeyG');await page.mouse.click((await pointer(x,21,-220)).x,(await pointer(x,21,-220)).y);await press('KeyG');
-    await page.waitForTimeout(300);
+  const stepDone=(s,quest,step)=>s.quests.find(q=>q.id===quest)?.steps.find(t=>t.id===step)?.done===true;
+  const count=(s,id)=>s.bag.filter(v=>v?.id===id).reduce((n,v)=>n+v.count,0);
+  const groundAt=(x,z)=>page.evaluate(([x,z])=>window.__game.view.game.world.heightAt(x,z)-1,[x,z]);
+  const benchOpen=async()=>{const bench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));must(bench,'earned workbench');await walk(bench.x+.5,bench.z+1.5,.15);await wait(s=>s.prompt==='Craft','workbench prompt');await press('KeyE');await click('[data-key="open-bench"]');};
+  /** Waits for the land, a second of game time at a time through the door, picking up `item` as it lies. */
+  async function gather(item,need,why,{near=null,seconds=2400}={}){
+    for(let i=0;i<seconds;i++){
+      const st=await read();if(count(st,item)>=need)return;
+      if(st.talk)throw Error('dialogue while gathering '+item);
+      const visitor=await page.evaluate(()=>window.__game.view.game.systems.fights.visitor());
+      if(visitor){await walk(visitor.x,visitor.z,2);await calmVisitor();continue;}
+      const lying=await page.evaluate(([item,near])=>window.__game.view.game.systems.farms.goods().filter(g=>g.item===item&&g.state!=='held'&&(!near||Math.hypot(g.x-near[0],g.z-near[1])<=near[2])).map(g=>({x:g.x,z:g.z})),[item,near]);
+      if(lying.length){const g=lying[0];await walk(g.x+.5,g.z+.5,.3);continue;}
+      record({type:'noninteractive-wait-advance',seconds:1,reason:why});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);
+    }
+    must(count(await read(),item)>=need,`only ${count(await read(),item)} ${item} of ${need}: ${why}`);
   }
-  await wait(s=>s.flags['farm.quill.living']===true,'living quill farm');await shot('04-quill-farm');
-  // Let one normal fox find finish before saving, so Continue cannot coincide with its nearly expired timer.
-  current='checkpoint-fox-find';const seedCount=(await read()).bag.find(s=>s.id==='wheat_seeds')?.count??0;
-  await wait(s=>(s.bag.find(v=>v.id==='wheat_seeds')?.count??0)>seedCount,'normal bonded fox seed before checkpoint',75000);
-  // Posts and machine membership are read periodically. Save only after their ordinary reread.
-  await page.waitForTimeout(2300);
+  /** Right-clicks a cell with the held item: by mouse, or through the door where a tree's hit box covers the cell (docs/bugs/2026-12-03-lesson-stone-under-canopy.md). */
+  async function useCell(x,y,z){
+    try{await point(x,y,z);}catch(error){
+      const tree=await page.evaluate(([x,y,z])=>{const t=window.__game.view.game.systems.trees?.at(x,y+1,z);return t&&[t.x,t.y,t.z];},[x,y,z]);if(!tree)throw error;
+      const result=await page.evaluate(([x,y,z])=>window.__game.click('secondary',x,y,z),[x,y,z]);assisted.push({step:current,cell:[x,y,z],tree,result});record({type:'door-click',reason:'canopy covers the cell',cell:[x,y,z],tree,result});return;
+    }
+    const at=await pointer(x,y,z);record({type:'mouse-click',button:'right',cell:[x,y,z]});await page.mouse.click(at.x,at.y,{button:'right'});await page.waitForTimeout(250);
+  }
+  async function place(id,x,z,stand){
+    const y=await groundAt(x,z);await walk(stand[0],stand[1],.3);await equip(id);await point(x,y,z);await press('KeyG');
+    const at=await pointer(x,y,z);record({type:'place-mouse',id,cell:[x,y,z],mode:'build'});await page.mouse.click(at.x,at.y);await page.waitForTimeout(400);await press('KeyG');
+  }
+
+  await shot('00-imported-greywood');
+  await wait(s=>Number(s.flags['farm.living'])>=1&&s.flags.heartstone>=2,'settled earned home',30000);
+  await shot('01-settled-home');await save('settled-home');
+  const healthBefore=(await read()).health;
+
+  // Quest 7, A bench of your own. The padded jacket costs 2 shed pelts and 10 moss (3.2): the moss comes off the
+  // homestead's Mossling stones.
+  current='jacket-moss';const [LX,LZ]=FARM_PLAN.lesson.stone;
+  await walk(LX+2.5,LZ+2.5,.4);await gather('moss_fiber',10,'the earned Mossling stones shed moss',{near:[LX,LZ,6]});
+  must(count(await read(),'shed_pelt')>=2,'the earned greywood save holds under 2 shed pelts');
+  current='jacket';await benchOpen();await click('[data-key="armor"]');await shot('02-jacket-before');
+  must(await page.locator('[data-key="make"]').isEnabled(),'Padded jacket unavailable: '+await page.locator('.fm-why').innerText().catch(()=>''));
+  await click('[data-key="make"]');await press('Escape');
+  await wait(s=>stepDone(s,'bench','jacket'),'jacket earned');await shot('03-jacket-made');await save('earned-jacket');
+  must((await read()).gear.armor===2&&(await read()).health.maxHealth>healthBefore.maxHealth,'padding must increase actual maximum health');
+
+  // A post on the thistlehog's path between its two patches; it scratches there and sheds a quill.
+  current='thistle-post';await make('post',1);
+  await place('post',-22,-245,[-21.5,-242.5]);
+  must(await page.evaluate(()=>window.__game.view.game.systems.placeables.all().some(p=>p.kind==='post')),'post not placed');await shot('04-post');
+  await gather('quill',1,'the thistlehog passes the earned post',{near:[-22,-245,5]});
+  await wait(s=>stepDone(s,'bench','posts'),'post step done',5000);await shot('05-quill');
+
   current='middle-Continue';const before=await save('middle-bench');
   record({type:'reload'});await page.reload();await page.waitForFunction(()=>!!window.__game);await observeScenes();await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started&&!s.player.busy,'Continue');
   const after=await save('middle-continued');
   for(const key of ['inventory','bench','placeables','settlement','quests'])must(JSON.stringify(before.game.systems[key])===JSON.stringify(after.game.systems[key]),key+' changed on Continue');
-  const identity=s=>s.game.systems.pets.pets.map(({id,trust,bonded})=>({id,trust,bonded}));must(JSON.stringify(identity(before))===JSON.stringify(identity(after)),'companion identity/bond changed');
-  must(JSON.stringify(before.world)===JSON.stringify(after.world),'world changed on Continue');
-  await wait(s=>s.flags['farm.quill.living']===true&&s.flags['farm.moss.living']===true,'settled farms');await shot('05-middle-continued');
-  current='gather-quills';const initial=(await read()).bag.find(s=>s.id==='quill')?.count??0;
-  // The earned post farm produces quills in daylight. Bounded idle advancement only.
-  for(let i=0;i<2400;i++){
-    const loose=await page.evaluate(()=>window.__game.view.game.systems.machines.loose().filter(g=>g.item==='quill'));
-    if(loose.length){const p=loose[0];await walk(p.x,p.z,.5);}
-    if(((await read()).bag.find(s=>s.id==='quill')?.count??0)>initial)break;
-    record({type:'noninteractive-wait-advance',seconds:1,reason:'earned thistle farm output'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);
-  }
-  must(((await read()).bag.find(s=>s.id==='quill')?.count??0)>initial,'no quill collected from farm');await shot('06-quills-gathered');
-  current='first-strip';await make('quill_strip');await press('KeyK');await click('[data-key="quill_strip"]');await click('[data-key="equip"]');await shot('07-equipped-strip');await press('Escape');
-  await wait(s=>s.flags['quest.bench.done']===true&&s.flags['quest.copper.started']===true,'Copper available');await save('earned-bench');
-  current='hedge-prerequisite';
-  const bushes=await page.evaluate(()=>window.__game.view.game.systems.region.berryBushes().filter(b=>b.ripe));
-  for(const b of bushes){if(((await read()).bag.find(s=>s.id==='berry')?.count??0)>=3)break;await walk(b.x,b.z,1);await press('KeyE');}
-  await shot('08-hedge-prerequisites');await save('earned-before-hedge');
-  // The grant's authored dry garden already has tilled soil. Irrigation was earned in the first night.
-  for(const x of [18,19,20]){await walk(x+.5,-226,.3);await equip('berry');await point(x,21,-227);record({type:'plant-berry',cell:[x,21,-227]});const p=await pointer(x,21,-227);await page.mouse.click(p.x,p.y,{button:'right'});await page.waitForTimeout(200);}
-  await wait(s=>s.flags['farm.seed.built']===true,'berry hedge built');await shot('09-hedge-planted');await save('earned-hedge');
-  current='irrigate-hedge';await equip('spade');
-  for(const z of [-228,-227]){await walk(16.5,z+.5,.3);await point(17,21,z);const p=await pointer(17,21,z);record({type:'dig-irrigation',cell:[17,21,z]});await page.mouse.click(p.x,p.y,{button:'right'});await page.waitForTimeout(700);}
-  current='hedge-fruit-and-seeds';await walk(19,-225,.4);
-  for(let i=0;i<4800;i++){
-    const loose=await page.evaluate(()=>window.__game.view.game.systems.machines.loose().filter(g=>g.item==='carrot_seeds'));
-    if(loose.length){const p=loose[0];await walk(p.x,p.z,.5);}
-    if(((await read()).bag.find(s=>s.id==='carrot_seeds')?.count??0)>=8)break;
-    if((await read()).talk)throw Error('unexpected dialogue while waiting for hedge');
-    record({type:'noninteractive-wait-advance',seconds:1,reason:'wet earned berry hedge grows and bonded fox supplies carrot seed'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);
-  }
-  must(((await read()).bag.find(s=>s.id==='carrot_seeds')?.count??0)>=8,'hedge did not supply eight carrot seeds');await shot('10-hedge-seeds');
-  current='carrots';
-  const cells=[[18,-229],[19,-229],[20,-229],[21,-229],[18,-228],[19,-228],[20,-228],[21,-228]];
-  for(const [x,z] of cells){await walk(x+.5,-225.8,.4);await equip('carrot_seeds');await point(x,21,z);const p=await pointer(x,21,z);record({type:'plant-carrot',cell:[x,21,z]});await page.mouse.click(p.x,p.y,{button:'right'});await page.waitForTimeout(200);}
-  await shot('11-bait-field');
-  current='watch-burrowers';
-  for(let i=0;i<2400;i++){const state=await read();if(state.talk||state.flags['step.copper.burrower'])break;record({type:'noninteractive-wait-advance',seconds:1,reason:'night approaches at earned dark carrot field'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);}
-  }
-  if(!resumeGive){
-  current='approach-choice';const homeChoice=await page.evaluate(()=>window.__game.view.game.systems.region.place('grant.center').at);await walk(homeChoice.x,homeChoice.z,3);
-  await wait(s=>!!s.talk,'burrower choice');await shot('12-pre-choice');await save('earned-pre-choice');
+  const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints});must(continued.ok,continueFlagsWhy(continued));
+  must(JSON.stringify(before.world)===JSON.stringify(after.world),'world changed on Continue');await shot('06-middle-continued');
 
-  const choiceRaw=readFileSync(resolve(out,'earned-pre-choice.save.json'),'utf8');
-  const choiceHash=createHash('sha256').update(choiceRaw).digest('hex');
-  await page.context().close();
-  for(const mode of ['take','give']){
-    const fork=await browser.newContext({viewport:{width:1366,height:768}});page=await fork.newPage();
-    await page.goto(`http://127.0.0.1:${port}/?seed=41&quality=${quality}`);await page.evaluate(raw=>localStorage.setItem('greenhollow.save',raw),choiceRaw);await page.reload();await page.waitForFunction(()=>!!window.__game);
-    record({type:'import-earned-pre-choice',mode,sha256:choiceHash});await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started,'fork Continue');await wait(s=>!!s.talk,'choice restored');
-    const goods=()=>page.evaluate(()=>{const s=window.__game.view.game.systems;return s.inventory.count('copper')+s.machines.loose().filter(g=>g.item==='copper').reduce((n,g)=>n+g.count,0)});const beforeGoods=await goods(),lump=(await read()).farms.find(f=>f.id==='copper').take;
-    current='choice-'+mode;await settleDialogue(page);await click(mode==='take'?'[data-choice="1"]':'[data-choice="0"]');for(let i=0;i<10&&(await read()).talk;i++){await settleDialogue(page);await press('KeyE');}await wait(s=>!s.talk,'choice ended');await shot('13-'+mode);
-    const result=await save('earned-'+mode),farm=farmRecord(result,'copper');
-    must(Object.fromEntries(result.game.flags)['choice.burrowers']===mode,'dialogue choice missing');
-    must(farm.mode===mode,'dialogue '+mode+' did not change actual copper farm mode');
-    must(mode==='take'?farm.away>0:farm.away===0,'wrong farm absence consequence');
-    if(mode==='take')must((await goods())===beforeGoods+lump,'wrong actual Take payout');
-    record({type:'choice-consequences',mode,beforeGoods,afterGoods:await goods(),lump,farm,heartstone:(await read()).flags.heartstone});
-    if(mode==='take')await fork.close();
-  }
-  }
-  // Dax's earned watch job turns visitors back. Ask him to carry goods at a crafted chest while earning a pelt.
-  current='dax-yard';await make('chest');await walk(-18.5,-221.5,.3);await equip('chest');await point(-19,21,-224);await press('KeyG');const chestPoint=await pointer(-19,21,-224);await page.mouse.click(chestPoint.x,chestPoint.y);await press('KeyG');
-  must(await page.evaluate(()=>window.__game.view.game.systems.placeables.all().some(p=>p.kind==='chest')),'chest was not placed');
-  await jobDax('yard',[-18,-222]);await shot('14-dax-yard');
-  current='farm-goods-and-pelt';
-  for(let i=0;i<12000;i++){
-    if(i%300===0)console.log('farm waiting',i,(await read()).clock);
-    const st=await read();if((st.bag.find(s=>s.id==='copper')?.count??0)>=4&&(st.bag.find(s=>s.id==='shed_pelt')?.count??0)>=1&&(st.bag.find(s=>s.id==='moss_fiber')?.count??0)>=3)break;
-    const visitor=await page.evaluate(()=>window.__game.view.game.systems.fights.visitor());
-    if(visitor){await walk(visitor.x,visitor.z,2);await calmVisitor();continue;}
-    const loose=await page.evaluate(()=>{const s=window.__game.view.game.systems;return s.machines.loose().filter(g=>(g.item==='copper'&&s.inventory.count('copper')<4)||(g.item==='moss_fiber'&&s.inventory.count('moss_fiber')<3));});
-    if(loose.length){await walk(loose[0].x,loose[0].z,.5);const home=await page.evaluate(()=>window.__game.view.game.systems.region.place('grant.center').at);await walk(home.x,home.z,3);continue;}
-    record({type:'noninteractive-wait-advance',seconds:1,reason:'earned farms and normal night visitor'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);
-  }
-  current='copper-binding';const bindingBench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));await walk(bindingBench.x+.5,bindingBench.z+1.5,.15);await wait(s=>s.prompt==='Craft','Craft prompt');await press('KeyE');await click('[data-key="open-bench"]');await click('[data-key="padded_grip"]');await shot('14-binding-before');await click('[data-key="make"]');await press('Escape');
+  current='first-strip';await gather('quill',2,'more quills for the strip',{near:[-22,-245,5]});
+  await make('quill_strip');await press('KeyK');await click('[data-key="quill_strip"]');await click('[data-key="equip"]');await shot('07-equipped-strip');await press('Escape');
+  await wait(s=>s.flags['quest.bench.done']===true&&s.flags['quest.copper.started']===true,'Copper available');await save('earned-bench');
+
+  // Quest 8, Copper in the carrots. Two hedges in the garden's east bed, which the spring keeps damp, by the den.
+  current='hedge-berries';
+  const bushes=await page.evaluate(()=>window.__game.view.game.systems.region.berryBushes().filter(b=>b.ripe));
+  for(const b of bushes){if(count(await read(),'berry')>=2)break;await walk(b.x,b.z,1);await press('KeyE');await page.waitForTimeout(300);}
+  must(count(await read(),'berry')>=2,'two berries picked');await shot('08-berries');
+  current='hedge';
+  for(const [x,z] of [[-75,-230],[-75,-229]]){await walk(x+.5,z+2.5,.3);await equip('berry');await useCell(x,await groundAt(x,z),z);}
+  await shot('09-hedge-planted');
+  const [DX,DZ]=FARM_PLAN.den.mouth;await walk(DX+.5,DZ+3.5,.5);
+  await gather('carrot_seeds',1,'the fox eats the berries and digs a seed packet at its den',{near:[DX,DZ,4]});
+  await wait(s=>stepDone(s,'copper','hedge'),'hedge step done',5000);await shot('10-hedge-seeds');await save('earned-hedge');
+
+  // A carrot in the west bed nearest the gate, where the Burrower comes from (FARM_PLAN.comeFrom.burrower).
+  current='carrot';const C={x:-82,z:-230},CY=await groundAt(C.x,C.z);
+  await walk(C.x+.5,C.z+2.5,.3);await equip('carrot_seeds');await useCell(C.x,CY,C.z);
+  must(await page.evaluate(([x,z])=>window.__game.view.game.systems.farms.tile(x,z)?.plant==='carrot',[C.x,C.z]),'carrot not sown');await shot('11-carrot');
+  // Four stones from the spade: four one-tile stubs off the day-one trench, each dug and then deepened (machines/stone.sim.ts).
+  current='stones';await equip('spade');
+  for(const x of [10,12,14,16]){if(count(await read(),'stone')>=4)break;const y=await groundAt(x,-228);await walk(x+.5,-225.5,.3);await useCell(x,y,-228);await page.waitForTimeout(1200);await useCell(x,y-1,-228);await page.waitForTimeout(400);}
+  must(count(await read(),'stone')>=4,'four stones from the spade: '+count(await read(),'stone'));await shot('12-stones');
+  current='ring';
+  for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const x=C.x+dx,z=C.z+dz;await walk(x+.5+dx*2,z+.5+(dx?2:dz*2),.3);await equip('spade');await useCell(x,CY,z);await page.waitForTimeout(600);await equip('stone');await useCell(x,CY-1,z);}
+  must(await page.evaluate(([x,z])=>[[1,0],[-1,0],[0,1],[0,-1]].every(([dx,dz])=>window.__game.view.game.systems.farms.tile(x+dx,z+dz)?.surface==='stone'),[C.x,C.z]),'the carrot is not ringed in stone');await shot('13-ring');await save('earned-ring');
+  current='watch-burrower';await walk(C.x+.5,C.z+6.5,.4);
+  for(let i=0;i<2400;i++){const st=await read();if(st.talk||stepDone(st,'copper','burrower'))break;record({type:'noninteractive-wait-advance',seconds:1,reason:'night comes to the earned carrot'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);}
+  must(stepDone(await read(),'copper','burrower'),'no Burrower came to the carrot');await shot('14-burrower');
+  current='bait';await gather('copper',3,'the Burrower circles the ring and comes up beside it',{near:[C.x,C.z,3]});
+  await wait(s=>stepDone(s,'copper','bait'),'bait step done',5000);await shot('15-copper');await save('earned-bait');
+
+  current='choice';const homeChoice=await page.evaluate(()=>window.__game.view.game.systems.region.place('grant.center').at);await walk(homeChoice.x,homeChoice.z,3);
+  await wait(s=>!!s.talk,'burrower choice',30000);await shot('16-pre-choice');await save('earned-pre-choice');
+  await settleDialogue(page);await click('[data-choice="0"]');for(let i=0;i<10&&(await read()).talk;i++){await settleDialogue(page);await press('KeyE');}
+  await wait(s=>!s.talk&&s.flags['choice.burrowers']==='give','give chosen');await shot('17-give');
+
+  // The copper fitting: 5 copper for the tool's tier and 5 moss for the padded grip (3.2).
+  current='grip-goods';await gather('copper',5,'the bait field keeps making copper',{near:[C.x,C.z,3]});
+  await walk(LX+2.5,LZ+2.5,.4);await gather('moss_fiber',5,'the Mossling stones keep shedding',{near:[LX,LZ,6]});
+  current='copper-binding';await benchOpen();await click('[data-key="padded_grip"]');await shot('18-binding-before');await click('[data-key="make"]');await press('Escape');
   await wait(s=>s.flags['quest.copper.done']===true&&s.flags['quest.count.started']===true,'Gold on the arches available');
-  must((await read()).gear.tier===2&&(await read()).gear.fitting==='padded_grip','actual copper gear');
-  await shot('15-copper-gear');
-  current='use-copper-grip';let usedGrip=false;const homeWait=await page.evaluate(()=>window.__game.view.game.systems.region.place('grant.center').at);await walk(homeWait.x,homeWait.z,3);
-  for(let i=0;i<12000;i++){const visitor=await page.evaluate(()=>window.__game.view.game.systems.fights.visitor());if(visitor){await walk(visitor.x,visitor.z,2);await calmVisitor();usedGrip=true;break;}record({type:'noninteractive-wait-advance',seconds:1,reason:'ordinary home visitor to exercise copper grip'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);}
-  must(usedGrip,'no ordinary visitor for copper grip exercise');
-  await jobDax('watch',[-23,-223]);
-  current='return-home';const home=await page.evaluate(()=>window.__game.view.game.systems.region.place('grant.center').at);await walk(home.x,home.z,3);await wait(s=>s.flags['farm.moss.living']===true&&s.flags['farm.quill.living']===true&&s.flags['farm.copper.living']===true,'settled home farms');await shot('16-home');const final=await save('earned-copper');
+  must((await read()).gear.tier===2&&(await read()).gear.fitting==='padded_grip','actual copper gear');await shot('19-copper-gear');
+
+  current='return-home';const home=await page.evaluate(()=>window.__game.view.game.systems.region.place('grant.center').at);await walk(home.x,home.z,3);await shot('20-home');const final=await save('earned-copper');
   const flags=Object.fromEntries(final.game.flags);
   must(flags['quest.bench.done']===true&&flags['quest.copper.done']===true&&flags['quest.count.started']===true&&!flags['scene.22'],'exact quest boundary');
   must(final.game.systems.bench.armor===2&&final.game.systems.bench.made.includes('quill_strip'),'gear persistence');
-  must(final.game.systems.pets.pets.some(p=>p.id==='pet:leaftail:1'&&p.bonded&&p.trust===3),'bond persistence');
   const baseline=JSON.parse(rawInput);
-  if(!resume)for(const building of baseline.game.systems.placeables.placed)must(final.game.systems.placeables.placed.some(p=>JSON.stringify(p)===JSON.stringify(building)),'original building changed');
-
+  for(const building of baseline.game.systems.placeables.placed)must(final.game.systems.placeables.placed.some(p=>JSON.stringify(p)===JSON.stringify(building)),'original building changed');
   must(!errors.length,errors.join('\n'));
-
-
-
-
-  }
 } catch(e) { failure=String(e.stack??e); console.error(current,failure); if(page) {await save('last-earned-checkpoint').catch(()=>{});await shot('failed').catch(()=>{});} }
 finally {
   await browser?.close();
   if(server && server.exitCode===null) {server.kill();await new Promise(r=>server.once('exit',r));}
-  writeFileSync(resolve(out,'replay.json'),JSON.stringify({status:failure?'BLOCKED':'PASS',sha,inputHash,current,failure,renderer:browser?.gameRenderer,errors,scenes,inputs,captures,framing,restoration,entries},null,2));
+  writeFileSync(resolve(out,'replay.json'),JSON.stringify({status:failure?'BLOCKED':assisted.length?'ASSISTED':'PASS',assisted,sha,inputHash,current,failure,renderer:browser?.gameRenderer,errors,scenes,inputs,captures,framing,restoration,entries},null,2));
 }
-console.log(failure?'BLOCKED':'PASS bench copper input replay');process.exitCode=failure?1:0;
+console.log(failure?'BLOCKED':assisted.length?`ASSISTED bench copper replay: ${assisted.length} door click(s) where a canopy covers the cell`:'PASS bench copper input replay');process.exitCode=failure?1:0;
