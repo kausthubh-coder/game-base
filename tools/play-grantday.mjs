@@ -1,3 +1,4 @@
+import { flagsAcrossContinue, continueFlagsWhy } from './lib/continue-flags.mjs';
 import { chapterRuntime } from './lib/beta-chain.mjs';
 // Current opening, from an empty browser context. All progression uses browser input.
 // PLAY_PORT=5559 bun tools/play-grantday.mjs [--no-build] [--out .artifacts/grantday-review]
@@ -186,7 +187,7 @@ try {
   record({ type: 'click', text: 'Begin', intent: 'Continue saved game' }); await page.getByRole('button', { name: 'Begin', exact: true }).click();
   const after = await wait(s => s.started && s.opening.bout.on && !s.player.busy, 'Continue restores spar');
   must(after.opening.bout.guard === 2, 'guard lost on Continue');
-  must(JSON.stringify(before.flags) === JSON.stringify(after.flags), 'flags changed across Continue');
+  const continued = flagsAcrossContinue(before.flags, after.flags); record({ type: 'continue-flags', hints: continued.hints }); must(continued.ok, continueFlagsWhy(continued));
   must(JSON.stringify(before.bag) === JSON.stringify(after.bag), 'bag changed across Continue');
   await shot('13-spar-restored');
   current = 'spar-remaining-hits'; await practiceHit(1);

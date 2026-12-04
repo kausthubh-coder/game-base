@@ -1,3 +1,4 @@
+import { flagsAcrossContinue, continueFlagsWhy } from './lib/continue-flags.mjs';
 import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { chapterRuntime } from './lib/beta-chain.mjs';
 // Blessing and kitchen from an unedited earned morning save. Required actions use browser keys and mouse.
@@ -350,7 +351,7 @@ try {
     current='middle-Continue';const before=await save('mid-construction');record({type:'reload'});await page.reload();await page.waitForFunction(()=>!!window.__game);await observeScenes();
     await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started&&!s.player.busy,'Continue');
     const after=await save('mid-continued');
-    must(JSON.stringify(before.game.flags)===JSON.stringify(after.game.flags),'flags changed on Continue');
+    const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints});must(continued.ok,continueFlagsWhy(continued));
     for(const key of ['inventory','placeables','settlement','quests'])must(JSON.stringify(before.game.systems[key])===JSON.stringify(after.game.systems[key]),key+' changed on Continue');
     must(JSON.stringify(before.world)===JSON.stringify(after.world),'world edits changed on Continue');
     const modes=save=>farmRecords(save).map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));
