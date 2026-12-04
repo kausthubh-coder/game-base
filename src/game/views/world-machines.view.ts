@@ -84,6 +84,7 @@ export function install(view: GameView): void {
   const group = new THREE.Group();
   group.name = 'machines';
   scene.add(group);
+  view.perf.costs.tag(group, 'machines');
   addStyle(view.root, 'machines', STYLE);
   const art = createUiArt(view.assets);
 
