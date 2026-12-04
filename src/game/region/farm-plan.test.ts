@@ -13,6 +13,7 @@ import { install as installItems } from '../items/index.sim.ts';
 import { install as installInventory } from '../inventory/index.sim.ts';
 import { install as installRegion } from './index.sim.ts';
 import { standable } from '../move.sim.ts';
+import { BURROWER } from '../farming-lab/numbers.sim.ts';
 
 const WATER = blockId('water'), TILLED = blockId('tilled_soil'), GRASS = blockId('grass'), DIRT = blockId('dirt');
 const STONES = new Set(['stone', 'cobble', 'stone_brick', 'mossy_stone'].map(blockId));
@@ -136,5 +137,17 @@ describe('the farms\' plan on the untouched land', () => {
     }
     // A Mossling comes from the pond's edge.
     expect(near(FARM_PLAN.comeFrom.mossling, FARM_PLAN.wildStones[0], 3)).toBe(true);
+  });
+
+  test('a Burrower smells a carrot in both west beds of the dead garden, the only soil a carrot goes on before the hoe (quest 8)', () => {
+    // The garden's middle is six west of the den's mouth (content/region.ts); its four beds are 3 by 2 tilled soil.
+    const [mx, mz] = FARM_PLAN.den.mouth, gx = mx - 6;
+    const beds: Tile[] = [];
+    for (let x = gx - 7; x <= gx + 7; x++) for (let z = mz - 6; z <= mz + 6; z++) if (block(x, z) === TILLED && sunny(x, z)) beds.push([x, z]);
+    expect(beds.length).toBe(24);
+    const west = beds.filter(([x]) => x < gx);
+    expect(west.length).toBe(12);
+    const [bx, bz] = FARM_PLAN.comeFrom.burrower;
+    for (const [x, z] of west) expect(Math.max(Math.abs(x - bx), Math.abs(z - bz)), `${x}, ${z}`).toBeLessThanOrEqual(BURROWER.smell);
   });
 });

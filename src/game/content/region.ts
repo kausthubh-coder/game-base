@@ -297,8 +297,9 @@ export const FARM_PLAN: FarmPlan = {
   comeFrom: {
     // The west bank of the pool, between the rocks and the oak.
     mossling: [5, -231],
-    // The woods west of the dead garden, nearest the beds where carrots go.
-    burrower: [-92, -230],
+    // Just outside the dead garden's west gate, within a Burrower's smell (6, a square) of both west beds: before
+    // the hoe a carrot goes only in the garden's beds, and one sown in a west bed brings it after dark (quest 8).
+    burrower: [-87, -232],
     // The rise north of the pond, within earshot of a wheel on the trench.
     gearling: [12, -239],
   },

@@ -179,32 +179,29 @@ describe('the land', () => {
     for (const [x, z] of [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east]) expect(q.sys.farms.tile?.(x, z)?.plant).toBe('thistle');
   });
 
-  test('quest 8 on the land: a hedge by the den brings a seed packet, and a carrot ringed in stone gives copper after dark', () => {
+  test('quest 8 on the land, with no hoe: a hedge in the garden bed by the spring brings a seed packet, and a carrot in a west bed, ringed in stone, brings a Burrower and copper after dark', () => {
     const p = homestead();
     // Fight 3 is won: the fox lives at its den in the dead garden.
     p.game.flags.set('fight.3.won', true);
     p.advance(1);
     const land = p.sys.farms;
     const tile = (x: number, z: number) => land.tile!(x, z)!;
-    for (const [item, count] of [['hoe', 1], ['berry', 2], ['carrot_seeds', 1], ['stone', 4]] as const) p.sys.inventory.add(item, count);
-    // Two hedges on the damp soil beside the garden's spring, within reach of the den.
-    for (const [x, z] of [[-73, -230], [-73, -229]]) {
-      const h = tile(x, z).h;
+    expect(p.sys.inventory.count('hoe')).toBe(0);
+    for (const [item, count] of [['berry', 2], ['carrot_seeds', 1], ['stone', 4]] as const) p.sys.inventory.add(item, count);
+    // Two hedges in the east bed beside the garden's spring, within reach of the den: the bed is soil already.
+    for (const [x, z] of [[-75, -230], [-75, -229]]) {
+      expect(tile(x, z).surface).toBe('soil');
       p.teleport({ x: x + 0.5, z: z + 2.5 });
-      p.take('hoe');
-      expect(p.use(x, h, z)).toBe(true);
       p.take('berry');
-      expect(p.use(x, h, z)).toBe(true);
+      expect(p.use(x, tile(x, z).h, z)).toBe(true);
     }
     p.teleport({ x: -60.5, z: -225.5 });
     expect(p.until(() => n(p, FARM_FLAG.made('seed')) >= 1, 120)).toBe(true);
-    // A carrot four tiles in from where the Burrower comes, shut in by four stones laid flush.
-    const [bx, bz] = FARM_PLAN.comeFrom.burrower;
-    const C = { x: bx + 4, z: bz };
+    // A carrot in the west bed nearest the gate, shut in by four stones laid flush.
+    const C = { x: -82, z: -230 };
     const h = tile(C.x, C.z).h;
+    expect(tile(C.x, C.z).surface).toBe('soil');
     p.teleport({ x: C.x + 0.5, z: C.z + 2.5 });
-    p.take('hoe');
-    expect(p.use(C.x, h, C.z)).toBe(true);
     p.take('carrot_seeds');
     expect(p.use(C.x, h, C.z)).toBe(true);
     for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -218,6 +215,7 @@ describe('the land', () => {
     p.teleport({ x: C.x + 0.5, z: C.z + 8.5 });
     expect(p.until(() => p.game.clock.timeOfDay > 0.8, 2000)).toBe(true);
     expect(p.until(() => n(p, FARM_FLAG.made('copper')) >= 3, 300)).toBe(true);
+    // The quest's Burrower step is done by this flag (content/quests.ts, `kitchen` ... `burrower`).
     expect(p.game.flags.is('farm.seen.burrower')).toBe(true);
     // Walk over the copper round the ring.
     for (const g of [...(land.goods?.() ?? [])].filter((g) => g.item === 'copper')) {

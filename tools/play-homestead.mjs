@@ -164,11 +164,12 @@ async function point(x,y,z,height=.99) {
 // The replay then uses the debug door's click on the same cell with the same held item, records it, and the stage
 // reports ASSISTED instead of PASS: its progress is not wholly earned by input.
 const assisted=[];
-async function canopyBlocks(){return page.evaluate(()=>{const g=window.__game.view.game,a=window.__game.view.aim;const t=a&&g.systems.trees?.at(a.x,a.y,a.z);return t?{tree:[t.x,t.y,t.z],aim:[a.x,a.y,a.z]}:null;});}
+/** The standing tree whose hit box covers the space just above a ground cell, or null. */
+async function canopyBlocks(x,y,z){return page.evaluate(([x,y,z])=>{const t=window.__game.view.game.systems.trees?.at(x,y+1,z);return t?{tree:[t.x,t.y,t.z]}:null;},[x,y,z]);}
 async function useCell(x,y,z,button){
  try{await point(x,y,z);}
  catch(error){
-  const tree=await canopyBlocks();if(!tree)throw error;
+  const tree=await canopyBlocks(x,y,z);if(!tree)throw error;
   const held=await page.evaluate(()=>window.__game.view.game.systems.inventory.held()?.id??null);
   const result=await page.evaluate(([b,x,y,z])=>window.__game.click(b,x,y,z),[button==='right'?'secondary':'primary',x,y,z]);
   const entry={step:current,cell:[x,y,z],button,held,...tree,result};assisted.push(entry);record({type:'door-click',reason:'canopy covers the cell',...entry});
@@ -194,7 +195,7 @@ async function make(id,count=1,hand=false){
 async function place(id,x,y,z,stand=[x+.5,z+3.5]){
  if(await page.evaluate(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id))return;
  await walk(stand[0],stand[1],.3);await equip(id);
- try{await point(x,y,z);}catch(error){if(!await canopyBlocks())throw error;await useCell(x,y,z,'right');await page.waitForFunction(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id,{timeout:3000});return;}
+ try{await point(x,y,z);}catch(error){if(!await canopyBlocks(x,y,z))throw error;await useCell(x,y,z,'right');await page.waitForFunction(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id,{timeout:3000});return;}
  await press('KeyG');await page.waitForTimeout(200);
  record({type:'build-preview',id,cell:[x,y,z],plan:await page.evaluate(()=>window.__game.view.game.systems.build.plan())});
  const at=await pointer(x,y,z);record({type:'place-mouse',id,cell:[x,y,z],mode:'build'});await page.mouse.click(at.x,at.y);await page.waitForTimeout(500);await press('KeyG');

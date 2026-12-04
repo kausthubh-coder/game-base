@@ -104,7 +104,7 @@ async function useCell(x, y, z) {
     }
     await press('KeyQ'); await page.waitForTimeout(600);
   }
-  const tree = await page.evaluate(() => { const g = window.__game.view.game, a = window.__game.view.aim; const t = a && g.systems.trees?.at(a.x, a.y, a.z); return t ? [t.x, t.y, t.z] : null; });
+  const tree = await page.evaluate(([x, y, z]) => { const t = window.__game.view.game.systems.trees?.at(x, y + 1, z); return t ? [t.x, t.y, t.z] : null; }, [x, y, z]);
   must(tree, `pointer cannot reach ${x},${y},${z}`);
   const result = await page.evaluate(([x, y, z]) => window.__game.click('secondary', x, y, z), [x, y, z]);
   const entry = { step: current, cell: [x, y, z], tree, result }; report.assisted.push(entry); record({ type: 'door-click', reason: 'canopy covers the cell', ...entry });
