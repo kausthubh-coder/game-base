@@ -1,0 +1,1584 @@
+{
+  "scope": "game checks of the farm board in Chrome; the door builds the farm and passes time, and each such call is listed as diagnostic",
+  "source": "0034e821b5a62c515401d544f129aae2f32d510d",
+  "dist": "dist-fcs9e",
+  "save": {
+    "path": "/Users/dabot/.t3/worktrees/game-base/t3-5768f196-cf5cc94d864a449f/.artifacts/fc-s9/chain/03-home/earned-homestead.save.json",
+    "sha256": "758f24fc6c962b50a7492b7cc31cb11f6fb02db52d8e8ca5564ac54a93d06419"
+  },
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+  "inputs": [
+    {
+      "part": "build",
+      "time": 1796347600416,
+      "type": "click",
+      "text": "Begin",
+      "intent": "Continue"
+    },
+    {
+      "part": "build",
+      "time": 1796347600485,
+      "type": "diagnostic-door",
+      "what": "pick up the fence at 11,22,-232"
+    },
+    {
+      "part": "build",
+      "time": 1796347600532,
+      "type": "diagnostic-door",
+      "what": "give 3 collector chests"
+    },
+    {
+      "part": "build",
+      "time": 1796347600550,
+      "type": "diagnostic-door",
+      "what": "hold collector_chest"
+    },
+    {
+      "part": "build",
+      "time": 1796347600559,
+      "type": "diagnostic-door",
+      "what": "click collector_chest at 11,21,-232 from 10,-232"
+    },
+    {
+      "part": "build",
+      "time": 1796347600572,
+      "type": "diagnostic-door",
+      "what": "hold collector_chest"
+    },
+    {
+      "part": "build",
+      "time": 1796347600576,
+      "type": "diagnostic-door",
+      "what": "click collector_chest at 11,21,-230 from 11,-231"
+    },
+    {
+      "part": "build",
+      "time": 1796347600578,
+      "type": "diagnostic-door",
+      "what": "hold spade"
+    },
+    {
+      "part": "build",
+      "time": 1796347600579,
+      "type": "diagnostic-door",
+      "what": "click spade at 13,21,-230 from 13,-228"
+    },
+    {
+      "part": "build",
+      "time": 1796347600582,
+      "type": "diagnostic-door",
+      "what": "hold collector_chest"
+    },
+    {
+      "part": "build",
+      "time": 1796347600608,
+      "type": "diagnostic-door",
+      "what": "click collector_chest at 13,21,-232 from 13,-231"
+    },
+    {
+      "part": "build",
+      "time": 1796347600629,
+      "type": "diagnostic-door",
+      "what": "stand clear of the stones"
+    },
+    {
+      "part": "build",
+      "time": 1796347600634,
+      "type": "diagnostic-door",
+      "what": "pass 150 s"
+    },
+    {
+      "part": "build",
+      "time": 1796347601292,
+      "type": "diagnostic-door",
+      "what": "look at the stones"
+    },
+    {
+      "part": "build",
+      "time": 1796347602470,
+      "type": "public-save",
+      "method": "__game.save"
+    },
+    {
+      "part": "continue",
+      "time": 1796347604844,
+      "type": "click",
+      "text": "Begin",
+      "intent": "Continue"
+    },
+    {
+      "part": "continue",
+      "time": 1796347604907,
+      "type": "diagnostic-door",
+      "what": "stand clear"
+    },
+    {
+      "part": "continue",
+      "time": 1796347604917,
+      "type": "diagnostic-door",
+      "what": "pause the loop"
+    },
+    {
+      "part": "continue",
+      "time": 1796347604918,
+      "type": "public-save",
+      "method": "__game.save"
+    },
+    {
+      "part": "continue",
+      "time": 1796347604923,
+      "type": "diagnostic-door",
+      "what": "play one step"
+    },
+    {
+      "part": "continue",
+      "time": 1796347604927,
+      "type": "diagnostic-door",
+      "what": "play the rest of 30 s"
+    },
+    {
+      "part": "continue",
+      "time": 1796347606156,
+      "type": "diagnostic-door",
+      "what": "pause the loop, then Continue"
+    },
+    {
+      "part": "continue",
+      "time": 1796347607019,
+      "type": "diagnostic-door",
+      "what": "play one step"
+    },
+    {
+      "part": "continue",
+      "time": 1796347607111,
+      "type": "diagnostic-door",
+      "what": "play the rest of 30 s"
+    },
+    {
+      "part": "continue",
+      "time": 1796347609506,
+      "type": "click",
+      "text": "Begin",
+      "intent": "Continue"
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347612324,
+      "type": "click",
+      "text": "Begin",
+      "intent": "Continue"
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347612419,
+      "type": "diagnostic-door",
+      "what": "stand by the stones"
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347612847,
+      "type": "walk-goal",
+      "goal": {
+        "x": 20.5,
+        "z": -227.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347614265,
+      "type": "walk-goal",
+      "goal": {
+        "x": 92.5,
+        "z": -220.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347621157,
+      "type": "read-only-nav-route",
+      "goal": {
+        "x": 92.5,
+        "z": -220.5
+      },
+      "steps": 87
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347621157,
+      "type": "walk-goal",
+      "goal": {
+        "x": 23.5,
+        "z": -224.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347621275,
+      "type": "walk-goal",
+      "goal": {
+        "x": 22.5,
+        "z": -223.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347621625,
+      "type": "walk-goal",
+      "goal": {
+        "x": 21.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347621974,
+      "type": "walk-goal",
+      "goal": {
+        "x": 20.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347622269,
+      "type": "walk-goal",
+      "goal": {
+        "x": 19.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347622556,
+      "type": "walk-goal",
+      "goal": {
+        "x": 18.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347622844,
+      "type": "walk-goal",
+      "goal": {
+        "x": 17.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347623137,
+      "type": "walk-goal",
+      "goal": {
+        "x": 16.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347623429,
+      "type": "walk-goal",
+      "goal": {
+        "x": 15.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347623723,
+      "type": "walk-goal",
+      "goal": {
+        "x": 15.5,
+        "z": -221.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347624013,
+      "type": "walk-goal",
+      "goal": {
+        "x": 16.5,
+        "z": -221.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347624305,
+      "type": "walk-goal",
+      "goal": {
+        "x": 17.5,
+        "z": -221.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347624598,
+      "type": "walk-goal",
+      "goal": {
+        "x": 18.5,
+        "z": -221.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347624885,
+      "type": "walk-goal",
+      "goal": {
+        "x": 19.5,
+        "z": -221.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347625232,
+      "type": "walk-goal",
+      "goal": {
+        "x": 20.5,
+        "z": -221.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347625523,
+      "type": "walk-goal",
+      "goal": {
+        "x": 21.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347625809,
+      "type": "walk-goal",
+      "goal": {
+        "x": 22.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347626156,
+      "type": "walk-goal",
+      "goal": {
+        "x": 23.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347626447,
+      "type": "walk-goal",
+      "goal": {
+        "x": 24.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347626735,
+      "type": "walk-goal",
+      "goal": {
+        "x": 25.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347627024,
+      "type": "walk-goal",
+      "goal": {
+        "x": 26.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347627312,
+      "type": "walk-goal",
+      "goal": {
+        "x": 27.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347627603,
+      "type": "walk-goal",
+      "goal": {
+        "x": 28.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347627894,
+      "type": "walk-goal",
+      "goal": {
+        "x": 29.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347628244,
+      "type": "walk-goal",
+      "goal": {
+        "x": 30.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347628480,
+      "type": "walk-goal",
+      "goal": {
+        "x": 31.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347628825,
+      "type": "walk-goal",
+      "goal": {
+        "x": 32.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347629114,
+      "type": "walk-goal",
+      "goal": {
+        "x": 33.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347629463,
+      "type": "walk-goal",
+      "goal": {
+        "x": 34.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347629755,
+      "type": "walk-goal",
+      "goal": {
+        "x": 35.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347629989,
+      "type": "walk-goal",
+      "goal": {
+        "x": 36.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347630338,
+      "type": "walk-goal",
+      "goal": {
+        "x": 37.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347630628,
+      "type": "walk-goal",
+      "goal": {
+        "x": 38.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347630919,
+      "type": "walk-goal",
+      "goal": {
+        "x": 39.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347631209,
+      "type": "walk-goal",
+      "goal": {
+        "x": 40.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347631557,
+      "type": "walk-goal",
+      "goal": {
+        "x": 41.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347631847,
+      "type": "walk-goal",
+      "goal": {
+        "x": 42.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347632136,
+      "type": "walk-goal",
+      "goal": {
+        "x": 43.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347632430,
+      "type": "walk-goal",
+      "goal": {
+        "x": 44.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347632719,
+      "type": "walk-goal",
+      "goal": {
+        "x": 45.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347633009,
+      "type": "walk-goal",
+      "goal": {
+        "x": 46.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347633301,
+      "type": "walk-goal",
+      "goal": {
+        "x": 47.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347633587,
+      "type": "walk-goal",
+      "goal": {
+        "x": 48.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347633886,
+      "type": "walk-goal",
+      "goal": {
+        "x": 49.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347634182,
+      "type": "walk-goal",
+      "goal": {
+        "x": 50.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347634529,
+      "type": "walk-goal",
+      "goal": {
+        "x": 51.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347634763,
+      "type": "walk-goal",
+      "goal": {
+        "x": 52.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347635054,
+      "type": "walk-goal",
+      "goal": {
+        "x": 53.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347635343,
+      "type": "walk-goal",
+      "goal": {
+        "x": 54.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347635634,
+      "type": "walk-goal",
+      "goal": {
+        "x": 55.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347635983,
+      "type": "walk-goal",
+      "goal": {
+        "x": 56.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347636272,
+      "type": "walk-goal",
+      "goal": {
+        "x": 57.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347636559,
+      "type": "walk-goal",
+      "goal": {
+        "x": 58.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347636850,
+      "type": "walk-goal",
+      "goal": {
+        "x": 59.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347637139,
+      "type": "walk-goal",
+      "goal": {
+        "x": 60.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347637373,
+      "type": "walk-goal",
+      "goal": {
+        "x": 61.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347637666,
+      "type": "walk-goal",
+      "goal": {
+        "x": 62.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347637956,
+      "type": "walk-goal",
+      "goal": {
+        "x": 63.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347638246,
+      "type": "walk-goal",
+      "goal": {
+        "x": 64.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347638540,
+      "type": "walk-goal",
+      "goal": {
+        "x": 65.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347638832,
+      "type": "walk-goal",
+      "goal": {
+        "x": 66.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347639124,
+      "type": "walk-goal",
+      "goal": {
+        "x": 67.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347639416,
+      "type": "walk-goal",
+      "goal": {
+        "x": 68.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347639706,
+      "type": "walk-goal",
+      "goal": {
+        "x": 69.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347639941,
+      "type": "walk-goal",
+      "goal": {
+        "x": 70.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347640229,
+      "type": "walk-goal",
+      "goal": {
+        "x": 71.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347640522,
+      "type": "walk-goal",
+      "goal": {
+        "x": 72.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347640810,
+      "type": "walk-goal",
+      "goal": {
+        "x": 73.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347641156,
+      "type": "walk-goal",
+      "goal": {
+        "x": 74.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347641389,
+      "type": "walk-goal",
+      "goal": {
+        "x": 75.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347641678,
+      "type": "walk-goal",
+      "goal": {
+        "x": 76.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347642023,
+      "type": "walk-goal",
+      "goal": {
+        "x": 77.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347642312,
+      "type": "walk-goal",
+      "goal": {
+        "x": 78.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347642601,
+      "type": "walk-goal",
+      "goal": {
+        "x": 79.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347642949,
+      "type": "walk-goal",
+      "goal": {
+        "x": 80.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347643243,
+      "type": "walk-goal",
+      "goal": {
+        "x": 81.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347643537,
+      "type": "walk-goal",
+      "goal": {
+        "x": 82.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347643827,
+      "type": "walk-goal",
+      "goal": {
+        "x": 83.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347644116,
+      "type": "walk-goal",
+      "goal": {
+        "x": 84.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347644407,
+      "type": "walk-goal",
+      "goal": {
+        "x": 85.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347644697,
+      "type": "walk-goal",
+      "goal": {
+        "x": 86.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347645046,
+      "type": "walk-goal",
+      "goal": {
+        "x": 87.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347645394,
+      "type": "walk-goal",
+      "goal": {
+        "x": 88.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347645684,
+      "type": "walk-goal",
+      "goal": {
+        "x": 89.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347645975,
+      "type": "walk-goal",
+      "goal": {
+        "x": 90.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347646267,
+      "type": "walk-goal",
+      "goal": {
+        "x": 91.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347646556,
+      "type": "walk-goal",
+      "goal": {
+        "x": 92.5,
+        "z": -220.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347646844,
+      "type": "walk-goal",
+      "goal": {
+        "x": 92.5,
+        "z": -220.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347646848,
+      "type": "walk-goal",
+      "goal": {
+        "x": 126.5,
+        "z": -176.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347659951,
+      "type": "walk-goal",
+      "goal": {
+        "x": 137.5,
+        "z": -173.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347663051,
+      "type": "walk-goal",
+      "goal": {
+        "x": 150.5,
+        "z": -173.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347697205,
+      "type": "idle",
+      "seconds": 30,
+      "why": "stay in town while the farm runs"
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347697205,
+      "type": "walk-goal",
+      "goal": {
+        "x": 150.5,
+        "z": -173.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347697213,
+      "type": "walk-goal",
+      "goal": {
+        "x": 137.5,
+        "z": -173.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347700417,
+      "type": "walk-goal",
+      "goal": {
+        "x": 126.5,
+        "z": -176.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347703579,
+      "type": "walk-goal",
+      "goal": {
+        "x": 92.5,
+        "z": -220.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347716771,
+      "type": "walk-goal",
+      "goal": {
+        "x": 20.5,
+        "z": -227.5
+      },
+      "near": 1.5
+    },
+    {
+      "part": "hollowmere",
+      "time": 1796347737422,
+      "type": "walk-goal",
+      "goal": {
+        "x": 14.5,
+        "z": -225.5
+      },
+      "near": 0.5
+    },
+    {
+      "part": "sleep",
+      "time": 1796347743538,
+      "type": "click",
+      "text": "Begin",
+      "intent": "Continue"
+    },
+    {
+      "part": "sleep",
+      "time": 1796347743633,
+      "type": "beds",
+      "tent": true,
+      "bed": []
+    },
+    {
+      "part": "sleep",
+      "time": 1796347743633,
+      "type": "diagnostic-door",
+      "what": "evening"
+    },
+    {
+      "part": "sleep",
+      "time": 1796347743633,
+      "type": "walk-goal",
+      "goal": {
+        "x": -16.59651704232128,
+        "z": -228.8303180895727
+      },
+      "near": 0.5
+    },
+    {
+      "part": "sleep",
+      "time": 1796347752468,
+      "type": "press",
+      "key": "KeyE"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761607,
+      "type": "click",
+      "text": "Begin",
+      "intent": "Continue"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761724,
+      "type": "diagnostic-door",
+      "what": "morning"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761730,
+      "type": "diagnostic-door",
+      "what": "give a chest and two job posts"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761732,
+      "type": "diagnostic-door",
+      "what": "hold collector_chest"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761733,
+      "type": "diagnostic-door",
+      "what": "click collector_chest at 16,21,-232 from 16,-231"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761738,
+      "type": "diagnostic-door",
+      "what": "hold job_post"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761739,
+      "type": "diagnostic-door",
+      "what": "click job_post at 13,21,-233 from 14,-233"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761742,
+      "type": "diagnostic-door",
+      "what": "hold job_post"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761742,
+      "type": "diagnostic-door",
+      "what": "click job_post at 16,21,-233 from 17,-233"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761744,
+      "type": "diagnostic-door",
+      "what": "stand clear"
+    },
+    {
+      "part": "dax",
+      "time": 1796347761746,
+      "type": "walk-goal",
+      "goal": {
+        "x": -23.6,
+        "z": -240.5
+      },
+      "near": 0.5
+    },
+    {
+      "part": "dax",
+      "time": 1796347774938,
+      "type": "walk-goal",
+      "goal": {
+        "x": -22.5,
+        "z": -222.4
+      },
+      "near": 0.5
+    },
+    {
+      "part": "dax",
+      "time": 1796347781086,
+      "type": "read-only-nav-route",
+      "goal": {
+        "x": -22.5,
+        "z": -222.4
+      },
+      "steps": 11
+    },
+    {
+      "part": "dax",
+      "time": 1796347781086,
+      "type": "walk-goal",
+      "goal": {
+        "x": -22.5,
+        "z": -228.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347781092,
+      "type": "walk-goal",
+      "goal": {
+        "x": -23.5,
+        "z": -229.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347781524,
+      "type": "walk-goal",
+      "goal": {
+        "x": -24.5,
+        "z": -229.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347781777,
+      "type": "walk-goal",
+      "goal": {
+        "x": -25.5,
+        "z": -228.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347782148,
+      "type": "walk-goal",
+      "goal": {
+        "x": -25.5,
+        "z": -227.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347782457,
+      "type": "walk-goal",
+      "goal": {
+        "x": -25.5,
+        "z": -226.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347782761,
+      "type": "walk-goal",
+      "goal": {
+        "x": -25.5,
+        "z": -225.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347783073,
+      "type": "walk-goal",
+      "goal": {
+        "x": -25.5,
+        "z": -224.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347783444,
+      "type": "walk-goal",
+      "goal": {
+        "x": -24.5,
+        "z": -223.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347783809,
+      "type": "walk-goal",
+      "goal": {
+        "x": -23.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347784174,
+      "type": "walk-goal",
+      "goal": {
+        "x": -22.5,
+        "z": -222.5
+      },
+      "near": 0.25
+    },
+    {
+      "part": "dax",
+      "time": 1796347784424,
+      "type": "walk-goal",
+      "goal": {
+        "x": -22.5,
+        "z": -222.4
+      },
+      "near": 0.5
+    },
+    {
+      "part": "dax",
+      "time": 1796347784434,
+      "type": "press",
+      "key": "KeyE"
+    },
+    {
+      "part": "dax",
+      "time": 1796347784615,
+      "type": "click",
+      "selector": "[data-job=\"yard\"]"
+    },
+    {
+      "part": "dax",
+      "time": 1796347784989,
+      "type": "click",
+      "text": "Walk Dax to a chest"
+    },
+    {
+      "part": "dax",
+      "time": 1796347785034,
+      "type": "walk-goal",
+      "goal": {
+        "x": 14.5,
+        "z": -230.5
+      },
+      "near": 0.4
+    },
+    {
+      "part": "dax",
+      "time": 1796347794402,
+      "type": "press",
+      "key": "KeyE"
+    },
+    {
+      "part": "dax",
+      "time": 1796347794563,
+      "type": "press",
+      "key": "KeyE"
+    },
+    {
+      "part": "dax",
+      "time": 1796347797433,
+      "type": "diagnostic-door",
+      "what": "stand clear"
+    }
+  ],
+  "parts": {
+    "build": {
+      "pass": true,
+      "chests": [
+        0,
+        0,
+        6
+      ],
+      "moss": {
+        "id": "moss",
+        "pips": 2,
+        "living": true,
+        "handsFree": true
+      },
+      "saveBytes": 40770,
+      "farmsBytes": 24962
+    },
+    "continue": {
+      "pass": true,
+      "exactOneStepAfterContinue": true,
+      "sameNext30s": true,
+      "beginButtonCreaturesWithin2": true,
+      "beginButtonGoodsKeptOrChested": true,
+      "goods": 3,
+      "creatures": 8,
+      "goodsIds": "8moss_fiber,15moss_fiber,21moss_fiber"
+    },
+    "hollowmere": {
+      "pass": true,
+      "realSeconds": 128,
+      "gameSeconds": 129,
+      "homesteadUnloadedInTown": true,
+      "townAt": {
+        "x": 149.25053229776486,
+        "y": 20,
+        "z": -173.4985010430692,
+        "facing": 2.356194490192344,
+        "onGround": true,
+        "inWater": false,
+        "busy": false
+      },
+      "chests": {
+        "before": [
+          0,
+          0,
+          6
+        ],
+        "after": [
+          0,
+          0,
+          12
+        ]
+      },
+      "wetDitches": 13,
+      "ditchesThatLostWater": []
+    },
+    "sleep": {
+      "pass": true,
+      "bed": {
+        "kind": "tent",
+        "x": -17,
+        "z": -231.5
+      },
+      "handsFreeBefore": {
+        "id": "moss",
+        "pips": 2,
+        "living": true,
+        "handsFree": true
+      },
+      "chests": {
+        "before": [
+          0,
+          0,
+          7
+        ],
+        "after": [
+          0,
+          0,
+          20
+        ]
+      },
+      "frames": 391,
+      "longestFrameMs": 17,
+      "over100": 0,
+      "note": "frame gaps measured on this Mac with requestAnimationFrame: a freeze check, not a frame rate for any player device"
+    },
+    "dax": {
+      "pass": true,
+      "firstTrip": 4,
+      "gainedAtB": 8,
+      "chestA": [
+        8,
+        0
+      ],
+      "chestB": [
+        0,
+        8
+      ],
+      "seconds": 11,
+      "daxAtA": true,
+      "daxAtB": true,
+      "film": "dax-haul.mp4",
+      "frames": 37
+    }
+  },
+  "errors": []
+}

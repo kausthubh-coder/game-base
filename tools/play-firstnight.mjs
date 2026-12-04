@@ -1,3 +1,4 @@
+import { flagsAcrossContinue, continueFlagsWhy } from './lib/continue-flags.mjs';
 import { chapterRuntime } from './lib/beta-chain.mjs';
 // First night from an unedited earned landing save. Required actions use browser keys and mouse.
 // PLAY_PORT=5559 bun tools/play-firstnight.mjs --save <earned.save.json> --out <new-directory>
@@ -193,7 +194,8 @@ try {
     await page.waitForTimeout(600);
   }
   await shot('02-ditch-attempt');
-  await wait(s=>s.flags['step.ground.ditch']===true,'water reaches the dry field',3000);
+  // The ditch step is done by farm.soil.earned (docs/round-nov29/farming-campaign.md 2.2); the old step flag is gone.
+  await wait(s=>s.quests.find(q=>q.id==='ground')?.steps.find(t=>t.id==='ditch')?.done===true&&Number(s.flags['farm.soil.earned'])>=1,'water reaches the dry field',3000);
   current='middle-Continue';
   const before=await read(); await save('mid-ditch');
   const holesBefore=await page.evaluate(()=>window.__game.view.game.systems.machines.holes());
@@ -201,7 +203,7 @@ try {
   await page.getByText('Carries on from your save.',{exact:true}).waitFor();
   record({type:'click',text:'Begin',intent:'middle Continue'});await page.getByRole('button',{name:'Begin',exact:true}).click();
   const after=await wait(s=>s.started&&!s.player.busy,'middle Continue');
-  must(JSON.stringify(before.flags)===JSON.stringify(after.flags),'flags lost on Continue');
+  const continued=flagsAcrossContinue(before.flags,after.flags);record({type:'continue-flags',hints:continued.hints,grew:continued.grew});must(continued.ok,continueFlagsWhy(continued));
   must(JSON.stringify(before.bag)===JSON.stringify(after.bag),'inventory changed on Continue');
   must(JSON.stringify(holesBefore)===JSON.stringify(await page.evaluate(()=>window.__game.view.game.systems.machines.holes())),'ditch lost on Continue');
   await shot('03-ditch-continued');

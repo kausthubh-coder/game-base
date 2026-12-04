@@ -1,3 +1,4 @@
+import { farmRecord } from './lib/farm-save.mjs';
 // Strict, context-local conservation. Alternate imports never contribute to the main ledger.
 export function reconcilePumpScope(scope, initial, readSave) {
   const must = (ok, why) => { if (!ok) throw Error(`transactions ${scope.label}: ${why}`); };
@@ -26,7 +27,7 @@ export function reconcilePumpScope(scope, initial, readSave) {
       must(Number.isInteger(d.count)&&d.count>0,'farm production count');
       const products={field:['wheat'],moss:['moss_fiber'],quill:['quill'],copper:['copper'],seed:['carrot_seeds','sunroot_seeds'],spring:['gear_spring'],pond:['frog_slick'],bee:['honey','wax'],dust:['glow_dust'],rope:['vine_rope'],plough:['old_brass']};
       must(products[d.farm]?.includes(d.item),'wrong farm product');
-      const farm=initial.game.systems.farms.farms.find(f=>f.id===d.farm);
+      const farm=farmRecord(initial,d.farm);
       must(farm?.mode==='give','production from preserved Give farm');
       const x=Math.floor(d.at.x)+0.5,z=Math.floor(d.at.z)+0.5;
       const observed=r.loose.find(g=>g.item===d.item&&g.x===x&&g.z===z&&Math.abs(g.y-d.at.y)<0.5);

@@ -29,7 +29,9 @@ export const SETUPS = {
     const r = sys.region.grant(), y = sys.region.place('grant.center').at.y;
     const set = [['cottage', 4, 4, 2], ['oven', 12, 5, 2], ['prep_table', 15, 6, 2], ['lantern', 10, 9], ['dinner_table', 11, 12]];
     for (const [kind, dx, dz, turns] of set) sys.placeables.place(kind, r.x + dx, y, r.z + dz, turns ?? 0);
+    // The ladder counts `farm.living`; the land keeps a count set here until its own count changes.
     g.view.game.flags.set('farm.moss.living', true);
+    g.view.game.flags.set('farm.living', 1);
     g.advance(1.5);
   },
   /** The homestead, then Gus home with the others, so the first dinner is on: Gus's and Hobb's asks. The table brings its own benches. */

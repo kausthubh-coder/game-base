@@ -42,6 +42,9 @@ export function createFarms(game: Game, bounds: LandBounds = FARMLAND): { api: F
   /** Lays the land's best farm of each id over the old reader's view, and writes the living flag. */
   function merge(view: FarmView) {
     const best = land.best(view.id);
+    // On the land only the land's count says a farm lives (farming-campaign.md 1.8): the old reader would call one
+    // fence by the pond a living Mossling pen, and set `farm.moss.living` before a stone was ever wet.
+    if (!best && view.living && view.at && land.api.inside(Math.floor(view.at.x), Math.floor(view.at.z))) view.living = false;
     if (best) {
       view.living = true;
       view.built = view.built || flags.is(FLAG.farmBuilt(view.id));

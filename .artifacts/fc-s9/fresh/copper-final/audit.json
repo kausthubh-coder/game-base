@@ -1,0 +1,31 @@
+{
+  "status": "PASS",
+  "source": "d36783fd9430014bd6c47e39645ef38e2d416180",
+  "inputHash": "1a3c97cb2663b78d0af56b139a371d476d8f11bce899a9f8bbb560b2870e3fa4",
+  "hashes": {
+    "middle-bench": "e54939f69fa778a8b39c2eff6803d1554dd547f5e5d91570ca96379ec1206a16",
+    "middle-continued": "68118cc7b5976c1c87c76a05d2b94087eb51055512b969fb8458afbf7d4c131c",
+    "earned-copper": "a7e1b7868ed18d299c211ce962d2e6eadb3b91f320e9bab67b9637f0a83f6cb1",
+    "earned-pre-choice": "eef2b945053f2c2c96cfa2cd513d2e82deca5a6971ded2d5159bf328a8bd4f0b"
+  },
+  "waits": {
+    "the thistlehog passes the earned post": {
+      "seconds": 13.6,
+      "wallMs": 22.59999942779541
+    },
+    "the fox eats the berries and digs a seed packet at its den": {
+      "seconds": 130.65,
+      "wallMs": 161.400000333786
+    },
+    "night comes to the earned carrot": {
+      "seconds": 671.5,
+      "wallMs": 851.399994134903
+    },
+    "ordinary night visitor at the home fence": {
+      "seconds": 2279.6,
+      "wallMs": 2790.89999628067
+    }
+  },
+  "assisted": [],
+  "limits": "Local raw-save audit. Read the replay for input and waiting provenance."
+}

@@ -199,6 +199,19 @@ describe('the people on your land', () => {
     expect(p.sys.settlement.settler('hobb')!.jobs[0].ready).toBe(true);
   });
 
+  test('Dax\'s yard is ready with the farm board\'s chests: a collector chest is "a chest" to his card', () => {
+    const p = at('kitchen');
+    homestead(p);
+    const yard = () => p.sys.settlement.settler('dax')!.jobs.find((j) => j.id === 'yard')!;
+    // No chest on the land: the yard has no room yet.
+    expect(yard().ready).toBe(false);
+    // The chests he hauls between are the board's, a collector or a big chest; a plain chest is no part of the board.
+    build(p, 'collector_chest', 20, 4);
+    p.advance(1.5);
+    expect(yard().ready).toBe(true);
+    expect(p.sys.settlement.lead('dax', 'yard')).toBeNull();
+  });
+
   test('a job is chosen by walking them to its room: Hobb follows the hero to the kitchen', () => {
     const p = at('kitchen');
     homestead(p);

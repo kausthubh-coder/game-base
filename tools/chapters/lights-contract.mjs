@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from '../lib/farm-save.mjs';
 import { createHash } from 'node:crypto';
 export const LIGHTS_START_SHA = '1618cddda6e99fbd8185e916e27d3c0f3af9bd0a170a87e00325ebe7b840523d';
 export const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
@@ -31,8 +32,8 @@ export function assertLightsBoundary(a, b, final = true) {
     for (const key of ['id', 'sprite', 'friendship'])
       same(person[key], q[key], 'person ' + person.id + ' ' + key);
   }
-  for (const farm of a.game.systems.farms.farms) {
-    const q = b.game.systems.farms.farms.find((q) => q.id === farm.id);
+  for (const farm of farmRecords(a)) {
+    const q = farmRecords(b).find((q) => q.id === farm.id);
     if (!q) throw Error('missing farm');
     for (const key of ['mode', 'away']) same(farm[key], q[key], 'farm ' + farm.id + ' ' + key);
     if (q.best < farm.best) throw Error('lost farm best');

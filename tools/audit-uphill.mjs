@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { requireBetaHash } from './lib/beta-chain.mjs';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -399,9 +400,9 @@ export function auditPreservation(initial, final) {
       b.placeables.placed.some((q) => JSON.stringify(p) === JSON.stringify(q)),
       'original building ' + p.id,
     );
-  for (const c of a.crops.crops)
+  for (const c of cropRows(a))
     must(
-      b.crops.crops.some((q) => q[0] === c[0] && q[1] === c[1] && q[2] === c[2] && q[3] === c[3]),
+      cropRows(b).some((q) => q[0] === c[0] && q[1] === c[1] && q[2] === c[2] && q[3] === c[3]),
       'original crop identity',
     );
   for (const p of a.pets.pets) {
@@ -425,7 +426,7 @@ export function auditPreservation(initial, final) {
     (bf['harvested.wheat'] ?? 0) - (af['harvested.wheat'] ?? 0) > 36,
     'actual harvested terrace output',
   );
-  must(b.farms.farms.find((f) => f.id === 'field').best > 36, 'terrace best exceeds pumped field');
+  must(farmRecords(b).find((f) => f.id === 'field').best > 36, 'terrace best exceeds pumped field');
   must(
     bf['quest.uphill.done'] && bf['scene.27'] && bf['choice.gearlings'] === 'give',
     'earned uphill Give ending',
@@ -439,7 +440,7 @@ export function auditPreservation(initial, final) {
   must(JSON.stringify(a.ruins) === JSON.stringify(b.ruins), 'Rootworks and vault states');
   for (const id of ['moss', 'quill', 'copper', 'seed', 'bee'])
     must(
-      a.farms.farms.find((f) => f.id === id).mode === b.farms.farms.find((f) => f.id === id).mode,
+      farmRecords(a).find((f) => f.id === id).mode === farmRecords(b).find((f) => f.id === id).mode,
       'original farm mode ' + id,
     );
   must(
@@ -461,7 +462,7 @@ export function auditChoices(before, take, takeRepeat, give, giveRepeat) {
     s.game.systems.machines.loose
       .filter((v) => v[0] === 'gear_spring')
       .reduce((n, v) => n + v[1], 0);
-  const farm = (s) => s.game.systems.farms.farms.find((f) => f.id === 'spring');
+  const farm = (s) => farmRecord(s, 'spring');
   must(
     farm(before).mode === 'give' && farm(before).away === 0 && farm(before).best === 6,
     'earned productive pre-choice farm',

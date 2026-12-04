@@ -179,6 +179,66 @@ describe('the land', () => {
     for (const [x, z] of [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east]) expect(q.sys.farms.tile?.(x, z)?.plant).toBe('thistle');
   });
 
+  test('quest 8 on the land, with no hoe: a hedge in the garden bed by the spring brings a seed packet, and a carrot in a west bed, ringed in stone, brings a Burrower and copper after dark', () => {
+    const p = homestead();
+    // Fight 3 is won: the fox lives at its den in the dead garden.
+    p.game.flags.set('fight.3.won', true);
+    p.advance(1);
+    const land = p.sys.farms;
+    const tile = (x: number, z: number) => land.tile!(x, z)!;
+    expect(p.sys.inventory.count('hoe')).toBe(0);
+    for (const [item, count] of [['berry', 2], ['carrot_seeds', 1], ['stone', 4]] as const) p.sys.inventory.add(item, count);
+    // Two hedges in the east bed beside the garden's spring, within reach of the den: the bed is soil already.
+    for (const [x, z] of [[-75, -230], [-75, -229]]) {
+      expect(tile(x, z).surface).toBe('soil');
+      p.teleport({ x: x + 0.5, z: z + 2.5 });
+      p.take('berry');
+      expect(p.use(x, tile(x, z).h, z)).toBe(true);
+    }
+    p.teleport({ x: -60.5, z: -225.5 });
+    expect(p.until(() => n(p, FARM_FLAG.made('seed')) >= 1, 120)).toBe(true);
+    // A carrot in the west bed nearest the gate, shut in by four stones laid flush.
+    const C = { x: -82, z: -230 };
+    const h = tile(C.x, C.z).h;
+    expect(tile(C.x, C.z).surface).toBe('soil');
+    p.teleport({ x: C.x + 0.5, z: C.z + 2.5 });
+    p.take('carrot_seeds');
+    expect(p.use(C.x, h, C.z)).toBe(true);
+    for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const x = C.x + dx, z = C.z + dz;
+      p.teleport({ x: x + 0.5 + dx * 2, z: z + 0.5 + (dx ? 2 : dz * 2) });
+      p.take('spade');
+      expect(p.use(x, h, z)).toBe(true);
+      p.take('stone');
+      expect(p.use(x, h - 1, z)).toBe(true);
+    }
+    p.teleport({ x: C.x + 0.5, z: C.z + 8.5 });
+    expect(p.until(() => p.game.clock.timeOfDay > 0.8, 2000)).toBe(true);
+    expect(p.until(() => n(p, FARM_FLAG.made('copper')) >= 3, 300)).toBe(true);
+    // The quest's Burrower step is done by this flag (content/quests.ts, `kitchen` ... `burrower`).
+    expect(p.game.flags.is('farm.seen.burrower')).toBe(true);
+    // Walk over the copper round the ring.
+    for (const g of [...(land.goods?.() ?? [])].filter((g) => g.item === 'copper')) {
+      p.teleport({ x: g.x + 0.5, z: g.z + 0.5 });
+      p.advance(0.1);
+    }
+    expect(n(p, FARM_FLAG.got('copper'))).toBeGreaterThanOrEqual(3);
+  });
+
+  test('one fence by the dry lesson stone does nothing: no moss, no pen step, and the moss farm is not living (FC-S9 check 2)', () => {
+    const p = homestead();
+    const [lx, lz] = FARM_PLAN.lesson.stone;
+    p.sys.inventory.add('fence', 1);
+    p.teleport({ x: lx + 3.5, z: lz + 0.5 });
+    p.take('fence');
+    expect(p.use(lx + 1, G, lz)).toBe(true);
+    p.advance(60);
+    expect(p.sys.farms.tile!(lx, lz)!.water).toBe('dry');
+    expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
+    // The old reader calls the fence a built pen; on the land its word no longer makes a farm living.
+    expect(p.game.flags.get(FARM_FLAG.living('moss')) ?? false).toBe(false);
+  });
+
   test('the day-one trench, dug as the replay digs it, waters the field and sets farm.soil.earned', () => {
     const p = homestead();
     trench(p);

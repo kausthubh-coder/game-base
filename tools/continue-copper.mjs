@@ -1,4 +1,5 @@
 // Continue one raw earned outcome, checking persisted choices and rewards. No game-state writes after import.
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import {readFileSync,writeFileSync,mkdirSync,existsSync,readdirSync} from 'node:fs';
 import {resolve} from 'node:path';
 import {spawn} from 'node:child_process';
@@ -21,18 +22,18 @@ try {
  const expectedHeart=Number(Object.fromEntries(before.game.flags).heartstone);
  await page.waitForFunction(level=>window.__game.state().flags.heartstone===level,expectedHeart);
  observed=await page.evaluate(()=>{const g=window.__game;return{state:g.state(),copper:g.view.game.systems.farms.get('copper'),actors:[...g.view.game.actors.values()].filter(a=>a.id.startsWith('farm:copper:')).map(a=>({id:a.id,visible:a.visible,pos:a.pos}))};});
- if(before.game.systems.farms.farms.find(f=>f.id==='copper').mode==='take'){assert.equal(observed.copper.rate,0);assert.equal(observed.copper.living,false);assert.ok(observed.actors.every(a=>!a.visible));}
+ if(farmRecord(before,'copper').mode==='take'){assert.equal(observed.copper.rate,0);assert.equal(observed.copper.living,false);assert.ok(observed.actors.every(a=>!a.visible));}
  assert.ok(await page.evaluate(()=>window.__game.save()));const restored=await page.evaluate(()=>localStorage.getItem('greenhollow.save'));writeFileSync(resolve(out,'continued.save.json'),restored);after=JSON.parse(restored);
  for(const key of ['bench','placeables','quests'])assert.deepEqual(after.game.systems[key],before.game.systems[key],key);
  const priorSettlement={...before.game.systems.settlement},settled={...after.game.systems.settlement};
  // Settlement notices a newly selected Take on its ordinary periodic read, including after Continue.
- if(before.game.systems.farms.farms.some(f=>f.mode==='take')){assert.ok(settled.lastTake>=priorSettlement.lastTake&&settled.lastTake<=after.game.clock.day);delete settled.lastTake;delete priorSettlement.lastTake;}
+ if(farmRecords(before).some(f=>f.mode==='take')){assert.ok(settled.lastTake>=priorSettlement.lastTake&&settled.lastTake<=after.game.clock.day);delete settled.lastTake;delete priorSettlement.lastTake;}
  assert.deepEqual(settled,priorSettlement,'settled resident state');
- const modes=s=>s.game.systems.farms.farms.map(({id,mode,away,best})=>({id,mode,away,best}));assert.deepEqual(modes(before),modes(after));assert.deepEqual(before.world,after.world);
+ const modes=s=>farmRecords(s).map(({id,mode,away,best})=>({id,mode,away,best}));assert.deepEqual(modes(before),modes(after));assert.deepEqual(before.world,after.world);
  const count=(s,id)=>s.game.systems.inventory.slots.filter(x=>x?.id===id).reduce((n,x)=>n+x.count,0);
  for(const id of ['shed_pelt','quill_strip','copper'])assert.equal(count(before,id),count(after,id),id);
  const copper=s=>count(s,'copper')+s.game.systems.machines.loose.filter(g=>g[0]==='copper').reduce((n,g)=>n+g[1],0);
- if(before.game.systems.farms.farms.find(f=>f.id==='copper').mode==='take')assert.equal(copper(before),copper(after),'Take paid twice');
+ if(farmRecord(before,'copper').mode==='take')assert.equal(copper(before),copper(after),'Take paid twice');
  await page.waitForTimeout(300);await page.screenshot({path:resolve(out,'continued.png')});
 } catch(e){error=String(e.stack??e);console.error(error);} finally {await browser?.close();if(server.exitCode===null){server.kill();await new Promise(r=>server.once('exit',r));}}
 writeFileSync(resolve(out,'audit.json'),JSON.stringify({status:error?'BLOCKED':'PASS',inputHash,error,observed,afterHash:after?createHash('sha256').update(readFileSync(resolve(out,'continued.save.json'))).digest('hex'):null},null,2));assert.ok(!error,error);console.log('PASS earned outcome Continue');

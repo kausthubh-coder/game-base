@@ -1,0 +1,17 @@
+$ bun tools/slot.mjs -- bun tools/verify.mjs --full
+pass check     49.6 s  types, the .sim.ts rule, every test, the Convex tests
+pass formal     0.0 s  covered code matches the reviewed formal model
+pass lint       0.5 s  Biome lint
+pass tools      4.3 s  the tools' own tests
+pass bots       3.7 s  three bots, 20,000 steps each, rules only
+pass assets     3.3 s  every asset against the asset contract
+pass build      0.0 s  a production build
+pass shots     21.9 s  six scenes against their approved pictures, and the draw budgets
+pass play     157.8 s  every recording in tools/play/scenarios with real keys, the play tool's eyes, build mode, camera drag
+pass cloud     60.8 s  two browsers sign in through Clerk, the save goes between them, a conflict is asked (needs .env.local)
+pass sight    650.5 s  every scene of act 1 frames the hero and whoever speaks, and nothing hides them; the places the playtests found hidden
+pass slow      56.7 s  smoke and the interface in a browser
+FAIL beta       0.0 s      at /Users/dabot/.t3/worktrees/game-base/t3-c1ecc432-fa2b1ecc36266cae/tools/play-beta.mjs:15:5  (/Users/dabot/.t3/worktrees/game-base/t3-c1ecc432-fa2b1ecc36266cae/.artifacts/verify/beta.log)
+
+verify: 1 of 13 parts failed
+error: script "verify" exited with code 1

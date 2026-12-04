@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { requireBetaHash } from './lib/beta-chain.mjs';
 // Inspect unedited earned exports. This audit never supplies game state.
 import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
@@ -49,7 +50,7 @@ for (const id of ['pump', 'gallery', 'seeds']) must(f['quest.' + id + '.started'
 for (const n of [1, 2, 3]) must(!f['keystone.' + n], 'before keystone ' + n);
 for (const id of ['pumphouse', 'lampgallery', 'seedvault']) must(!f['vault.' + id + '.cleared'], 'before keeper ' + id);
 must(count(end, 'honey') > 0, 'collected actual honey');
-for (const id of ['moss', 'quill', 'copper', 'bee']) must(f['farm.' + id + '.living'] && systems(end).farms.farms.find(v => v.id === id)?.mode === 'give', 'living Give farm ' + id);
+for (const id of ['moss', 'quill', 'copper', 'bee']) must(f['farm.' + id + '.living'] && farmRecords(end).find(v => v.id === id)?.mode === 'give', 'living Give farm ' + id);
 must(f['choice.dinner'] === 'gus' && f['shrine.shrine-oak'] === 'heart', 'main choices');
 const hashes = Object.fromEntries(readdirSync(out).filter(n => n.endsWith('.save.json')).map(n => [n, createHash('sha256').update(readFileSync(resolve(out, n))).digest('hex')]));
 writeFileSync(resolve(out, 'raw-audit.json'), JSON.stringify({ status: 'PASS', source: replay.sha, sourceDiffSha256: replay.sourceDiffSha256, inputHash: replay.inputHash, hashes }, null, 2));

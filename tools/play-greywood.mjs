@@ -1,3 +1,4 @@
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { requireBetaHash, chapterRuntime } from './lib/beta-chain.mjs';
 // Grey wood from an unedited earned morning save. Required actions use browser keys and mouse.
 // PLAY_PORT=5559 bun tools/play-greywood.mjs --save <earned.save.json> --out <new-directory>
@@ -26,7 +27,9 @@ mustSave();
 function mustSave() { if (saveIndex < 0 || !process.argv[saveIndex+1] || process.argv[saveIndex+1].startsWith('--')) throw Error('--save requires an unedited earned stage save'); }
 const rawInput = readFileSync(resolve(root, process.argv[saveIndex+1]), 'utf8');
 const inputHash = createHash('sha256').update(rawInput).digest('hex');
-requireBetaHash(inputHash, 'bbfc0fce50f455acf3699ab04f3a328398585d398a372f3988c69f85fd23e9c3', 'home');
+// The farm board (round/nov29) changed the homestead's earned save, so no historical one is pinned: in a beta chain
+// (BETA_PREDECESSOR set) the input must be the preceding homestead output; otherwise its hash is in the replay.
+if (process.env.BETA_PREDECESSOR || process.env.BETA_PREDECESSOR_SHA256) requireBetaHash(inputHash, null, 'home');
 mkdirSync(out, { recursive: true });
 const qualityIndex = process.argv.indexOf('--quality');
 const quality = qualityIndex < 0 ? 'high' : process.argv[qualityIndex + 1];
@@ -212,7 +215,7 @@ try {
   for(const key of ['placeables','settlement'])must(JSON.stringify(baseline.game.systems[key])===JSON.stringify(final.game.systems[key]),key+' did not persist away');
   must(JSON.stringify(baseline.world)===JSON.stringify(final.world),'home world edits lost');
   must(final.game.flags.heartstone===baseline.game.flags.heartstone,'legitimate Heartstone changed');
-  const modes=s=>s.game.systems.farms.farms.map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));must(JSON.stringify(modes(baseline))===JSON.stringify(modes(final)),'farm choices changed');
+  const modes=s=>farmRecords(s).map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));must(JSON.stringify(modes(baseline))===JSON.stringify(modes(final)),'farm choices changed');
   const pets=await page.evaluate(()=>window.__game.view.game.systems.pets.all());record({type:'final-pets',pets});must(pets.some(p=>p.kind==='leaftail'&&p.bonded),'bonded leaftail missing');
   const end=await read();for(const n of [20,21]){must(end.flags['scene.'+n]===true,'scene missing '+n);must(scenes.filter(s=>s.scene===n).length===1,'scene count '+n);}
   must(!end.talk&&!end.player.busy,'controls released');must(!errors.length,errors.join('\n'));

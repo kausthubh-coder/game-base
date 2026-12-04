@@ -1,3 +1,4 @@
+import { farmTagIssues, farmTagSelector, readFarmTags } from './lib/farm-tags.mjs';
 // Exact earned bytes through Continue; measurements never change game state.
 import { readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -42,9 +43,9 @@ writeFileSync(
   resolve(out, 'tested-working.patch'),
   spawnSync('git', ['diff', 'HEAD'], { encoding: 'utf8' }).stdout,
 );
-const input = home
+const input = opt('save', home
   ? '.artifacts/echo-input/nov15-complete-route/earned-echo.save.json'
-  : '.artifacts/uphill-input/attempt-14/middle-pit.save.json';
+  : '.artifacts/uphill-input/attempt-14/middle-pit.save.json');
 const raw = readFileSync(input, 'utf8');
 writeFileSync(
   resolve(out, 'input.json'),
@@ -72,7 +73,7 @@ async function capture(page, name) {
       const s = getComputedStyle(e);
       return s.display !== 'none' && s.visibility !== 'hidden' && !!e.getBoundingClientRect().width;
     };
-    const boxes = [...document.querySelectorAll('.fm-tag,.hp-tag')].filter(visible).map(rect);
+    const boxes = [...document.querySelectorAll('.fm-tag[data-farm],.hp-tag')].filter(visible).map(rect);
     const hud = [
       ...document.querySelectorAll(
         '.gu-note,.gu-hint,.ui-bookbtn,.gb-hud-quest,.ui-day,.ui-pips,.ui-heart,.gb-minimap,.gb-hud-slots,.gu-prompt,.gb-beacon-chip,.gb-beacon-arrow,.gu-toasts',
@@ -104,16 +105,9 @@ async function capture(page, name) {
         if (overlaps(a, b)) failures.push('overlap ' + a.text + ' / ' + (b.text ?? 'hero'));
     }
     const active = window.__game.view.game.systems.interact.nearest()?.id;
-    if (
-      active?.startsWith('farm:') &&
-      !boxes.some((b) =>
-        b.text.includes(
-          document.querySelector('[data-farm="' + active.slice(5) + '"] b')?.textContent ??
-            'MISSING',
-        ),
-      )
-    )
-      failures.push('active farm tag missing ' + active);
+    if (active?.startsWith('farm:') && ![...document.querySelectorAll('.fm-tag[data-farm]')].some(
+      (el) => el.dataset.farm === active.slice(5) && visible(el),
+    )) failures.push('active farm tag missing ' + active);
     return {
       quality: v.ctx.quality,
       boxes,
@@ -124,7 +118,9 @@ async function capture(page, name) {
       player: window.__game.state().player,
     };
   });
-  results.push({ name, ...result });
+  const tags = await page.locator(farmTagSelector).evaluateAll(readFarmTags);
+  result.failures.push(...farmTagIssues(tags));
+  results.push({ name, ...result, tags });
   await page.screenshot({ path: resolve(out, name + '.png') });
   console.log(name, JSON.stringify(result.failures));
 }
@@ -197,7 +193,7 @@ try {
       await page.waitForFunction(
         () =>
           !document.querySelector('[data-panel="farm"]') &&
-          [...document.querySelectorAll('.fm-tag')].some(
+          [...document.querySelectorAll('.fm-tag[data-farm]')].some(
             (e) =>
               getComputedStyle(e).display !== 'none' && getComputedStyle(e).visibility !== 'hidden',
           ),

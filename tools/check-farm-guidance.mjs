@@ -1,124 +1,175 @@
-// Focused guidance presentation and ordinary fence placement from an unchanged earned save.
-import {spawn,execFileSync} from 'node:child_process';
-import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-import {resolve} from 'node:path';
-import {createHash} from 'node:crypto';
-import {launchChrome} from './lib/chrome.mjs';
-import {verifyRuntime,digest} from './lib/beta-chain.mjs';
-import {sample,canStartHeavy} from './resource-status.mjs';
-import {storyCosts,costIssues} from './lib/story-cost-probe.mjs';
-import {createKeyboardSteering} from './lib/keyboard-steering.mjs';
-const args=process.argv.slice(2);const option=n=>{const i=args.indexOf(n);if(i<0||!args[i+1]||args[i+1].startsWith('--'))throw Error(n+' required');return args[i+1];};
-const out=resolve(option('--out')),dist=option('--dist'),manifest=option('--manifest'),port=option('--port');mkdirSync(out);
-const farmPath='.artifacts/beta-final/attempt-01/retry-03/03-home/earned-construction.save.json';
-const landingPath='.artifacts/beta-final/attempt-01/01-grant/earned-landing.save.json';
-const farmRaw=readFileSync(farmPath,'utf8'),landingRaw=readFileSync(landingPath,'utf8');
-const report={scope:'targeted diagnostic, not a new earned beta chain; farm actions resume unchanged earned bytes; guide presentation uses disclosed teleport only',source:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),runtime:dist,manifestSHA:digest(readFileSync(manifest)),inputs:[],captures:[],errors:[],resources:[],checkpoints:[{path:farmPath,sha256:digest(farmRaw)},{path:landingPath,sha256:digest(landingRaw)}]};
-let browser,server,page,monitor,pending=Promise.resolve(),current='start';
-const persist=()=>writeFileSync(resolve(out,'report.json'),JSON.stringify(report,null,2));
-const must=(ok,why)=>{if(!ok)throw Error(why);};
-const record=action=>report.inputs.push({step:current,time:Date.now(),...action});
-const read=()=>page.evaluate(()=>window.__game.state());
-async function wait(test,why,timeout=15000){const until=Date.now()+timeout;while(Date.now()<until){const s=await read();must(!s.viewErrors.length&&!Object.keys(s.failed).length,'runtime errors');if(test(s))return s;await page.waitForTimeout(100);}throw Error('Timed out: '+why);}
-async function press(key){record({type:'press',key});await page.keyboard.press(key);await page.waitForTimeout(150);}
-async function shot(name){await page.waitForTimeout(400);const data=await page.evaluate(()=>({state:window.__game.state(),text:document.body.innerText,guide:[...document.querySelectorAll('[data-irrigation]')].map(e=>({id:e.dataset.irrigation,visible:e.checkVisibility(),rect:e.getBoundingClientRect().toJSON()}))}));await page.screenshot({path:resolve(out,name+'.png')});writeFileSync(resolve(out,name+'.json'),JSON.stringify(data,null,2));report.captures.push({name,sha256:digest(readFileSync(resolve(out,name+'.png'))),...data});persist();console.log('capture '+name);return data;}
-async function load(raw,quality,width,height){if(page)await page.close();page=await browser.newPage({viewport:{width,height}});page.on('pageerror',e=>report.errors.push(String(e)));await page.goto('http://127.0.0.1:'+port+'/?seed=41&quality='+quality);await page.evaluate(raw=>localStorage.setItem('greenhollow.save',raw),raw);await page.reload();await page.waitForFunction(()=>!!window.__game);await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started&&!s.player.busy,'Continue');}
-async function walk(x,z,near=.3) {
- try { return await straightWalk(x,z,near); }
- catch(error) {
-  if(!String(error).includes('walking stuck')) throw error;
-  const path=await page.evaluate(([x,z])=>{const g=window.__game.view.game;return g.systems.nav.path(g.player.pos,{x,y:g.world.heightAt(Math.floor(x),Math.floor(z)),z},20000)},[x,z]);
-  record({type:'read-only-nav-route',goal:{x,z},path});must(path?.length,'no walkable route');
-  for(const p of path) {if((await read()).talk)return;await straightWalk(p.x,p.z,.2);}
-  return straightWalk(x,z,near);
- }
+// What the tracker tells a player on the farm steps of the homestead, from unchanged earned saves (FC-S9).
+//
+//   PLAY_PORT=<port> bun tools/check-farm-guidance.mjs --dist dist-<name> --out <new dir> \
+//     --pen <save with "A kitchen for Hobb" on its pen step> --landing <earned-landing save> [--only cues,lesson,ditch]
+//
+// cues    At desktop and phone size, high and low: the pen step's words and its first cue ("Mosslings want stone that
+//         is wet and out of the sun.") on the HUD, its hint in the quest book, and its waypoint at the lesson stone.
+// lesson  Played by keys and mouse at desktop high: two digs from the day-one trench to the lesson stone; the cue
+//         turns to "Moss is coming. Wait for a Mossling.", then "Pick up the tuft." with the waypoint on the tuft;
+//         walking over it finishes the step. Where an oak's hit box covers a cell the mouse cannot aim at it
+//         (docs/bugs/2026-12-03-lesson-stone-under-canopy.md): the check then clicks it through the debug door, records
+//         that, and passes as ASSISTED.
+// ditch   The ditch step's gold guide and hint from the landing save, at each size and level; hidden behind the quest
+//         book. Placing the camera there is a disclosed teleport.
+//
+// Writes report.json and a picture with its state for each capture. The saves are read, never changed.
+import { spawn, execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { launchChrome } from './lib/chrome.mjs';
+import { digest } from './lib/beta-chain.mjs';
+import { createKeyboardSteering } from './lib/keyboard-steering.mjs';
+import { FARM_PLAN } from '../src/game/content/region.ts';
+import { MOSS_STONE_CUES } from '../src/game/content/quests.ts';
+
+const args = process.argv.slice(2);
+const option = (n, fallback) => { const i = args.indexOf(n); if (i < 0 || !args[i + 1] || args[i + 1].startsWith('--')) { if (fallback !== undefined) return fallback; throw Error(n + ' required'); } return args[i + 1]; };
+const out = resolve(option('--out')), dist = option('--dist'), port = Number(option('--port', process.env.PLAY_PORT ?? ''));
+if (!port) throw Error('--port or PLAY_PORT required');
+if (existsSync(out)) throw Error('--out must be a new folder');
+mkdirSync(out, { recursive: true });
+const only = option('--only', 'cues,lesson,ditch').split(',');
+const penPath = option('--pen'), landingPath = option('--landing');
+const penRaw = readFileSync(penPath, 'utf8'), landingRaw = readFileSync(landingPath, 'utf8');
+const [LX, LZ] = FARM_PLAN.lesson.stone;
+const PEN_TEXT = 'Make a wet, shaded stone, and pick up the moss a Mossling leaves on it';
+const PEN_HINT = 'Any stone works if water stands beside it and nothing lights it.';
+const SIZES = [['desktop', 1366, 768], ['phone', 390, 844]];
+
+const report = { scope: 'guidance on the farm steps; saves resumed unchanged; the ditch guide is placed by a disclosed teleport', source: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(), dist, inputs: [], assisted: [], captures: [], errors: [], checkpoints: [{ path: penPath, sha256: digest(penRaw) }, { path: landingPath, sha256: digest(landingRaw) }] };
+let browser, server, page, current = 'start';
+const persist = () => writeFileSync(resolve(out, 'report.json'), JSON.stringify(report, null, 2));
+const must = (ok, why) => { if (!ok) throw Error(why); };
+const record = (action) => report.inputs.push({ step: current, time: Date.now(), ...action });
+const read = () => page.evaluate(() => window.__game.state());
+async function wait(test, why, timeout = 15000) { const until = Date.now() + timeout; while (Date.now() < until) { const s = await read(); must(!s.viewErrors.length && !Object.keys(s.failed).length, 'runtime errors'); if (test(s)) return s; await page.waitForTimeout(100); } throw Error('Timed out: ' + why); }
+async function press(key) { record({ type: 'press', key }); await page.keyboard.press(key); await page.waitForTimeout(150); }
+/** The open step of the tracked quest as the tracker shows it: words, cue and waypoint. */
+const openStep = () => page.evaluate(() => { const q = window.__game.view.game.systems.quests.tracked(); const s = q?.steps.find((t) => !t.done); return s ? { quest: q.id, id: s.id, text: s.text, cue: s.cue ?? null, at: s.at ?? null } : { quest: q?.id ?? null }; });
+async function shot(name) {
+  await page.waitForTimeout(400);
+  const data = await page.evaluate(() => ({ state: window.__game.state(), text: document.body.innerText, guide: [...document.querySelectorAll('[data-irrigation]')].map((e) => ({ id: e.dataset.irrigation, visible: e.checkVisibility(), rect: e.getBoundingClientRect().toJSON() })) }));
+  data.step = await openStep();
+  await page.screenshot({ path: resolve(out, name + '.png') });
+  writeFileSync(resolve(out, name + '.json'), JSON.stringify(data, null, 2));
+  report.captures.push({ name, step: data.step }); persist(); console.log('capture ' + name);
+  return data;
 }
-async function straightWalk(x, z, near = 0.3) {
-  const goal = { x, z };
-  record({ type: 'walk-goal', goal, near });
-  let last, stuck = 0, best = Infinity, withoutProgress = 0;
-  const held = new Set();
-  const steer = createKeyboardSteering();
+async function load(raw, quality, width, height) {
+  if (page) await page.close();
+  page = await browser.newPage({ viewport: { width, height } });
+  page.on('pageerror', (e) => report.errors.push(String(e)));
+  await page.goto(`http://127.0.0.1:${port}/?seed=41&quality=${quality}`);
+  await page.evaluate((raw) => localStorage.setItem('greenhollow.save', raw), raw);
+  await page.reload(); await page.waitForFunction(() => !!window.__game);
+  await page.getByRole('button', { name: 'Begin', exact: true }).click();
+  await wait((s) => s.started && !s.player.busy, 'Continue');
+}
+async function walk(x, z, near = 0.3) {
+  const goal = { x, z }; record({ type: 'walk-goal', goal, near });
+  let last, stuck = 0, best = Infinity, still = 0; const held = new Set(); const steer = createKeyboardSteering();
   try {
     for (let i = 0; i < 1000; i++) {
       const s = await read(), p = s.player;
       if (s.talk || Math.hypot(goal.x - p.x, goal.z - p.z) < near) return;
-      must(!p.busy, 'walk blocked by busy state');
-      const t = goal;
       const yaw = await page.evaluate(() => window.__game.view.camera.yaw);
-      const dx = t.x - p.x, dz = t.z - p.z, len = Math.hypot(dx, dz) || 1;
-      const f = (-dx * Math.sin(yaw) - dz * Math.cos(yaw)) / len;
-      const r = (dx * Math.cos(yaw) - dz * Math.sin(yaw)) / len;
-      const direction = steer(dx, dz, yaw);
-      const want = new Set([...(direction.forward > 0 ? ['KeyW'] : direction.forward < 0 ? ['KeyS'] : []), ...(direction.right > 0 ? ['KeyD'] : direction.right < 0 ? ['KeyA'] : [])]);
+      const d = steer(goal.x - p.x, goal.z - p.z, yaw);
+      const want = new Set([...(d.forward > 0 ? ['KeyW'] : d.forward < 0 ? ['KeyS'] : []), ...(d.right > 0 ? ['KeyD'] : d.right < 0 ? ['KeyA'] : [])]);
       for (const key of held) if (!want.has(key)) { record({ type: 'up', key }); await page.keyboard.up(key); held.delete(key); }
       for (const key of want) if (!held.has(key)) { record({ type: 'down', key }); await page.keyboard.down(key); held.add(key); }
       await page.waitForTimeout(50);
-      if (last && Math.hypot(p.x - last.x, p.z - last.z) < .03) stuck++; else stuck = 0;
-      const distance = Math.hypot(goal.x-p.x,goal.z-p.z);
-      if(distance < best-.03){best=distance;withoutProgress=0;}else withoutProgress++;
-      if (stuck > 25 || withoutProgress > 25) throw new Error(`walking stuck at ${p.x},${p.z}, goal ${goal.x},${goal.z}`);
+      if (last && Math.hypot(p.x - last.x, p.z - last.z) < 0.03) stuck++; else stuck = 0;
+      const distance = Math.hypot(goal.x - p.x, goal.z - p.z);
+      if (distance < best - 0.03) { best = distance; still = 0; } else still++;
+      if (stuck > 25 || still > 25) throw Error(`walking stuck at ${p.x},${p.z}, goal ${x},${z}`);
       last = p;
     }
-    throw new Error('walking exhausted');
+    throw Error('walking exhausted');
   } finally { for (const key of held) { record({ type: 'up', key }); await page.keyboard.up(key); } }
 }
-async function save(name) {
-  // Public save entry point, explicitly recorded; no serialization edits or supplied fixture.
-  record({ type: 'public-save', method: '__game.save' });
-  must(await page.evaluate(() => window.__game.save()), 'save failed');
-  const raw = await page.evaluate(() => localStorage.getItem('greenhollow.save'));
-  must(raw, 'save missing'); writeFileSync(resolve(out, name + '.save.json'), raw);
-  record({type:'save-sha256',name,sha256:createHash('sha256').update(raw).digest('hex')});return JSON.parse(raw);
+async function equip(id) {
+  const index = await page.evaluate((id) => window.__game.view.game.systems.inventory.slots.findIndex((s) => s?.id === id), id);
+  must(index >= 0 && index < 9, 'no ' + id + ' on the hotbar');
+  await press('Digit' + (index + 1));
 }
-try{
- verifyRuntime(dist,manifest);const resources=await sample();report.resources.push(resources);must(canStartHeavy(resources,Number(option('--active-heavy-jobs'))),'resource admission held');
- monitor=setInterval(()=>{pending=pending.then(async()=>{report.resources.push(await sample());persist();});},30000);
- server=spawn('bun',['tools/serve.mjs',dist,port],{stdio:['ignore','pipe','inherit']});report.serverPID=server.pid;
- await new Promise((done,fail)=>{server.stdout.on('data',b=>{/pid \d+/.test(String(b))&&done()});server.on('error',fail);});
- browser=await launchChrome();report.renderer=browser.gameRenderer;
- if(!args.includes('--anchors-only')&&!args.includes('--budgets-only')){
- for(const [label,width,height] of [['desktop',1366,768],['phone',390,844]])for(const quality of ['high','low']){
-  current='farm-help-'+label+'-'+quality;await load(farmRaw,quality,width,height);
-  const hud=await shot(current+'-hud');must(hud.text.includes('Place one Fence at the gold outline'),'missing first farm tracker');
-  await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('Place 1 Fence')&&cap.text.includes('left-click the outlined spot once'),'missing first farm hint');
- }
- current='pond-interaction';await load(farmRaw,'high',1366,768);report.beforeFarm=await read();
- const destination=await page.evaluate(()=>window.__game.view.game.systems.quests.tracked().steps.find(s=>!s.done).at);
- await walk(destination.x+2,destination.z,3);await shot('pond-marker');
- for (let i=0;i<2&&(await read()).camera.mode!=='first';i++) await press('KeyV');
- must((await read()).camera.mode==='first','missing first-person view');
- await walk(destination.x+2,destination.z,.5);
- const ready=await wait(s=>s.prompt==='Place 1 Fence','fence interaction');
- const before=ready.bag.find(s=>s.id==='fence')?.count;must(before>0,'missing earned fence');
- must(ready.held!=='fence','checkpoint already has Fence selected');
- await shot('place-fence-prompt');await press('KeyE');await press('KeyE');
- const complete=await wait(s=>s.flags['farm.moss.built']===true&&s.flags['farm.moss.living']===true,'living moss farm',5000);
- must(complete.bag.find(s=>s.id==='fence')?.count===before-1,'the pond interaction must spend exactly one fence');
- const built=await shot('fence-created-farm');must(built.text.includes('Pen ready. Leave it on Give'),'missing pen completion cue');
- await save('earned-farm-targeted');
- report.afterFarm=await read();
- await walk(10.5,-228,.3);await shot('farm-approach');
- if((await read()).prompt?.includes('Moss')){await press('KeyE');await shot('farm-panel');await press('Escape');}
- for(const [label,width,height] of [['desktop',1366,768],['phone',390,844]])for(const quality of ['high','low']){
-  current='ditch-guide-'+label+'-'+quality;await load(landingRaw,quality,width,height);
-  // Presentation diagnostic only: the checkpoint remains unmodified; positioning is not earned travel.
-  record({type:'diagnostic-teleport',at:[15,22,-224]});await page.evaluate(async()=>{window.__game.teleport(15,22,-224);await window.__game.settle();});
-  await shot(current);await press('KeyJ');const cap=await shot(current+'-quest');must(cap.text.includes('gold-outlined dry field'),'missing ditch hint');must(cap.guide.every(g=>!g.visible),'guide visible through menu');await press('Escape');
- }
- }
- if(args.includes('--anchors-only'))for(const [label,width,height] of [['desktop',1366,768],['phone',390,844]])for(const quality of ['high','low']){
-  await load(landingRaw,quality,width,height);
-  for(const [anchor,x,z] of [['source',7,-225],['field',20,-224]]){
-   current='anchor-'+anchor+'-'+label+'-'+quality;for(const [px,pz] of [[x+2,z-2],[x+4,z-2],[x+3,z-4],[x,z-6]]){record({type:'diagnostic-teleport',at:[px,22,pz]});await page.evaluate(async([px,pz])=>{window.__game.teleport(px,22,pz);await window.__game.settle();},[px,pz]);await page.waitForTimeout(500);if(await page.locator('[data-irrigation='+anchor+']').isVisible())break;}const cap=await shot(current);must(cap.guide.find(g=>g.id===anchor)?.visible,'anchor label not visible: '+current);
+/** Right-clicks a cell with the mouse, or through the door where an oak's hit box covers it (recorded as assisted). */
+async function useCell(x, y, z) {
+  for (let turn = 0; turn < 4; turn++) {
+    const at = await page.evaluate(([x, y, z]) => window.__game.view.project(x + 0.5, y + 0.99, z + 0.5), [x, y, z]);
+    if (at) {
+      await page.mouse.move(at.x, at.y); await page.waitForTimeout(150);
+      const aim = await page.evaluate(() => { const a = window.__game.view.aim; return a && [a.x, a.y, a.z]; });
+      if (JSON.stringify(aim) === JSON.stringify([x, y, z])) { record({ type: 'mouse-click', button: 'right', cell: [x, y, z] }); await page.mouse.click(at.x, at.y, { button: 'right' }); return; }
+    }
+    await press('KeyQ'); await page.waitForTimeout(600);
   }
-  await press('KeyJ');const menu=await shot('hidden-menu-'+label+'-'+quality);must(menu.guide.every(g=>!g.visible),'menu guide visible');await press('Escape');
-  record({type:'diagnostic-film-state',enabled:true});await page.evaluate(()=>window.__game.view.root.classList.add('sf-on'));const film=await shot('hidden-film-'+label+'-'+quality);must(film.guide.every(g=>!g.visible),'film guide visible');await page.evaluate(()=>window.__game.view.root.classList.remove('sf-on'));
-  record({type:'diagnostic-completion-flag',flag:'step.ground.ditch'});await page.evaluate(()=>window.__game.view.game.flags.set('step.ground.ditch',true));const done=await shot('hidden-done-'+label+'-'+quality);must(done.guide.every(g=>!g.visible),'completed guide visible');
- }
- if(args.includes('--budgets-only'))for(const quality of ['high','low']){
-  await load(landingRaw,quality,1366,768);record({type:'diagnostic-teleport',at:[9,22,-227]});await page.evaluate(async()=>{window.__game.teleport(9,22,-227);await window.__game.settle();});await shot('budget-guide-'+quality);const frames=await storyCosts(page),issues=costIssues(frames,quality);writeFileSync(resolve(out,'budget-'+quality+'.json'),JSON.stringify({quality,frames,issues},null,2));must(issues.length===0,'guide budget exceeded '+quality);
- }
- must(report.errors.length===0,'page errors');for(const c of report.checkpoints)must(digest(readFileSync(c.path))===c.sha256,'checkpoint modified');report.status='PASS';persist();
-}catch(error){report.status='FAILED';report.error=String(error.stack??error);persist();if(page)await shot('failed').catch(()=>{});throw error;}
-finally{clearInterval(monitor);await pending;await browser?.close();if(server&&server.exitCode===null){server.kill('SIGTERM');await new Promise(r=>server.once('close',r));}persist();}
+  const tree = await page.evaluate(([x, y, z]) => { const t = window.__game.view.game.systems.trees?.at(x, y + 1, z); return t ? [t.x, t.y, t.z] : null; }, [x, y, z]);
+  must(tree, `pointer cannot reach ${x},${y},${z}`);
+  const result = await page.evaluate(([x, y, z]) => window.__game.click('secondary', x, y, z), [x, y, z]);
+  const entry = { step: current, cell: [x, y, z], tree, result }; report.assisted.push(entry); record({ type: 'door-click', reason: 'canopy covers the cell', ...entry });
+}
+const near = (at, x, z, d = 1.01) => at && Math.abs(at.x - (x + 0.5)) <= d && Math.abs(at.z - (z + 0.5)) <= d;
+
+try {
+  server = spawn('bun', ['tools/serve.mjs', dist, String(port)], { stdio: ['ignore', 'pipe', 'inherit'] }); report.serverPID = server.pid;
+  await new Promise((done, fail) => { server.stdout.on('data', (b) => /pid \d+/.test(String(b)) && done()); server.on('error', fail); });
+  browser = await launchChrome(); report.renderer = browser.gameRenderer;
+
+  if (only.includes('cues')) for (const [label, width, height] of SIZES) for (const quality of ['high', 'low']) {
+    current = `pen-cue-${label}-${quality}`; await load(penRaw, quality, width, height);
+    const step = await openStep();
+    must(step.quest === 'kitchen' && step.id === 'pen', 'the pen save is not on the pen step: ' + JSON.stringify(step));
+    const hud = await shot(current + '-hud');
+    must(hud.text.includes(PEN_TEXT), 'HUD lacks the pen step');
+    must(hud.text.includes(MOSS_STONE_CUES.find), 'HUD lacks the first cue');
+    must(near(step.at, LX, LZ, 1.5), 'waypoint not at the lesson stone: ' + JSON.stringify(step.at));
+    await press('KeyJ'); const book = await shot(current + '-quest');
+    must(book.text.includes(PEN_HINT), 'quest book lacks the pen hint'); await press('Escape');
+  }
+
+  if (only.includes('lesson')) {
+    current = 'lesson'; await load(penRaw, 'high', 1366, 768);
+    must((await read()).flags['farm.moss.got'] === undefined || Number((await read()).flags['farm.moss.got']) === 0, 'moss already got in the pen save');
+    await equip('spade');
+    for (const [x, z] of FARM_PLAN.lesson.dig) {
+      await walk(x + 0.5, z + 2.5, 0.4); await useCell(x, 21, z);
+      await page.waitForFunction(([x, z]) => window.__game.view.game.systems.farms.tile(x, z)?.surface === 'ditch', [x, z], { timeout: 5000 });
+    }
+    await walk(LX + 2.5, LZ + 2.5, 0.4);
+    const cueOf = async (cues, why) => { const until = Date.now() + 60000; while (Date.now() < until) { const s = await openStep(); if (cues.includes(s.cue)) return s; await page.waitForTimeout(250); } throw Error('Timed out: ' + why); };
+    const growing = await cueOf([MOSS_STONE_CUES.growing, MOSS_STONE_CUES.tuft], 'the growing cue');
+    if (growing.cue === MOSS_STONE_CUES.growing) { must(near(growing.at, LX, LZ), 'growing cue not at the lesson stone'); const g = await shot('lesson-growing'); must(g.text.includes(MOSS_STONE_CUES.growing), 'HUD lacks the growing cue'); }
+    else report.growingSkipped = 'the tuft came before a frame showed the growing cue';
+    const tuft = await cueOf([MOSS_STONE_CUES.tuft], 'the tuft cue');
+    const good = await page.evaluate(() => window.__game.view.game.systems.farms.goods().filter((g) => g.item === 'moss_fiber' && g.state !== 'held').map((g) => ({ x: g.x, z: g.z })));
+    must(good.some((g) => near(tuft.at, g.x, g.z, 0.6)), 'tuft waypoint not on a tuft: ' + JSON.stringify({ at: tuft.at, good }));
+    const t = await shot('lesson-tuft'); must(t.text.includes(MOSS_STONE_CUES.tuft), 'HUD lacks the tuft cue');
+    await walk(tuft.at.x, tuft.at.z, 0.3);
+    await wait((s) => Number(s.flags['farm.moss.got']) >= 1, 'tuft picked up', 10000);
+    const after = await openStep(); must(!(after.quest === 'kitchen' && after.id === 'pen'), 'pen step still open after the tuft');
+    report.after = after; await shot('lesson-done');
+  }
+
+  if (only.includes('ditch')) for (const [label, width, height] of SIZES) for (const quality of ['high', 'low']) {
+    current = `ditch-guide-${label}-${quality}`; await load(landingRaw, quality, width, height);
+    record({ type: 'diagnostic-teleport', at: [15, 22, -224] });
+    await page.evaluate(async () => { window.__game.teleport(15, 22, -224); await window.__game.settle(); });
+    const guide = await shot(current); must(guide.guide.some((g) => g.visible), 'no ditch guide label visible');
+    await press('KeyJ'); const cap = await shot(current + '-quest');
+    must(cap.text.includes('gold-outlined dry field'), 'missing ditch hint'); must(cap.guide.every((g) => !g.visible), 'guide visible through the quest book');
+    await press('Escape');
+  }
+
+  must(report.errors.length === 0, 'page errors: ' + report.errors.join('; '));
+  for (const c of report.checkpoints) must(digest(readFileSync(c.path)) === c.sha256, 'checkpoint changed: ' + c.path);
+  report.status = report.assisted.length ? 'ASSISTED' : 'PASS'; persist(); console.log(report.status);
+} catch (error) {
+  report.status = 'FAILED'; report.error = String(error.stack ?? error); persist();
+  if (page) await shot('failed').catch(() => {});
+  console.log('FAILED ' + error.message); process.exitCode = 1;
+} finally {
+  await browser?.close();
+  if (server && server.exitCode === null) { server.kill('SIGTERM'); await new Promise((r) => server.once('close', r)); }
+  persist();
+}

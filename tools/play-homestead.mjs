@@ -1,11 +1,14 @@
+import { flagsAcrossContinue, continueFlagsWhy } from './lib/continue-flags.mjs';
+import { farmRecords, farmRecord, cropRows } from './lib/farm-save.mjs';
 import { chapterRuntime } from './lib/beta-chain.mjs';
 // Blessing and kitchen from an unedited earned morning save. Required actions use browser keys and mouse.
 // PLAY_PORT=5559 bun tools/play-homestead.mjs --save <earned.save.json> --out <new-directory>
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync, rmSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { firstnightFrame, firstnightIssues, settleDialogue } from './lib/firstnight-framing.mjs';
 import { fightPlace } from '../src/game/fights/index.sim.ts';
+import { FARM_PLAN } from '../src/game/content/region.ts';
 import { createKeyboardSteering } from './lib/keyboard-steering.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 import { createHash } from 'node:crypto';
@@ -37,6 +40,8 @@ async function observeScenes() {
   await page.evaluate(() => window.__game.view.game.events.on('scene.played', data => window.grantdayScene(data)));
 }
 const must = (ok, why) => { if (!ok) throw new Error(why); };
+// A farm step is done by its farm flags (docs/round-nov29/farming-campaign.md 2.1) and writes no step flag: read the quest.
+const stepDone = (s, quest, step) => s.quests.find(q => q.id === quest)?.steps.find(t => t.id === step)?.done === true;
 const record = (action) => { inputs.push({ step: current, time: Date.now(), ...action }); };
 const read = () => page.evaluate(() => {
   const g = window.__game, o = g.view.game.systems.opening;
@@ -120,6 +125,20 @@ async function straightWalk(x, z, near = 0.3) {
     throw new Error('walking exhausted');
   } finally { for (const key of held) { record({ type: 'up', key }); await page.keyboard.up(key); } }
 }
+/** Films the page as JPEG frames about four a second, and returns a stop that writes `film-<name>.mp4` with ffmpeg. */
+function film(name) {
+  let on = true, n = 0;
+  const dir = resolve(out, 'film-' + name);
+  mkdirSync(dir, { recursive: true });
+  const loop = (async () => { while (on) { try { await page.screenshot({ path: resolve(dir, String(n++).padStart(4, '0') + '.jpg'), type: 'jpeg', quality: 55 }); } catch { break; } await new Promise(r => setTimeout(r, 250)); } })();
+  return async () => {
+    on = false; await loop;
+    const made = spawnSync('ffmpeg', ['-y', '-loglevel', 'error', '-framerate', '4', '-i', resolve(dir, '%04d.jpg'), '-vf', 'scale=960:-2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', resolve(out, 'film-' + name + '.mp4')]);
+    must(n > 1 && made.status === 0, 'could not encode farm film');
+    rmSync(dir, { recursive: true, force: true });
+    record({ type: 'film', name, frames: n, mp4: made.status === 0 });
+  };
+}
 async function save(name) {
   // Public save entry point, explicitly recorded; no serialization edits or supplied fixture.
   record({ type: 'public-save', method: '__game.save' });
@@ -137,10 +156,17 @@ async function point(x,y,z,height=.99) {
    record({type:'pointer',cell:[x,y,z],height,at});await page.mouse.move(at.x,at.y);await page.waitForTimeout(150);
    const aim=await page.evaluate(()=>{const a=window.__game.view.aim;return a&&[a.x,a.y,a.z]});
    if(JSON.stringify(aim)===JSON.stringify([x,y,z])) return;
+   record({type:'pointer-miss',cell:[x,y,z],aim});
   }
   await press('KeyQ');await page.waitForTimeout(800);
  }
  throw Error('pointer cannot reach '+[x,y,z]);
+}
+async function useCell(x,y,z,button){
+ await point(x,y,z);
+ const at=await pointer(x,y,z);
+ record({type:'mouse-click',button,cell:[x,y,z]});
+ await page.mouse.click(at.x,at.y,{button});
 }
 async function ownedAll(ids) {
  return page.evaluate(ids=>{const g=window.__game.view.game;return ids.every(id=>g.systems.inventory.count(id)>0||g.systems.placeables.all().some(p=>p.kind===id));},ids);
@@ -157,9 +183,11 @@ async function make(id,count=1,hand=false){
  for(let i=0;i<count;i++)await click(`[data-key="make:${id}"]`);
  await press('Escape');
 }
-async function place(id,x,y,z){
+async function place(id,x,y,z,stand=[x+.5,z+3.5]){
  if(await page.evaluate(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id))return;
- await walk(x+.5,z+3.5,.3);await equip(id);await point(x,y,z);await press('KeyG');await page.waitForTimeout(200);
+ await walk(stand[0],stand[1],.3);await equip(id);
+ await point(x,y,z);
+ await press('KeyG');await page.waitForTimeout(200);
  record({type:'build-preview',id,cell:[x,y,z],plan:await page.evaluate(()=>window.__game.view.game.systems.build.plan())});
  const at=await pointer(x,y,z);record({type:'place-mouse',id,cell:[x,y,z],mode:'build'});await page.mouse.click(at.x,at.y);await page.waitForTimeout(500);await press('KeyG');
  await page.waitForFunction(id=>window.__game.view.game.systems.placeables.all().some(p=>p.kind===id),id,{timeout:3000});
@@ -257,10 +285,58 @@ try {
     await place('cottage',-24,21,-243);await walk(-22,-240);await shot('roof-and-beds');await place('watch_post',-24,21,-226);
     await shot('construction');await save('earned-construction');
     current='mossling-observation';await walk(places['grant.rocks'].x,places['grant.rocks'].z,3);
-    await wait(s=>s.flags['step.kitchen.mosslings']===true,'watch mosslings',30000);await shot('mosslings-observed');
-    // Existing damp stone is already shaded by the pond canopy; a fence makes a pen.
-    await place('fence',10,21,-230);
-    await wait(s=>s.flags['farm.moss.built']===true&&s.flags['farm.moss.living']===true,'living moss farm',5000);await shot('moss-farm');
+    await wait(s=>stepDone(s,'kitchen','mosslings')&&s.flags['farm.seen.mossling']===true,'watch mosslings',30000);await shot('mosslings-observed');
+    // The pen step on the farm board (docs/round-nov29/farming-campaign.md 2.3): one fence by a dry stone does
+    // nothing; two digs from the day-one trench make the lesson stone damp, a Mossling sheds on it, and the tuft is
+    // picked up by walking over it.
+    current='fence-by-dry-stone';const [LX,LZ]=FARM_PLAN.lesson.stone;
+    const lessonTile=()=>page.evaluate(([x,z])=>window.__game.view.game.systems.farms.tile(x,z),[LX,LZ]);
+    must((await lessonTile())?.water==='dry','lesson stone dry before the digs');
+    // Stand east of it: south of the stone lies the day-one trench.
+    const fy=await page.evaluate(([x,z])=>window.__game.view.game.world.heightAt(x,z)-1,[LX+1,LZ]);
+    await walk(LX+3.5,LZ+.5,.3);await equip('fence');await useCell(LX+1,fy,LZ,'right');
+    await page.waitForFunction(([x,z])=>window.__game.view.game.systems.placeables.all().some(p=>p.kind==='fence'&&p.x===x&&p.z===z),[LX+1,LZ]);
+    const fenced=Date.now();await shot('fence-by-dry-stone');
+    while(Date.now()-fenced<20000){const s=await read();must(!stepDone(s,'kitchen','pen')&&!(Number(s.flags['farm.moss.made'])>0),'a fence by a dry stone made moss');await page.waitForTimeout(500);}
+    const fenceVerdict={seconds:(Date.now()-fenced)/1000,tile:await lessonTile(),flags:Object.fromEntries(Object.entries((await read()).flags).filter(([k])=>k.startsWith('farm.moss'))),penDone:stepDone(await read(),'kitchen','pen')};
+    writeFileSync(resolve(out,'fence-by-dry-stone.json'),JSON.stringify(fenceVerdict,null,2));must(fenceVerdict.tile.water==='dry','fence wetted the stone');
+    await shot('fence-did-nothing');
+    current='lesson-digs';await equip('spade');const stopFilm=film('moss-stone');
+    for(const [x,z] of FARM_PLAN.lesson.dig){
+      let dug=false;
+      for(const [sx,sz] of (Math.floor(z+2.5)===-229?[[x+2.5,z+.5],[x-1.5,z+.5],[x+.5,z+2.5]]:[[x+.5,z+2.5],[x+2.5,z+.5],[x-1.5,z+.5]])){
+        try{await walk(sx,sz,.3);await useCell(x,21,z,'right');}catch(error){record({type:'dig-approach',cell:[x,21,z],stand:[sx,sz],error:String(error)});continue;}
+        try{await page.waitForFunction(([x,z])=>window.__game.view.game.systems.farms.tile(x,z)?.surface==='ditch',[x,z],{timeout:4000});dug=true;break;}catch(error){record({type:'dig-not-taken',cell:[x,21,z],stand:[sx,sz]});}
+      }
+      must(dug,'lesson dig '+x+','+z);await shot('lesson-dig-'+x+'_'+z);
+    }
+    const second=Date.now();
+    await page.waitForFunction(([x,z])=>window.__game.view.game.systems.farms.tile(x,z)?.water==='damp',[LX,LZ],{timeout:5000});
+    current='moss-on-stone';await walk(LX+2.5,LZ+2.5,.4);
+    const comes=await page.waitForFunction(([x,z])=>window.__game.view.game.systems.farms.creatures().some(c=>c.kind==='mossling'&&Math.abs(c.x-x)<=1&&Math.abs(c.z-z)<=1),[LX,LZ],{timeout:30000}).then(()=>(Date.now()-second)/1000);
+    await shot('mossling-on-lesson-stone');
+    await page.waitForFunction(([x,z])=>window.__game.view.game.systems.farms.tile(x,z)?.moss>0,[LX,LZ]);
+    await shot('moss-on-lesson-stone');
+    await page.waitForFunction(([x,z])=>window.__game.view.game.systems.farms.goods().some(g=>g.item==='moss_fiber'&&Math.floor(g.x)===x&&Math.floor(g.z)===z),[LX,LZ],{timeout:60000});
+    const shed=(Date.now()-second)/1000;await shot('tuft-on-lesson-stone');
+    current='pick-tuft';const tuft=await page.evaluate(([x,z])=>window.__game.view.game.systems.farms.goods().find(g=>g.item==='moss_fiber'&&Math.floor(g.x)===x&&Math.floor(g.z)===z),[LX,LZ]);
+    await walk(tuft.x+.5,tuft.z+.5,.3);
+    await wait(s=>Number(s.flags['farm.moss.got'])>=1&&stepDone(s,'kitchen','pen'),'tuft picked up and the pen step done',10000);
+    await stopFilm();
+    writeFileSync(resolve(out,'moss-stone.json'),JSON.stringify({secondDigToMossling:comes,secondDigToTuft:shed,note:'real seconds; the browser runs the game at one game second a second'},null,2));
+    await shot('moss-farm');
+    // A farm is living once it has made earned goods in two different 60 s periods (1.8); the Heartstone's second
+    // level asks for one. Stay by the stone and pick up each tuft, as a player would.
+    current='moss-living';const livingFrom=Date.now();
+    // The land's own count, not the flag: before the fix in src/game/farms/index.sim.ts the old reader set
+    // farm.moss.living from one fence (docs/bugs/2026-12-03-fence-made-moss-farm-living.md).
+    const landLiving=()=>page.evaluate(()=>window.__game.view.game.systems.farms.found().some(f=>f.id==='moss'&&f.living));
+    while(!(await landLiving())){
+      must(Date.now()-livingFrom<240000,'moss farm not living within 240 s');
+      const next=await page.evaluate(([x,z])=>window.__game.view.game.systems.farms.goods().find(g=>g.item==='moss_fiber'&&Math.abs(Math.floor(g.x)-x)<=2&&Math.abs(Math.floor(g.z)-z)<=2&&g.state!=='held'),[LX,LZ]);
+      if(next){await walk(next.x+.5,next.z+.5,.3);await walk(LX+2.5,LZ+2.5,.4);}else await page.waitForTimeout(1000);
+    }
+    record({type:'moss-living',seconds:(Date.now()-livingFrom)/1000});await shot('moss-living');
     await save('earned-farm');
     current='rooms';for(const [who,job,target] of [['hobb','The kitchen',[-13,-240]],['dax','The watch',[-19,-223]]]){
       if((await read()).flags['choice.'+who])continue;
@@ -273,22 +349,19 @@ try {
     current='middle-Continue';const before=await save('mid-construction');record({type:'reload'});await page.reload();await page.waitForFunction(()=>!!window.__game);await observeScenes();
     await page.getByRole('button',{name:'Begin',exact:true}).click();await wait(s=>s.started&&!s.player.busy,'Continue');
     const after=await save('mid-continued');
-    must(JSON.stringify(before.game.flags)===JSON.stringify(after.game.flags),'flags changed on Continue');
+    const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints,grew:continued.grew});must(continued.ok,continueFlagsWhy(continued));
     for(const key of ['inventory','placeables','settlement','quests'])must(JSON.stringify(before.game.systems[key])===JSON.stringify(after.game.systems[key]),key+' changed on Continue');
     must(JSON.stringify(before.world)===JSON.stringify(after.world),'world edits changed on Continue');
-    const modes=save=>save.game.systems.farms.farms.map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));
+    const modes=save=>farmRecords(save).map(f=>({id:f.id,mode:f.mode,away:f.away,best:f.best}));
     must(JSON.stringify(modes(before))===JSON.stringify(modes(after)),'farm choices changed on Continue');await shot('continued');
-    if(!(await read()).flags['step.kitchen.meal']){
+    if(!stepDone(await read(),'kitchen','meal')){
     current='meal';const ovenDoor=await page.evaluate(()=>{const g=window.__game.view.game,p=g.systems.placeables.all().find(p=>p.kind==='oven'),d=g.systems.placeables.defs().find(d=>d.kind==='oven');const [sx,sy,sz]=p.quarterTurns&1?[d.size[2],d.size[1],d.size[0]]:d.size;const t=p.quarterTurns&3;return{x:p.x+sx/2+(t===1?1:t===3?-1:0)*(sx/2+1),z:p.z+sz/2+(t===0?-1:t===2?1:0)*(sz/2+1)};});await walk(ovenDoor.x,ovenDoor.z,.15);await wait(s=>s.prompt==="Eat Hobb's cooking",'meal prompt');await press('KeyE');await shot('meal');
     }
     await save('earned-before-thistlehog');
     current='wait-for-thistlehog-night';
-    must((await read()).flags['step.kitchen.meal']===true,'meal earned before idle wait');
-    for(let i=0;i<1200;i++){
-      const state=await read();if(state.clock.timeOfDay>=.75||state.clock.timeOfDay<.25)break;
-      record({type:'noninteractive-wait-advance',seconds:1,reason:'idle after earned homestead actions until night encounter'});
-      await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);
-    }
+    must(stepDone(await read(),'kitchen','meal'),'meal earned before idle wait');
+    record({type:'idle',reason:'night encounter',clock:'realtime'});
+    await page.waitForFunction(()=>{const t=window.__game.state().clock.timeOfDay;return t>=.75||t<.25;},null,{timeout:1200000,polling:500});
     current='thistlehog';const den=fightPlace(2);await walk(den.x,den.z,3);
     if((await read()).talk){await dialogue('19-thistlehog-before');await walk(den.x,den.z,3);}
     await page.waitForFunction(()=>window.__fights?.state()?.n===2,{timeout:10000});
