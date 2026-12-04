@@ -290,9 +290,10 @@ try {
   const groundAt=(x,z)=>page.evaluate(([x,z])=>window.__game.view.game.world.heightAt(x,z)-1,[x,z]);
   const benchOpen=async()=>{const bench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));must(bench,'earned workbench');await walk(bench.x+.5,bench.z+1.5,.15);await wait(s=>s.prompt==='Craft','workbench prompt');await press('KeyE');await click('[data-key="open-bench"]');};
   /** Waits for the land, a second of game time at a time through the door, picking up `item` as it lies. */
-  async function gather(item,need,why,{near=null,seconds=2400}={}){
+  async function gather(item,need,why,{near=null,seconds=2400,earned=null}={}){
+    const complete = (s) => count(s,item) >= need && (!earned || Number(s.flags[earned[0]] ?? 0) >= earned[1]);
     for(let i=0;i<seconds;i++){
-      const st=await read();if(count(st,item)>=need)return;
+      const st=await read();if(complete(st))return;
       if(st.talk)throw Error('dialogue while gathering '+item);
       const visitor=await page.evaluate(()=>window.__game.view.game.systems.fights.visitor());
       if(visitor){await walk(visitor.x,visitor.z,2);await calmVisitor();continue;}
@@ -300,7 +301,7 @@ try {
       if(lying.length){const g=lying[0];await walk(g.x+.5,g.z+.5,.3);continue;}
       record({type:'noninteractive-wait-advance',seconds:1,reason:why});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);
     }
-    must(count(await read(),item)>=need,`only ${count(await read(),item)} ${item} of ${need}: ${why}`);
+    must(complete(await read()),`only ${count(await read(),item)} ${item} of ${need}: ${why}`);
   }
   /** Right-clicks a cell with the held item: by mouse, or through the door where a tree's hit box covers the cell (docs/bugs/2026-12-03-lesson-stone-under-canopy.md). */
   async function useCell(x,y,z){
@@ -310,10 +311,7 @@ try {
     }
     const at=await pointer(x,y,z);record({type:'mouse-click',button:'right',cell:[x,y,z]});await page.mouse.click(at.x,at.y,{button:'right'});await page.waitForTimeout(250);
   }
-  async function place(id,x,z,stand){
-    const y=await groundAt(x,z);await walk(stand[0],stand[1],.3);await equip(id);await point(x,y,z);await press('KeyG');
-    const at=await pointer(x,y,z);record({type:'place-mouse',id,cell:[x,y,z],mode:'build'});await page.mouse.click(at.x,at.y);await page.waitForTimeout(400);await press('KeyG');
-  }
+
 
   await shot('00-imported-greywood');
   await wait(s=>Number(s.flags['farm.living'])>=1&&s.flags.heartstone>=2,'settled earned home',30000);
@@ -333,9 +331,10 @@ try {
 
   // A post on the thistlehog's path between its two patches; it scratches there and sheds a quill.
   current='thistle-post';await make('post',1);
-  await place('post',-22,-245,[-21.5,-242.5]);
-  must(await page.evaluate(()=>window.__game.view.game.systems.placeables.all().some(p=>p.kind==='post')),'post not placed');await shot('04-post');
-  await gather('quill',1,'the thistlehog passes the earned post',{near:[-22,-245,5]});
+  // The earned cottage covers the middle of the run. Put the post beside the eastern patch.
+  await walk(-17.5,-242.5,.3);await equip('post');await useCell(-19,await groundAt(-19,-245),-245);
+  must(await page.evaluate(()=>window.__game.view.game.systems.placeables.all().some(p=>p.kind==='post'&&p.x===-19&&p.z===-245)),'post not placed at the thistle patch');await shot('04-post');
+  await gather('quill',1,'the thistlehog passes the earned post',{near:[-19,-245,5],earned:['farm.quill.got',1]});
   await wait(s=>stepDone(s,'bench','posts'),'post step done',5000);await shot('05-quill');
 
   current='middle-Continue';const before=await save('middle-bench');
@@ -345,7 +344,7 @@ try {
   const continued=flagsAcrossContinue(before.game.flags,after.game.flags);record({type:'continue-flags',hints:continued.hints,grew:continued.grew});must(continued.ok,continueFlagsWhy(continued));
   must(JSON.stringify(before.world)===JSON.stringify(after.world),'world changed on Continue');await shot('06-middle-continued');
 
-  current='first-strip';await gather('quill',2,'more quills for the strip',{near:[-22,-245,5]});
+  current='first-strip';await gather('quill',2,'more quills for the strip',{near:[-19,-245,5]});
   await make('quill_strip');await press('KeyK');await click('[data-key="quill_strip"]');await click('[data-key="equip"]');await shot('07-equipped-strip');await press('Escape');
   await wait(s=>s.flags['quest.bench.done']===true&&s.flags['quest.copper.started']===true,'Copper available');await save('earned-bench');
 
@@ -358,7 +357,7 @@ try {
   for(const [x,z] of [[-75,-230],[-75,-229]]){await walk(x+.5,z+2.5,.3);await equip('berry');await useCell(x,await groundAt(x,z),z);}
   await shot('09-hedge-planted');
   const [DX,DZ]=FARM_PLAN.den.mouth;await walk(DX+.5,DZ+3.5,.5);
-  await gather('carrot_seeds',1,'the fox eats the berries and digs a seed packet at its den',{near:[DX,DZ,4]});
+  await gather('carrot_seeds',1,'the fox eats the berries and digs a seed packet at its den',{near:[DX,DZ,4],earned:['farm.seed.made',1]});
   await wait(s=>stepDone(s,'copper','hedge'),'hedge step done',5000);await shot('10-hedge-seeds');await save('earned-hedge');
 
   // A carrot in the west bed nearest the gate, where the Burrower comes from (FARM_PLAN.comeFrom.burrower).
@@ -375,7 +374,7 @@ try {
   current='watch-burrower';await walk(C.x+.5,C.z+6.5,.4);
   for(let i=0;i<2400;i++){const st=await read();if(st.talk||stepDone(st,'copper','burrower'))break;record({type:'noninteractive-wait-advance',seconds:1,reason:'night comes to the earned carrot'});await page.evaluate(()=>window.__game.advance(1));await page.waitForTimeout(10);}
   must(stepDone(await read(),'copper','burrower'),'no Burrower came to the carrot');await shot('14-burrower');
-  current='bait';await gather('copper',3,'the Burrower circles the ring and comes up beside it',{near:[C.x,C.z,3]});
+  current='bait';await gather('copper',3,'the Burrower circles the ring and comes up beside it',{near:[C.x,C.z,3],earned:['farm.copper.got',3]});
   await wait(s=>stepDone(s,'copper','bait'),'bait step done',5000);await shot('15-copper');await save('earned-bait');
 
   current='choice';const homeChoice=await page.evaluate(()=>window.__game.view.game.systems.region.place('grant.center').at);await walk(homeChoice.x,homeChoice.z,3);
