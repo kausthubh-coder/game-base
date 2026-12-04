@@ -8,6 +8,7 @@ import { World, buildChunk } from '../../features/world/world.sim.ts';
 import { footprint } from '../content/placeables.ts';
 import { DAY_SECONDS as WEATHER_DAY, daySecondAt, timeOfDayAt } from '../../features/weather/clock.sim.ts';
 import { FARMLAND, FOX_DEN, LAND_HOMES, LAND_SPAWNS, PICKUP_REACH, type LandBounds } from '../content/farmland.ts';
+import { FARM_PLAN } from '../content/region.ts';
 import { FLAG } from '../content/flags.ts';
 import { FARM_IDS, type FarmId, type ItemId } from '../content/ids.ts';
 import { farmDef } from '../content/farms.ts';
@@ -60,6 +61,18 @@ const LACKS: Partial<Record<Species, string>> = {
   bramble: 'two posts',
   wren: 'two posts',
 };
+
+/**
+ * The thistlehog's two patches of the land's plan (region.ts, FARM_PLAN), grown on the untouched land. No block or
+ * crop makes a thistle, so the board plants them itself: on a new board, and on a save from before they were planted.
+ */
+const PLAN_THISTLES = [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east];
+function plantThistles(b: Board, tiles: { plant: string; stage: number }[]): void {
+  for (const [x, z] of PLAN_THISTLES) {
+    const i = b.index(x, z);
+    if (i >= 0 && tiles[i].plant === 'none') Object.assign(tiles[i], { plant: 'thistle', stage: 1 });
+  }
+}
 
 const WATER = blockId('water');
 const AIR = 0;
@@ -268,6 +281,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       Object.assign(untouched[i], s);
       untouchedH[i] = s.h;
     }
+    plantThistles(b0, untouched);
+    plantThistles(b0, b0.run.s.tiles);
     setUntouched(b0, untouched);
     for (const [kind, at] of Object.entries(LAND_SPAWNS) as [Species, { x: number; z: number }][]) {
       const i = b0.index(at.x, at.z);
@@ -296,6 +311,8 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     board = build();
     if (pending) {
       const same = loadBoard(board, pending.board, bounds);
+      const tiles = board.run.s.tiles;
+      if (!PLAN_THISTLES.some(([x, z]) => tiles[board!.index(x, z)]?.plant === 'thistle')) plantThistles(board, tiles);
       restoreExtras(pending);
       pending = null;
       // The saved columns are the truth until something changes. A grown land samples its new columns.

@@ -2,7 +2,7 @@
 // its wild stones and the day-one trench's line, played by the whole game with no picture.
 import { describe, expect, test } from 'bun:test';
 import { blockId } from '../../content/blocks.ts';
-import { newPlay, type Play } from '../play/harness.sim.ts';
+import { loadPlay, newPlay, type Play } from '../play/harness.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import type { Board } from './land.sim.ts';
 import { createLandSystem, splitSkip } from './land-system.sim.ts';
@@ -141,6 +141,41 @@ describe('the land', () => {
     expect(p.sys.farms.tile?.(LX + 1, LZ)).toMatchObject({ part: 'fence' });
     expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
     expect(n(p, FARM_FLAG.got('moss'))).toBe(0);
+  });
+
+  test('the thistlehog home from fight 2 grazes the plan\'s thistle patches, and a post on its path gives a quill (quest 7)', () => {
+    const p = homestead();
+    // Both patches grow on the untouched land: no block or crop makes a thistle.
+    for (const [x, z] of [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east]) expect(p.sys.farms.tile?.(x, z)?.plant).toBe('thistle');
+    p.game.flags.set('beast.thistlehog.home', true);
+    p.advance(1);
+    // A post beside the path between the patches, set by a click, as the bench quest asks.
+    p.sys.inventory.add('post', 1);
+    p.teleport({ x: -21.5, z: -242.5 });
+    p.take('post');
+    expect(p.use(-22, G, -245)).toBe(true);
+    away(p);
+    expect(p.until(() => n(p, FARM_FLAG.made('quill')) >= 1, 300)).toBe(true);
+    const quill = p.sys.farms.goods?.().find((g) => g.item === 'quill');
+    expect(quill).toBeDefined();
+    p.teleport({ x: quill!.x + 0.5, z: quill!.z + 0.5 });
+    p.advance(0.1);
+    expect(n(p, FARM_FLAG.got('quill'))).toBeGreaterThanOrEqual(1);
+    // A save from before the patches were planted gets them back on load.
+    const save = p.save();
+    const land = (save.game as unknown as { systems: { farms: { land: { board: { owned: (string | number | boolean)[][] } } } } }).systems.farms.land;
+    const plan = new Set([...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east].map(([x, z]) => `${x},${z}`));
+    land.board.owned = land.board.owned
+      .map((row) => {
+        if (!plan.has(`${row[0]},${row[1]}`)) return row;
+        const kept: (string | number | boolean)[] = [row[0], row[1]];
+        for (let k = 2; k + 1 < row.length; k += 2) if (row[k] !== 'plant' && row[k] !== 'stage') kept.push(row[k], row[k + 1]);
+        return kept;
+      })
+      .filter((row) => row.length > 2);
+    const q = loadPlay(save);
+    q.advance(0.1);
+    for (const [x, z] of [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east]) expect(q.sys.farms.tile?.(x, z)?.plant).toBe('thistle');
   });
 
   test('the day-one trench, dug as the replay digs it, waters the field and sets farm.soil.earned', () => {
