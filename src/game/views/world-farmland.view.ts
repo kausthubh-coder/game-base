@@ -30,7 +30,6 @@ import { spotFree } from '../farming-lab/goods.sim.ts';
 import { boxKept } from '../farming-lab/bees.sim.ts';
 import { comeUpOn } from '../farming-lab/burrower.sim.ts';
 import { BEE, BURROWER, FOX, FROG, GEARLING, LANTERNFLY, LIGHT, MOSS, ROOTSNARE, THISTLEHOG, WATER, steps } from '../farming-lab/numbers.sim.ts';
-import { wheelTurns } from '../farming-lab/parts.sim.ts';
 import { ITEMS, type Actor, type Item, type Species } from '../farming-lab/state.sim.ts';
 import { touchDevice } from '../shell/keys.ts';
 import { spriteHeight } from '../shell/art.ts';
@@ -82,6 +81,15 @@ const BUBBLE_EVERY = 10;
 /** How far round a creature its need is looked for, in tiles. */
 const NEED_REACH = 14;
 const SLOTS = 4096, GOOD_SLOTS = 1024, SOUNDS = 32;
+/** `wheelTurns` of parts.sim.ts written as a loop: its `some` makes a closure each time it is asked. */
+function wheelTurns(r: Board['run'], i: number): boolean {
+  if (r.s.tiles[i].part !== 'wheel' || r.land.flow[i] < 0) return false;
+  for (let n = 0; n < r.s.actors.length; n++) {
+    const a = r.s.actors[n];
+    if (a.kind === 'gearling' && a.target === i && a.mood === 'blocked') return false;
+  }
+  return true;
+}
 /** True when tile `i` of a board `width` wide lies within NEED_REACH of the creature. */
 const near = (a: Actor, width: number, i: number): boolean =>
   Math.abs((i % width) - a.x) <= NEED_REACH && Math.abs(Math.floor(i / width) - a.z) <= NEED_REACH;

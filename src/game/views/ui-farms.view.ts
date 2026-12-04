@@ -22,6 +22,8 @@ import { addStyle } from '../uiview/theme.ts';
 
 /** Within this many blocks of a farm its tag shows. */
 const TAG_NEAR = 14;
+/** A farm's own interactable is its site, reaching 2.5 blocks: the hero faces a farm only within this of one. */
+const FACE_REACH = 3;
 const PAUSE = 'farms-panel';
 
 const STYLE = /* css */ `
@@ -565,9 +567,20 @@ export function install(view: GameView): void {
     ordered.length = 0;
     const found = sys.farms?.found?.();
     if (!found?.length) return;
-    active = sys.interact?.nearest()?.id ?? '';
     if (found.length > orderedBy.length) orderedBy = new Float64Array(found.length * 2);
     const me = view.playerPosition;
+    // The faced target can be a farm only while the hero is within its reach of that farm's site. Asked only then:
+    // the interact system walks every target and builds their prompts, which makes garbage each time.
+    active = '';
+    for (let i = 0; i < found.length; i++) {
+      const id = found[i].id, at = id ? sys.farms?.get(id)?.at : null;
+      if (!at) continue;
+      const dx = at.x - me.x, dz = at.z - me.z;
+      if (dx * dx + dz * dz <= FACE_REACH * FACE_REACH) {
+        active = sys.interact?.nearest()?.id ?? '';
+        break;
+      }
+    }
     // Nearest first, the faced farm before all, by insertion: there are few farms, and sort() would allocate.
     for (let i = 0; i < found.length; i++) {
       const farm = found[i];
@@ -635,7 +648,8 @@ export function install(view: GameView): void {
         const name = farm.id ? farmDef(farm.id).name : itemName(farm.good);
         tag.title.textContent = name;
         tag.sub.textContent = `· ${rate(farm.perMinute)} a min`;
-        tag.pips.forEach((d, k) => { d.className = `fm-dia${k < farm.pips ? '' : ' is-off'}`; });
+        // A loop, not forEach: an arrow that reads `farm` would make this block's scope on every pass, written or not.
+        for (let k = 0; k < tag.pips.length; k++) tag.pips[k].className = k < farm.pips ? 'fm-dia' : 'fm-dia is-off';
         tag.free.style.display = farm.handsFree ? '' : 'none';
         tag.root.setAttribute('aria-label', `${name}: ${rate(farm.perMinute)} ${itemName(farm.good)} a minute, ${farm.pips} of 3 pips${farm.handsFree ? ', hands-free' : ''}`);
       }
