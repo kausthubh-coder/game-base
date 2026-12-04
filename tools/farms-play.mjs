@@ -49,7 +49,8 @@ try {
   await g(() => {
     const d = window.__game;
     d.skipTo('kitchen');
-    d.advance(1);
+    // The skip opens the quest's scenes (Hobb at the gate): a talk holds every click, so each is talked through.
+    for (let i = 0; i < 10; i++) { d.advance(1); if (!d.talkThrough()) break; }
     for (const [item, n] of [['spade', 1], ['stone', 2], ['collector_chest', 6]]) d.give(item, n);
     d.setTime(0.3);
   });
