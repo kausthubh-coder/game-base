@@ -1,8 +1,7 @@
 # A player cannot point at the cells beside quest 5's lesson stone: the oaks' hit boxes cover them
 
 Found by FC-S9 on `round/nov29` at 5a293a36 (with FC-S9's commits), replaying quest 5 by real input in Chrome
-(`tools/play-homestead.mjs`). Not fixed: the cause is in `src/game/trees/index.sim.ts` or in the content
-(`src/game/content/region.ts`), both outside FC-S9's folders.
+(`tools/play-homestead.mjs`). Fixed by the ground-tool picker in 931716c0 and verified in Chrome after merge 30108fb3.
 
 ## What happened
 
@@ -28,21 +27,8 @@ of the four camera turns (Q), move the mouse over five points on the top face of
 The debug door's `click('secondary', 10, 21, -231)` with the spade held digs the cell, and with a fence held
 places it, so the rules accept the cell. Only the aim refuses it.
 
-## What the replay does meanwhile
+## Browser verification
 
-`tools/play-homestead.mjs` tries the mouse first. When the pointer cannot reach a cell and the aim is on a tree, it
-clicks the cell through the debug door with the same held item, records a `door-click` input, and ends with
-`ASSISTED` instead of `PASS`. So the homestead stage is not wholly earned until this is fixed.
+A fresh Begin chain reached the lesson with keyboard and mouse. A right click placed the fence. After 20.288 seconds the stone was still dry, with zero moss and the pen step incomplete. The spade then reached both dig cells with real right clicks. A Mossling arrived 2.378 seconds after the second dig and its tuft appeared after 6.775 seconds. Walking onto it completed the pen step. The clock ran at normal speed throughout.
 
-## Proposed fix (for the coordinator)
-
-Either of:
-
-1. In the aim (`src/game/shell/game.ts` `takeAim`, or `trees.raycast`): count a tree's box only above the trunk's
-   first block, or only when the held item is an axe or nothing, so the ground under a canopy can be dug and built
-   on. The canopy-aiming check from e9c57f05 (`tools/trees-shots.mjs`) needs rerunning after.
-2. In the content: move the oaks at (12, -233) and (7, -233) out to 3 tiles or more from the lesson stone
-   (the box reaches 2.2 tiles at size 1), while something still shades it. Then a `farm-plan.test.ts` case could assert no tree box covers a lesson dig cell.
-
-The first fixes every shaded farm, not only this one: any Mossling stone a player builds under a tree meets the
-same wall.
+[Film](../../.artifacts/fc-s9/fresh/home/film-moss-stone.mp4) · [First dig](../../.artifacts/fc-s9/fresh/home/lesson-dig-10_-230.png) · [Second dig](../../.artifacts/fc-s9/fresh/home/lesson-dig-10_-231.png) · [Fence check](../../.artifacts/fc-s9/fresh/home/fence-by-dry-stone.json) · [Moss and tuft timings](../../.artifacts/fc-s9/fresh/home/moss-stone.json)
