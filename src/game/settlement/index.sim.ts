@@ -223,6 +223,11 @@ export function createSettlement(game: Game): Settlement {
     return false;
   }
   const WATER_IDS = new Set([WATER]);
+  /**
+   * Every chest a room can ask for. The farm board's chests are the collector and the big chest (a plain chest is not
+   * a part on the board), and Dax's yard hauls between those, so each of them is "a chest" to his card.
+   */
+  const CHESTS = new Set(['chest', 'collector_chest', 'big_chest']);
 
   // ------------------------------------------------------------------------------------ the look at the land
 
@@ -231,7 +236,7 @@ export function createSettlement(game: Game): Settlement {
     const next: Building[] = [];
     for (const placed of all) {
       const def = BUILDING.get(placed.kind) ?? null;
-      if (!def && !OTHER_BEDS.has(placed.kind) && !OTHER_LAMPS.has(placed.kind) && placed.kind !== 'chest' && placed.kind !== 'bee_box') continue;
+      if (!def && !OTHER_BEDS.has(placed.kind) && !OTHER_LAMPS.has(placed.kind) && !CHESTS.has(placed.kind) && placed.kind !== 'bee_box') continue;
       const size = def?.size ?? [1, 1, OTHER_BEDS.has(placed.kind) ? 2 : 1];
       const [sx, sy, sz] = footprint(size, placed.quarterTurns);
       const center = { x: placed.x + sx / 2, y: placed.y, z: placed.z + sz / 2 };
@@ -556,7 +561,7 @@ export function createSettlement(game: Game): Settlement {
     if (room.kinds.includes('oven')) return kitchen ? kitchen.door : null;
     let best: Building | null = null, bestD = Infinity;
     for (const b of buildings) {
-      if (!room.kinds.includes(b.kind)) continue;
+      if (!room.kinds.includes(b.kind) && !(room.kinds.includes('chest') && CHESTS.has(b.kind))) continue;
       const d = reachOf(b, near);
       if (d < bestD) { bestD = d; best = b; }
     }

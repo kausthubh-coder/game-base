@@ -1,6 +1,7 @@
 // The farm board in the real game, in Chrome (docs/round-nov29/farming-campaign.md 5.4, S9 checks 5, 6 and 7, and
-// Dax's hauling). It starts from an earned save that has the lesson stone's two digs (play-homestead.mjs writes
-// `earned-farm.save.json` and `earned-homestead.save.json`), builds the Mossling stones' second build on it, and
+// Dax's hauling). It starts from play-homestead.mjs's `earned-homestead.save.json` (quest 5 done: the lesson stone
+// dug, the tent pitched, Dax given his card's jobs; the earlier `earned-farm` save has Dax still walking to his
+// room, so the haul cannot be asked of him), builds the Mossling stones' second build on it, and
 // then plays each part from that one save:
 //
 //   build       diagnostic: three collector chests given by the door and set down by the door's click (a player's
@@ -11,7 +12,7 @@
 //   sleep       check 7: sleep at night with the hands-free farm. The chests gain, and no frame takes over 100 ms
 //   dax         Dax on the yard hauls between two chests marked with job posts, four a trip
 //
-//   PLAY_PORT=<port> bun tools/check-farm-land.mjs --dist dist-<name> --save <earned-farm.save.json> --out <new dir>
+//   PLAY_PORT=<port> bun tools/check-farm-land.mjs --dist dist-<name> --save <earned-homestead.save.json> --out <new dir>
 //     [--only build,continue,hollowmere,sleep,dax]
 //
 // Each part writes its verdict to <out>/report.json with its pictures beside it, and the tool exits 1 when one
@@ -371,10 +372,24 @@ const parts = {
     await clickAt('job_post', [B[0], B[1] - 1], [B[0] + 1, B[1] - 1]);
     await door('stand clear', () => window.__game.teleport(16.5, 22, -226.5));
     // The yard job, from Dax's card, as the rooms step of "A kitchen for Hobb" assigns a job.
-    const at = await page.evaluate(() => window.__game.view.game.actors.get('npc:dax')?.pos);
-    must(at, 'Dax is not on the land');
-    await walk(at.x, at.z, 1.2);
-    await wait((s) => s.prompt === 'Talk to Dax', 'Dax prompt', 5000);
+    // Stand beside Dax on the side away from the nearest other person, so the prompt is his. He walks to his
+    // morning work when the clock moves, so the spot is read again until his prompt shows.
+    const besideDax = () => page.evaluate(() => {
+      const actors = window.__game.view.game.actors, dax = actors.get('npc:dax')?.pos;
+      if (!dax) return null;
+      let other = null, best = 3;
+      for (const [id, a] of actors) if (id.startsWith('npc:') && id !== 'npc:dax') { const d = Math.hypot(a.pos.x - dax.x, a.pos.z - dax.z); if (d < best) { best = d; other = a.pos; } }
+      const ux = other ? dax.x - other.x : 0, uz = other ? dax.z - other.z : 1, n = Math.hypot(ux, uz) || 1;
+      return { x: dax.x + (ux / n) * 1.1, z: dax.z + (uz / n) * 1.1 };
+    });
+    let talking = false;
+    for (let tries = 0; tries < 8 && !talking; tries++) {
+      const at = await besideDax();
+      must(at, 'Dax is not on the land');
+      await walk(at.x, at.z, 0.5).catch((error) => record({ type: 'walk-retry', error: String(error).slice(0, 120) }));
+      talking = await wait((s) => s.prompt === 'Talk to Dax', 'Dax prompt', 1500).then(() => true, () => false);
+    }
+    must(talking, 'no Talk to Dax prompt beside him');
     await press('KeyE');
     record({ type: 'click', selector: '[data-job="yard"]' });
     await page.locator('[data-job="yard"]').click();
