@@ -111,12 +111,18 @@ void main() {
   }
   if(surface==2.) {
     vec3 grey=mix(vec3(.21,.22,.22),vec3(.58,.56,.51),clamp(rock*2.,0.,1.));
-    color=mix(grey,grey*vec3(.41,.46,.50),wet);
+    color=mix(grey,grey*vec3(.62,.70,.76),wet);
     float sheen=smoothstep(.80,.93,sin(p.y*31.+rock*13.+p.x*3.))*smoothstep(.26,.41,rock);
     color+=vec3(.12,.15,.15)*wet*sheen;
     float edge=edgeDistance(banks.y)+(.38-tuft)*.23+.018*sin(p.y*24.+p.x*11.);
     float moss=tile.z<=0.?0.:1.-smoothstep(tile.z*1.17-.05,tile.z*1.17+.015,edge);
-    vec3 leaf=mix(vec3(.052,.115,.038),vec3(.36,.48,.12),clamp(tuft*2.6,0.,1.));
+    // Even a mature mat leaves the bevel and broken corners of its slab exposed.
+    vec2 corner=abs(q+vec2(.025,-.018));
+    float slab=max(max(corner.x,corner.y),.64*(corner.x+corner.y));
+    float cap=slab+.045*(.5-tuft)+.018*sin(p.y*19.+p.x*9.);
+    moss*=1.-smoothstep(.28,.36,cap);
+    color=mix(color,grey*vec3(.82,.91,.99),smoothstep(.33,.41,slab));
+    vec3 leaf=mix(vec3(.078,.12,.029),vec3(.35,.39,.073),clamp(tuft*2.6,0.,1.));
     color=mix(color,leaf,moss);
   }
   if(surface<2. && wet>0.) {
@@ -143,7 +149,21 @@ void main() {
       float froth=smoothstep(.61,.97,at.y+.12*sin(at.x*27.+time*3.));
       color=mix(water,ivory,foam*froth);
     } else {
-      if(dot(dir,dir)>.5 || tile.w>.5) {
+      if(surface==4.) {
+        // Short, concentric upwellings make the source readable between pulses too.
+        float r=length(q);
+        float ring=abs(fract(r*4.6-time*.46)-.5);
+        float bubbles=(1.-smoothstep(.046,.135,ring))*(1.-smoothstep(.23,.38,r));
+        water=mix(deep,shallow,.43+.26*grain);
+        water=mix(water,ivory,.9*max(bubbles,1.-smoothstep(.045,.071,r)));
+        // Pale worn stones surround the eye of the spring.
+        float turn=atan(q.y,q.x);
+        float rimRadius=.37+.017*cos(turn*7.);
+        float stone=1.-smoothstep(.043,.062,abs(r-rimRadius));
+        stone*=smoothstep(.04,.22,abs(sin(4.*turn+.32)));
+        vec3 cobble=mix(vec3(.17,.19,.19),vec3(.54,.54,.44),smoothstep(-.055,.035,r-rimRadius)+.08*grain);
+        water=mix(water,cobble,stone);
+      } else if(dot(dir,dir)>.5 || tile.w>.5) {
         if(dot(dir,dir)<.5) dir=vec2(1,0);
         vec2 lanes=vec2(dot(p,dir)-time*.49,dot(p,vec2(-dir.y,dir.x)));
         float crosswave=lanes.y*32.+1.5*sin(lanes.x*4.6+lanes.y*3.)+.7*sin(lanes.x*8.-lanes.y);
