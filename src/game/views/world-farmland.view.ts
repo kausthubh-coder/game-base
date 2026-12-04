@@ -33,6 +33,7 @@ import { BEE, BURROWER, FOX, FROG, GEARLING, LANTERNFLY, LIGHT, MOSS, ROOTSNARE,
 import { ITEMS, type Actor, type Item, type Species } from '../farming-lab/state.sim.ts';
 import { touchDevice } from '../shell/keys.ts';
 import { spriteHeight } from '../shell/art.ts';
+import { readActorFeet } from './core-actors.view.ts';
 import type { GameView, ScreenPoint } from '../shell/view.ts';
 import { bookOf } from '../uiview/book.ts';
 import { addStyle } from '../uiview/theme.ts';
@@ -96,7 +97,7 @@ const near = (a: Actor, width: number, i: number): boolean =>
 /** three.js empties an attribute's update ranges after each upload. The decals keep their one range instead. */
 function keepRanges(): void {}
 /** The sprite layer's glide toward the actor's position, so the marks stay on the drawn body. */
-const GLIDE = 24, SNAP = 3;
+const GLIDE = 24;
 
 const STYLE = /* css */ `
 .ui-book .fl-lens { position: absolute; left: 0; top: 0; display: grid; gap: 6px; min-width: 210px; padding: 10px 14px 12px; border-radius: 14px;
@@ -614,9 +615,7 @@ export function install(view: GameView): void {
   const baseOf: string[] = new Array(SLOTS).fill('');
   /** What each creature lacks now, by slot: -1 nothing, a NEEDS index, or TAKE. */
   const need = new Int8Array(SLOTS).fill(-1);
-  /** Where its marks are drawn, gliding as the sprite layer glides. */
-  const drawnX = new Float32Array(SLOTS), drawnZ = new Float32Array(SLOTS), drawnY = new Float32Array(SLOTS);
-  const drawnFor = new Int32Array(SLOTS).fill(-1);
+  const feet = { x: 0, y: 0, z: 0 };
   const heights = new Map<string, number>();
   const heightOf = (sprite: string): number => {
     let h = heights.get(sprite);
@@ -630,9 +629,14 @@ export function install(view: GameView): void {
     return has;
   };
   let simTicks = 0;
-  /** How far each creature's marks are lifted onto the drawn land, by slot, and the tile and ground it was read for. */
-  const liftOf = new Float64Array(SLOTS), liftGen = new Int32Array(SLOTS).fill(-1);
-  const targetX = new Float64Array(SLOTS), targetY = new Float64Array(SLOTS), targetZ = new Float64Array(SLOTS);
+  /** The board can arrive one tick before its game actors (including after Continue). */
+  function creatureFeet(b: Board, a: Actor, actor: GameActor | null) {
+    if (actor && readActorFeet(view, actor.id, feet)) return;
+    feet.x = b.grid.x0 + a.x + 0.5;
+    feet.z = b.grid.z0 + a.z + 0.5;
+    feet.y = b.run.s.tiles[a.at].h + 1;
+    feet.y += view.liftOnLand(feet.x, feet.y, feet.z);
+  }
 
   function needOf(b: Board, a: Actor): number {
     if (a.kind === 'bramble' || a.kind === 'hobb' || a.kind === 'wren' || a.kind === 'dax') return -1;
@@ -896,8 +900,8 @@ export function install(view: GameView): void {
     for (let n = 0; n < b.run.s.actors.length; n++) {
       const a = b.run.s.actors[n];
       const slot = a.id & (SLOTS - 1), actor = actorOf[slot];
-      if (a.at < 0 || drawnFor[slot] !== a.id || !actor) continue;
-      const x = drawnX[slot], y = drawnY[slot], z = drawnZ[slot];
+      if (a.at < 0 || actorFor[slot] !== a.id || !actor || !readActorFeet(view, actor.id, feet)) continue;
+      const { x, y, z } = feet;
       if (!view.project(x, y, z, point) || !view.project(x, y + heightOf(actor.sprite), z, other)) continue;
       const h = Math.max(4, point.y - other.y);
       if (py < other.y || py > point.y || Math.abs(px - point.x) > h * 0.42) continue;
@@ -959,32 +963,19 @@ export function install(view: GameView): void {
   function drawCreatures(b: Board) {
     const { s } = b.run, reach = q.farmlandReach + 2;
     const { x: meX, z: meZ } = view.playerPosition;
-    const ease = kept[EASE], gen = field.ground.gen;
     for (let k = 0; k < s.actors.length; k++) {
-      const a = s.actors[k];
+      const a = s.actors[k], slot = a.id & (SLOTS - 1);
       if (a.at < 0) continue;
-      const tx = b.grid.x0 + a.x + 0.5, tz = b.grid.z0 + a.z + 0.5;
-      if (Math.abs(tx - meX) > reach || Math.abs(tz - meZ) > reach) continue;
-      const slot = a.id & (SLOTS - 1), ty = s.tiles[a.at].h + 1;
-      if (targetX[slot] !== tx || targetZ[slot] !== tz || targetY[slot] !== ty || liftGen[slot] !== gen) {
-        targetX[slot] = tx; targetZ[slot] = tz; targetY[slot] = ty;
-        liftGen[slot] = gen;
-        liftOf[slot] = view.liftOnLand(tx, ty, tz);
-      }
-      const py = ty + liftOf[slot];
-      if (drawnFor[slot] !== a.id || Math.abs(tx - drawnX[slot]) + Math.abs(tz - drawnZ[slot]) > SNAP) {
-        drawnFor[slot] = a.id;
-        drawnX[slot] = tx; drawnZ[slot] = tz; drawnY[slot] = py;
-      } else {
-        drawnX[slot] += (tx - drawnX[slot]) * ease;
-        drawnZ[slot] += (tz - drawnZ[slot]) * ease;
-        drawnY[slot] += (py - drawnY[slot]) * ease;
-      }
-      by[BX] = drawnX[slot]; by[BY] = drawnY[slot]; by[BZ] = drawnZ[slot];
+      const meter = a.kind === 'gearling' || a.kind === 'rootsnare' || a.kind === 'thistlehog';
+      const mood = a.mood === 'startled' || a.mood === 'give' || need[slot] >= 0;
+      if (!meter && !mood) continue;
       const actor = actorFor[slot] === a.id ? actorOf[slot] : null;
+      creatureFeet(b, a, actor);
+      if (Math.abs(feet.x - meX) > reach || Math.abs(feet.z - meZ) > reach) continue;
+      by[BX] = feet.x; by[BY] = feet.y; by[BZ] = feet.z;
       const head = actor ? heightOf(actor.sprite) : 0.7;
-      if (a.kind === 'gearling' || a.kind === 'rootsnare' || a.kind === 'thistlehog') bodyMeter(b, a, head);
-      if (a.mood === 'startled' || a.mood === 'give' || need[slot] >= 0) moodMark(a, head, need[slot]);
+      if (meter) bodyMeter(b, a, head);
+      if (mood) moodMark(a, head, need[slot]);
     }
   }
 
@@ -1095,7 +1086,8 @@ export function install(view: GameView): void {
           const a = s.actors[k];
           if (a.id !== g.held || a.at < 0) continue;
           const slotA = a.id & (SLOTS - 1);
-          by[BX] = drawnX[slotA]; by[BY] = drawnY[slotA]; by[BZ] = drawnZ[slotA];
+          creatureFeet(b, a, actorFor[slotA] === a.id ? actorOf[slotA] : null);
+          by[BX] = feet.x; by[BY] = feet.y; by[BZ] = feet.z;
           by[ACROSS] = 0.3; by[UP] = 0.2; by[SIZE] = 0.4;
           beside(cellOf(g.item));
         }
