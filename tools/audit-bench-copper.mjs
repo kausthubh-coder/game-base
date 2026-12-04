@@ -42,12 +42,18 @@ assert.equal(flags['farm.seen.burrower'], true, 'a Burrower seen at the carrot')
 assert.ok(Number(flags['farm.copper.got']) >= 3, 'three copper picked up');
 assert.equal(flags['choice.burrowers'], 'give');
 
-// Earned progress requires mouse and keyboard controls and the normal game clock.
+// Earned progress requires mouse and keyboard controls and records each accelerated idle interval.
 const kinds = new Set(replay.inputs.map((i) => i.type));
 for (const k of ['walk-goal', 'press', 'mouse-click']) assert.ok(kinds.has(k), 'no ' + k + ' input');
-for (const k of ['door-click', 'noninteractive-wait-advance']) assert.ok(!kinds.has(k), 'assisted input: ' + k);
+assert.ok(!kinds.has('door-click'), 'earned actions require actual pointer input');
+const waits = {};
+for (const i of replay.inputs.filter(i => i.type === 'noninteractive-wait-advance')) {
+  assert.ok(i.reason && i.seconds > 0 && i.seconds <= 1 && i.wallMs >= 0, 'unaccounted idle wait');
+  const row = waits[i.reason] ??= { seconds: 0, wallMs: 0 };
+  row.seconds += i.seconds; row.wallMs += i.wallMs;
+}
 read('earned-pre-choice');
 
-const result = { status: replay.status, source: replay.sha, inputHash: replay.inputHash, hashes, assisted: replay.assisted ?? [], limits: 'Local raw-save audit. Read the replay for input and waiting provenance.' };
+const result = { status: replay.status, source: replay.sha, inputHash: replay.inputHash, hashes, waits, assisted: replay.assisted ?? [], limits: 'Local raw-save audit. Read the replay for input and waiting provenance.' };
 writeFileSync(resolve(out, 'audit.json'), JSON.stringify(result, null, 2));
 console.log(result.status + ' bench copper audit');

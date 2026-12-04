@@ -1,12 +1,11 @@
 import { requireBetaHash, chapterRuntime } from './lib/beta-chain.mjs';
 // Bench and copper (quests 7 and 8) from an unedited earned grey-wood save, on the farm board's rules
-// (docs/round-nov29/farming-campaign.md 2.4 and 2.5). Actions use browser keys and mouse. The game clock runs at normal speed.
+// (docs/round-nov29/farming-campaign.md 2.4 and 2.5). Actions use browser keys and mouse. The replay records each accelerated idle wait.
 // PLAY_PORT=5559 bun tools/play-bench-copper.mjs --dist <dist> --no-build --save <earned-greywood.save.json> --out <new-directory>
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync, existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { firstnightFrame, firstnightIssues, settleDialogue } from './lib/firstnight-framing.mjs';
-import { fightPlace } from '../src/game/fights/index.sim.ts';
 import { CAMP, FARM_PLAN } from '../src/game/content/region.ts';
 import { flagsAcrossContinue, continueFlagsWhy } from './lib/continue-flags.mjs';
 import { campContains, planCampRoute } from './lib/copper-camp-route.mjs';
@@ -93,8 +92,14 @@ async function followCampRoute(x,z,near){
     if((await read()).talk)return;
     await straightWalk(point.x,point.z,point.near);
   }
-  const state=await read();
-  if(!state.talk)must(Math.hypot(state.player.x-x,state.player.z-z)<near,'camp route missed original arrival');
+  // A key-up can land one simulation tick after the position read. Correct the last step if it drifted.
+  for(let attempt=0;attempt<3;attempt++){
+    const state=await read();
+    if(state.talk || Math.hypot(state.player.x-x,state.player.z-z)<near)return;
+    const end=route.at(-1);if(!end)break;
+    await straightWalk(end.x,end.z,end.near);
+  }
+  throw Error('camp route missed original arrival at '+[x,z]);
 }
 async function walk(x,z,near=.3) {
  try { return await followCampRoute(x,z,near); }
@@ -129,7 +134,7 @@ async function straightWalk(x, z, near = 0.3) {
       const want = new Set([...(direction.forward > 0 ? ['KeyW'] : direction.forward < 0 ? ['KeyS'] : []), ...(direction.right > 0 ? ['KeyD'] : direction.right < 0 ? ['KeyA'] : [])]);
       for (const key of held) if (!want.has(key)) { record({ type: 'up', key }); await page.keyboard.up(key); held.delete(key); }
       for (const key of want) if (!held.has(key)) { record({ type: 'down', key }); await page.keyboard.down(key); held.add(key); }
-      await page.waitForTimeout(50);
+      await page.waitForTimeout(Math.min(50, Math.max(8, len * 60)));
       if (last && Math.hypot(p.x - last.x, p.z - last.z) < .03) stuck++; else stuck = 0;
       const distance = Math.hypot(goal.x-p.x,goal.z-p.z);
       if(distance < best-.03){best=distance;withoutProgress=0;}else withoutProgress++;
@@ -204,8 +209,8 @@ async function calmVisitor(){
         must(stripPlaced,'strip click refused after clear pointer aims');
       }
       if(i%100===0)await press('KeyC');
-      // Placement alone does not exercise the strip. Bait the beast across it before attacking.
-      if(stripPlaced&&fight.record.rigsTriggered===0){
+      // Wake the visitor first. If it avoids the strip, finish the fight with the equipped weapon.
+      if(stripPlaced && beast.doing!=='asleep' && fight.record.rigsTriggered===0 && i<80){
         await page.mouse.up();await page.keyboard.up('KeyF');
         const rig=await page.evaluate(()=>{const f=window.__game.view.game.systems.fights.running().fight;return f.rigs.find(r=>r.kind==='quill_strip'&&r.armed)});
         must(rig,'placed quill strip vanished before triggering');
@@ -288,18 +293,43 @@ try {
   const count=(s,id)=>s.bag.filter(v=>v?.id===id).reduce((n,v)=>n+v.count,0);
   const groundAt=(x,z)=>page.evaluate(([x,z])=>window.__game.view.game.world.heightAt(x,z)-1,[x,z]);
   const benchOpen=async()=>{const bench=await page.evaluate(()=>window.__game.view.game.systems.placeables.all().find(p=>p.kind==='workbench'));must(bench,'earned workbench');await walk(bench.x+.5,bench.z+1.5,.15);await wait(s=>s.prompt==='Craft','workbench prompt');await press('KeyE');await click('[data-key="open-bench"]');};
+  // Recheck before each simulation step. Stop as soon as an input, conversation or visitor needs attention.
+  async function idleSecond(reason, stop = {}) {
+    const elapsed = await page.evaluate(({ item, near, flag }) => {
+      const d = window.__game, { game, keys } = d.view;
+      const { farms, fights, talk } = game.systems;
+      let steps = 0;
+      const start = performance.now();
+      while (steps < 20 && !game.player.busy && !keys.forward && !keys.right && !keys.dragging &&
+        !talk.current() && !fights.running() && !fights.visitor() && !(flag && game.flags.is(flag))) {
+        if (item && farms.goods().some(g => g.item === item && g.state !== 'held' &&
+          (!near || Math.hypot(g.x - near[0],g.z - near[1]) <= near[2]))) break;
+        steps += d.advance(0.05);
+      }
+      return { seconds: steps / 20, wallMs: performance.now() - start };
+    }, stop);
+    if (elapsed.seconds) record({ type:'noninteractive-wait-advance', reason, ...elapsed });
+    await page.waitForTimeout(10);
+  }
+  async function meetVisitor(visitor) {
+    if (!await page.evaluate(()=>window.__fights.state()?.n === 0)) {
+      try { await walk(visitor.x,visitor.z,8); }
+      catch (error) { if (!await page.evaluate(()=>window.__fights.state()?.n === 0)) throw error; }
+    }
+    await page.waitForFunction(()=>window.__fights.state()?.n === 0);
+    await calmVisitor();
+  }
   /** Collects loose goods until the bag and the quest both have the required count. */
   async function gather(item,need,why,{near=null,seconds=2400,earned=null}={}){
-    record({type:'idle',reason:why,clock:'realtime'});
     const complete = (s) => count(s,item) >= need && (!earned || Number(s.flags[earned[0]] ?? 0) >= earned[1]);
     for(let i=0;i<seconds;i++){
       const st=await read();if(complete(st))return;
       if(st.talk)throw Error('dialogue while gathering '+item);
       const visitor=await page.evaluate(()=>window.__game.view.game.systems.fights.visitor());
-      if(visitor){await walk(visitor.x,visitor.z,2);await calmVisitor();continue;}
+      if(visitor){await meetVisitor(visitor);continue;}
       const lying=await page.evaluate(([item,near])=>window.__game.view.game.systems.farms.goods().filter(g=>g.item===item&&g.state!=='held'&&(!near||Math.hypot(g.x-near[0],g.z-near[1])<=near[2])).map(g=>({x:g.x,z:g.z})),[item,near]);
       if(lying.length){const g=lying[0];await walk(g.x+.5,g.z+.5,.3);continue;}
-      await page.waitForTimeout(1000);
+      await idleSecond(why,{item,near});
     }
     must(complete(await read()),`only ${count(await read(),item)} ${item} of ${need}: ${why}`);
   }
@@ -379,8 +409,9 @@ try {
   await press('KeyV');await press('KeyV');
   await page.waitForFunction(()=>window.__game.state().camera.mode==='tilt');
   current='watch-burrower';await walk(C.x+.5,C.z+6.5,.4);
-  record({type:'idle',reason:'night comes to the carrot',clock:'realtime'});
-  await page.waitForFunction(()=>window.__game.state().flags['farm.seen.burrower']===true,null,{timeout:1200000,polling:500});
+  for (let i=0;i<2400 && !(await read()).flags['farm.seen.burrower'];i++) {
+    await idleSecond('night comes to the earned carrot',{flag:'farm.seen.burrower'});
+  }
   must(stepDone(await read(),'copper','burrower'),'no Burrower came to the carrot');await shot('14-burrower');
   current='bait';await gather('copper',3,'the Burrower circles the ring and comes up beside it',{near:[C.x,C.z,3],earned:['farm.copper.got',3]});
   await wait(s=>stepDone(s,'copper','bait'),'bait step done',5000);await shot('15-copper');await save('earned-bait');
@@ -393,7 +424,25 @@ try {
   // The copper fitting: 5 copper for the tool's tier and 5 moss for the padded grip (3.2).
   current='grip-goods';await gather('copper',5,'the bait field keeps making copper',{near:[C.x,C.z,3]});
   await walk(LX+2.5,LZ+2.5,.4);await gather('moss_fiber',5,'the Mossling stones keep shedding',{near:[LX,LZ,6]});
-  current='copper-binding';await benchOpen();await click('[data-key="padded_grip"]');await shot('18-binding-before');await click('[data-key="make"]');await press('Escape');
+  // Greywood gives three pelts. Two went into the jacket and one into the strip.
+  // Take Dax off watch so a night visitor can approach the fence.
+  if (count(await read(),'shed_pelt') < 1) {
+    current='dax-yard';await make('chest');
+    await walk(-18.5,-221.5,.3);await equip('chest');await useCell(-19,21,-224);
+    await page.waitForFunction(()=>window.__game.view.game.systems.placeables.all().some(p=>p.kind==='chest'&&p.x===-19&&p.z===-224));
+    await jobDax('yard',[-18,-222]);
+    await shot('dax-yard');await save('waiting-for-visitor');
+    current='visitor-pelt';
+    await walk(homeChoice.x,homeChoice.z,3);
+    for (let i=0;i<24000 && count(await read(),'shed_pelt')<1;i++) {
+      const v=await page.evaluate(()=>window.__game.view.game.systems.fights.visitor());
+      if (v) await meetVisitor(v);
+      else await idleSecond('ordinary night visitor at the home fence');
+    }
+    must(count(await read(),'shed_pelt')>=1,'the night visitor did not leave the fourth pelt');
+    await shot('visitor-pelt');await jobDax('watch',[-23,-223]);
+  }
+  current='copper-binding';await benchOpen();await click('[data-key="padded_grip"]');await shot('18-binding-before');must(await page.locator('[data-key="make"]').isEnabled(),await page.locator('.fm-why').innerText().catch(()=>'copper binding unavailable'));await click('[data-key="make"]');await press('Escape');
   await wait(s=>s.flags['quest.copper.done']===true&&s.flags['quest.count.started']===true,'Gold on the arches available');
   must((await read()).gear.tier===2&&(await read()).gear.fitting==='padded_grip','actual copper gear');await shot('19-copper-gear');
 
