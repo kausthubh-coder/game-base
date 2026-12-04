@@ -8,7 +8,7 @@ import muralArt from '../../../demos/opening/art/mural.webp?url';
 import { PROPS as MODELS, propDef } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { paint } from '../../features/painted/index.ts';
-import { buildProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/runtime.ts';
 import { PROPS, SALTGATE, SPOTS } from '../content/saltgate.ts';
 import { saltgateAt } from '../opening/land.sim.ts';
 import type { GameView } from '../shell/view.ts';
@@ -201,34 +201,36 @@ export function createSaltgateDressing(view: GameView): SaltgateDressing {
   interface Kind { mesh: THREE.InstancedMesh; triangles: number; big: number; size: THREE.Box3; spots: Spot[] }
   const kinds = new Map<string, Kind>();
   const missing = new Set<string>();
-  for (const p of PROPS) {
-    if (!Object.hasOwn(MODELS, p.model)) { missing.add(p.model); continue; }
-    const variant = Math.min(p.variant ?? 0, propDef(p.model).variants.length - 1);
-    const key = `${p.model}:${variant}`;
-    let kind = kinds.get(key);
-    if (!kind) {
-      const geometry = buildProp(p.model, variant);
-      const count = PROPS.filter((q) => q.model === p.model && Math.min(q.variant ?? 0, propDef(p.model).variants.length - 1) === variant).length;
-      const mesh = new THREE.InstancedMesh(geometry, material, count);
-      mesh.name = `saltgate: ${key}`;
-      mesh.count = 0;
-      mesh.castShadow = mesh.receiveShadow = true;
-      group.add(mesh);
-      const index = geometry.index;
-      geometry.computeBoundingBox();
-      const size = geometry.boundingBox as THREE.Box3;
-      const big = Math.max(size.max.x - size.min.x, size.max.y - size.min.y, size.max.z - size.min.z);
-      kind = { mesh, triangles: (index ? index.count : geometry.getAttribute('position').count) / 3, big, size, spots: [] };
-      kinds.set(key, kind);
+  function buildModels(): void {
+    for (const p of PROPS) {
+      if (!Object.hasOwn(MODELS, p.model)) { missing.add(p.model); continue; }
+      const variant = Math.min(p.variant ?? 0, propDef(p.model).variants.length - 1);
+      const key = `${p.model}:${variant}`;
+      let kind = kinds.get(key);
+      if (!kind) {
+        const geometry = buildProp(p.model, variant);
+        const count = PROPS.filter((q) => q.model === p.model && Math.min(q.variant ?? 0, propDef(p.model).variants.length - 1) === variant).length;
+        const mesh = new THREE.InstancedMesh(geometry, material, count);
+        mesh.name = `saltgate: ${key}`;
+        mesh.count = 0;
+        mesh.castShadow = mesh.receiveShadow = true;
+        group.add(mesh);
+        const index = geometry.index;
+        geometry.computeBoundingBox();
+        const size = geometry.boundingBox as THREE.Box3;
+        const big = Math.max(size.max.x - size.min.x, size.max.y - size.min.y, size.max.z - size.min.z);
+        kind = { mesh, triangles: (index ? index.count : geometry.getAttribute('position').count) / 3, big, size, spots: [] };
+        kinds.set(key, kind);
+      }
+      const w = saltgateAt(p.x, p.z, p.y ?? G);
+      at.set(w.x, w.y, w.z);
+      turn.setFromAxisAngle(up, p.turn ?? 0);
+      const s = p.scale ?? 1;
+      const matrix = new THREE.Matrix4().compose(at, turn, one.clone().setScalar(s));
+      kind.spots.push({ x: w.x, z: w.z, big: kind.big * s, matrix, box: kind.size.clone().applyMatrix4(matrix), drawn: false });
     }
-    const w = saltgateAt(p.x, p.z, p.y ?? G);
-    at.set(w.x, w.y, w.z);
-    turn.setFromAxisAngle(up, p.turn ?? 0);
-    const s = p.scale ?? 1;
-    const matrix = new THREE.Matrix4().compose(at, turn, one.clone().setScalar(s));
-    kind.spots.push({ x: w.x, z: w.z, big: kind.big * s, matrix, box: kind.size.clone().applyMatrix4(matrix), drawn: false });
+    if (missing.size) console.debug(`[saltgate] models not made yet, so not drawn: ${[...missing].join(', ')}`);
   }
-  if (missing.size) console.debug(`[saltgate] models not made yet, so not drawn: ${[...missing].join(', ')}`);
 
   const chosen: { kind: Kind; spot: Spot; weight: number }[] = [];
   /** Picks the models in reach, the largest and nearest first, within the triangle budget. */
@@ -331,10 +333,20 @@ export function createSaltgateDressing(view: GameView): SaltgateDressing {
 
   // ---- choosing and showing
   const middle = saltgateAt(64, 40);
+  const models = [...new Set(PROPS.filter(p => Object.hasOwn(MODELS, p.model)).map(p => p.model))];
+  let built = false;
   let since = EVERY;
   view.onFrame((dt) => {
     const p = view.playerPosition;
-    const near = Math.hypot(p.x - middle.x, p.z - middle.z) < SHOWN;
+    const distance = Math.hypot(p.x - middle.x, p.z - middle.z);
+    if (!built && distance < SHOWN + 48) {
+      let ready = true;
+      for (const model of models) if (preloadProp(model)) ready = false;
+      if (!ready) return;
+      buildModels();
+      built = true;
+    }
+    const near = distance < SHOWN;
     group.visible = near;
     if (!near) return;
     since += dt;
