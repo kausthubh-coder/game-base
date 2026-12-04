@@ -81,8 +81,8 @@ export function den(s: Shape) {
     [0.005, 0.56, 0.54, 0.22, 0.25],
     [0.04, 0.32, 0.42, 0.48, 0.32],
     [0.035, 0.27, 0.34, 0.36, 0.25],
-    [-0.025, 0.18, 0.24, 0.04, 0.02],
-    [-0.05, 0, 0, -0.12, -0.12],
+    [-0.035, 0.17, 0.21, 0.07, 0.04],
+    [-0.05, 0, 0, -0.11, -0.11],
   ] as const;
   const sides = s.detail < 1 ? 7 : 12;
   const rings: number[][] = [];
@@ -90,8 +90,8 @@ export function den(s: Shape) {
     const ring: number[] = [];
     for (let i = 0; i <= sides; i++) {
       const angle = Math.PI * i / sides, rise = Math.sin(angle);
-      ring.push(cx + width * Math.cos(angle), height * rise * (1 + 0.07 * Math.cos(angle)) - 0.012,
-        toe + (crown - toe) * rise + 0.035 * Math.sin(2 * angle));
+      ring.push(cx + width * Math.cos(angle) + 0.06 * rise, height * rise * (1 + 0.13 * Math.sin(3 * angle + 0.3)) - 0.012,
+        toe + (crown - toe) * rise + width * 0.14 * Math.sin(3 * angle));
     }
     rings.push(ring);
   }
@@ -105,21 +105,20 @@ export function den(s: Shape) {
     }
     s.mesh(points, triangles, tone, { skin: 'mud', moss, mossTone: RAMP.grass, key: 0.32, mottle: 0.30 });
   }
-  shell(0, 3, [P.soil, P.timberLight, P.wood, P.tan], 0.52);
-  shell(3, 4, [P.soil, P.wood, P.tan, P.clay], 0.18);
+  shell(0, 4, [P.soil, P.timberLight, P.wood, P.tan], 0.28);
   shell(4, 5, [P.soil, P.bark, P.wood], 0.04);
   shell(5, 7, [P.ink, P.umber], 0);
   // The rising tunnel floor shadows the threshold, above the meadow's grass.
-  s.poly([[-0.23, 0.015, 0.395], [0.30, 0.015, 0.395], [0.22, 0.27, 0.19],
-    [-0.15, 0.27, 0.19]], P.ink, { toward: [0, 1, 1], skin: 'mud' });
+  s.poly([[-0.25, 0.013, 0.417], [0.32, 0.013, 0.417], [0.27, 0.35, 0.265],
+    [-0.15, 0.35, 0.265]], P.ink, { toward: [0, 1, 1], skin: 'mud' });
   s.poly([[-0.24, 0.008, 0.36], [-0.16, 0.008, 0], [0.14, 0.008, -0.02], [0.30, 0.008, 0.35],
     [0.17, 0.008, 0.48], [-0.10, 0.008, 0.50]], P.soil, { toward: [0, 1, 0], skin: 'mud' });
   // An exposed fork crosses the shoulder, then divides around the entrance.
   const root = { sides: 5, steps: 1, skin: 'barkOld', cap: 'none' } as const;
-  s.sweep([[-0.46, 0.10, -0.27], [-0.27, 0.47, -0.16], [-0.10, 0.63, 0.02],
-    [0.13, 0.56, 0.16], [0.32, 0.32, 0.32], [0.49, 0.01, 0.34]],
+  s.sweep([[-0.46, 0.10, -0.27], [-0.27, 0.47, -0.16], [-0.10, 0.585, 0.02],
+    [0.13, 0.51, 0.16], [0.32, 0.32, 0.32], [0.49, 0.01, 0.34]],
     [0.108, 0.088, 0.084, 0.07, 0.041, 0.012], RAMP.bark, root);
-  s.sweep([[0.15, 0.55, 0.17], [0.29, 0.47, 0.12], [0.46, 0.28, 0.07], [0.54, 0.012, 0.12]],
+  s.sweep([[0.15, 0.515, 0.17], [0.29, 0.47, 0.12], [0.46, 0.28, 0.07], [0.54, 0.012, 0.12]],
     [0.054, 0.047, 0.033, 0.012], RAMP.bark, root);
   s.blob(-0.36, 0.035, 0.36, 0.11, 0.08, 0.09, RAMP.mossStone, { sides: 6, rings: 2, floor: 0, skin: 'rock' });
 }
