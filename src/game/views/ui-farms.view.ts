@@ -521,6 +521,8 @@ export function install(view: GameView): void {
   // One tag a farm the land found: the good's picture, the farm's name, one number, pips, and hands-free.
   interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; place: (x: number, y: number, reach?: number) => boolean }
   const tags = new Map<number, Tag>();
+  const spareTags: Tag[] = [];
+  const layout = worldLabelLayout(view.root);
   const point = { x: 0, y: 0 };
   const feet = { x: 0, y: 0 }, head = { x: 0, y: 0 };
   const ordered: FoundFarm[] = [];
@@ -529,6 +531,12 @@ export function install(view: GameView): void {
   function tagFor(farm: FoundFarm): Tag {
     const key = keyOf(farm);
     let tag = tags.get(key);
+    if (!tag && spareTags.length) {
+      tag = spareTags.pop()!;
+      tag.root.dataset.farm = farm.id ?? '';
+      tag.good0 = '';
+      tags.set(key, tag);
+    }
     if (!tag) {
       const good = el('span', { class: 'fm-tag-good', 'aria-hidden': 'true' });
       const title = el('b');
@@ -540,26 +548,35 @@ export function install(view: GameView): void {
       const leader = el('span', { class: 'fm-leader', 'aria-hidden': 'true' });
       root.append(leader);
       view.root.append(root);
-      tag = { leader, root, good, title, sub, pips: dots, free, good0: '', tenths: -1, pip: -1, handsFree: false, seen: 0, alive: 0, place: worldLabelLayout(view.root).register(root) };
+      tag = { leader, root, good, title, sub, pips: dots, free, good0: '', tenths: -1, pip: -1, handsFree: false, seen: 0, alive: 0, place: layout.register(root) };
       tags.set(key, tag);
     }
     return tag;
   }
-  const distance = (f: FoundFarm, x: number, z: number): number => Math.hypot(f.origin.x + 0.5 - x, f.origin.z + 0.5 - z);
+  let activeFarm = '';
+  const distance = (f: FoundFarm): number => {
+    const me = view.playerPosition;
+    return Math.hypot(f.origin.x + 0.5 - me.x, f.origin.z + 0.5 - me.z);
+  };
+  function byDistance(a: FoundFarm, b: FoundFarm) {
+    return Number(b.id === activeFarm) - Number(a.id === activeFarm) || distance(a) - distance(b);
+  }
+  view.onSimStep(() => {
+    ordered.length = 0;
+    const found = sys.farms?.found?.();
+    if (!found?.length) return;
+    for (const farm of found) ordered.push(farm);
+    const active = sys.interact?.nearest()?.id;
+    activeFarm = active?.startsWith('farm:') ? active.slice(5) : '';
+    ordered.sort(byDistance);
+  });
   view.onFrame(() => {
-    const found = sys.farms?.found?.() ?? [];
     const board = landOf(game)?.board() ?? null;
     const me = view.playerPosition;
-    const hidden = !view.started || open !== null || book.covered || book.menuOpen;
-    const layout = worldLabelLayout(view.root);
-    layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
-    // Place the farm the hero would open first, then the nearest.
-    ordered.length = 0;
-    for (const farm of found) if (farm.id !== null) ordered.push(farm);
-    const active = sys.interact?.nearest()?.id;
-    ordered.sort((a, b) => a.id === active?.slice(5) ? -1 : b.id === active?.slice(5) ? 1 : distance(a, me.x, me.z) - distance(b, me.x, me.z));
+    const hidden = !view.started || open !== null || book.covered || book.menuOpen || game.player.busy;
+    if (ordered.length) layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
     pass++;
-    for (const farm of found) {
+    for (const farm of ordered) {
       const tag = tags.get(keyOf(farm));
       if (tag) tag.alive = pass;
     }
@@ -580,12 +597,14 @@ export function install(view: GameView): void {
         tag.tenths = tenths;
         tag.pip = farm.pips;
         tag.handsFree = farm.handsFree;
-        tag.good.replaceChildren(...[icon(itemIcon(farm.good))].filter((n): n is HTMLElement => n !== null));
-        tag.title.textContent = farmDef(farm.id as FarmId).name;
+        const picture = icon(itemIcon(farm.good));
+        if (picture) tag.good.replaceChildren(picture);
+        const name = farm.id ? farmDef(farm.id).name : itemName(farm.good);
+        tag.title.textContent = name;
         tag.sub.textContent = `· ${rate(farm.perMinute)} a min`;
         tag.pips.forEach((d, k) => { d.className = `fm-dia${k < farm.pips ? '' : ' is-off'}`; });
         tag.free.style.display = farm.handsFree ? '' : 'none';
-        tag.root.setAttribute('aria-label', `${farmDef(farm.id as FarmId).name}: ${rate(farm.perMinute)} ${itemName(farm.good)} a minute, ${farm.pips} of 3 pips${farm.handsFree ? ', hands-free' : ''}`);
+        tag.root.setAttribute('aria-label', `${name}: ${rate(farm.perMinute)} ${itemName(farm.good)} a minute, ${farm.pips} of 3 pips${farm.handsFree ? ', hands-free' : ''}`);
       }
       const placed = tag.place(on.x, on.y, shown === 0 ? 240 : 160);
       if (placed) {
@@ -603,7 +622,8 @@ export function install(view: GameView): void {
       if (tag.seen === pass) continue;
       // A farm no longer found loses its tag; one out of reach only hides it.
       if (tag.alive !== pass) {
-        tag.root.remove();
+        tag.root.style.display = 'none';
+        spareTags.push(tag);
         tags.delete(key);
       } else tag.root.style.display = 'none';
     }
