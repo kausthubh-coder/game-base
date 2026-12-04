@@ -14,6 +14,8 @@ import { updateMachineBounds } from './machine-bounds.ts';
 // Stationary pieces share one geometry rebuilt when their placements or models change. Moving or
 // wind-deformed pieces keep one instanced mesh per model and variant, on the same props material.
 import * as THREE from 'three';
+import { FARMLAND } from '../content/farmland.ts';
+import { createFarmLampBlocks } from '../../features/props/builders/farm/lamp-blocks.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { createFarmPartBatch, type FarmPartPlacement } from '../../features/props/builders/farm/batch.ts';
 import type { FarmPart } from '../../features/props/builders/farm/index.ts';
@@ -221,6 +223,8 @@ export function install(view: GameView): void {
   let farmQuality: string | undefined;
   const layout: { part: Placed; y: number; filter: string | undefined; inlet: string | undefined }[] = [];
   const dens: number[] = [];
+  const lamps = createFarmLampBlocks(view.world.sim, FARMLAND);
+  view.world.prepareMeshBlocks = lamps.maskSnapshot;
   let checkLayout = true;
   view.onSimStep(() => { checkLayout = true; });
   let boardAtBuild: Board | null = null;
@@ -299,7 +303,8 @@ export function install(view: GameView): void {
       placements.push({ kind: 'farmDen', x: x + 0.5, y: t.h + 1, z: z + 0.5, turn: (1 - t.face) * Math.PI / 2 });
       farmList.push({ id: '', kind: 'den', x, z });
     }
-    farmState = new Float32Array(placements.length);
+    lamps.appendTo(placements);
+    farmState = new Float32Array(farmList.length);
     for (let i = 0; i < farmList.length; i++) farmState[i] = farmTarget(farmList[i], board);
     farmBatch = createFarmPartBatch(placements, detail, material);
     const shadows = QUALITY[view.ctx.quality].propShadows;
@@ -360,7 +365,8 @@ export function install(view: GameView): void {
     const list = sys.placeables?.all();
     if (!list) return;
     const board = landOf(game)?.board() ?? null;
-    if (farmQuality !== view.ctx.quality || (checkLayout && layoutChanged(list, board))) {
+    const lampsChanged = checkLayout && lamps.changed(sys.machines?.parts());
+    if (farmQuality !== view.ctx.quality || lampsChanged || (checkLayout && layoutChanged(list, board))) {
       farmQuality = view.ctx.quality;
       buildFarm(list, QUALITY[view.ctx.quality].propDetail, board);
     }
@@ -395,6 +401,7 @@ export function install(view: GameView): void {
     if (machines && view.started) {
       for (const part of machines.parts()) {
         if (Math.abs(part.x - me.x) > FAR || Math.abs(part.z - me.z) > FAR) continue;
+        if (part.kind === 'switch_lamp' && lamps.inside(part.x, part.z)) continue;
         const key = MODEL[part.kind];
         if (!key) continue;
         let variant = VARIANT[part.state];
