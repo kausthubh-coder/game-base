@@ -7,7 +7,7 @@
 // with what was drawn, slot by slot, and only the rows that differ are written again.
 import type * as THREE from 'three';
 import { BLOCKS } from '../../content/blocks.ts';
-import type { Chunk } from '../../features/world/chunk.sim.ts';
+import { watchChunks } from '../../features/farmland/chunk-window.ts';
 import type { Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
 import { PLANT_STRIDE, WET_STRIDE, createCropMeshes } from '../worldview/crop-mesh.ts';
@@ -59,13 +59,20 @@ export function install(view: GameView): void {
   // What each slot showed last frame.
   let room = 64;
   let seenAt = new Int32Array(room * 3), seenStage = new Int16Array(room);
-  // Each slot's chunk, the look it was found in, and the chunk's rev when the plant's light was read. A chunk's rev
-  // moves with every block and light change in it, so a light pass reads again only the plants whose chunk changed:
-  // the world's sky light asks canopyAt, which builds a string key a call. Chunks are found again after the hero
-  // crosses into another chunk, which is when chunks are loaded and dropped.
-  const slotChunk: (Chunk | undefined)[] = [];
-  let slotLook = new Int32Array(room).fill(-1), slotRev = new Int32Array(room);
-  let looks = 0, heroChunk = 0;
+  // A canopy can extend across the chunk edge. Include neighbouring tree trunks when checking light.
+  const lightWindows: { cx: number; cz: number; revision: () => number }[] = [];
+  const slotWindow: (typeof lightWindows[number])[] = [];
+  let slotRev = new Float64Array(room);
+  function lightWindow(x: number, z: number) {
+    const cx = x >> 4, cz = z >> 4;
+    for (let i = 0; i < lightWindows.length; i++) {
+      const w = lightWindows[i];
+      if (w.cx === cx && w.cz === cz) return w;
+    }
+    const w = { cx, cz, revision: watchChunks(sim.chunks, cx - 1, cz - 1, cx + 1, cz + 1) };
+    lightWindows.push(w);
+    return w;
+  }
   let drawn = 0, wetCount = 0, frames = 0;
 
   // Wet soil is drawn from the crops system's own list, crop or no crop. Nothing tells a view that soil dried
@@ -77,8 +84,7 @@ export function install(view: GameView): void {
 
   function writeLight(row: number, x: number, y: number, z: number): boolean {
     const data = meshes.plantData;
-    // The cell over the plant's block. Whole numbers: the light reader floors them, and a fraction would be boxed.
-    const sky = sim.skyLightAt(x, y + 1, z) / 15, lamp = sim.blockLightAt(x, y + 1, z) / 15;
+    const sky = Math.fround(sim.skyLightAt(x + 0.5, y + 1.5, z + 0.5) / 15), lamp = Math.fround(sim.blockLightAt(x + 0.5, y + 1.5, z + 0.5) / 15);
     if (data[row + 8] === sky && data[row + 9] === lamp) return false;
     data[row + 8] = sky;
     data[row + 9] = lamp;
@@ -94,9 +100,9 @@ export function install(view: GameView): void {
     if (count > room) {
       while (room < count) room *= 2;
       const at = new Int32Array(room * 3), stage = new Int16Array(room);
-      const look = new Int32Array(room).fill(-1), rev = new Int32Array(room);
-      at.set(seenAt); stage.set(seenStage); look.set(slotLook); rev.set(slotRev);
-      seenAt = at; seenStage = stage; slotLook = look; slotRev = rev;
+      const rev = new Float64Array(room);
+      at.set(seenAt); stage.set(seenStage); rev.set(slotRev);
+      seenAt = at; seenStage = stage; slotRev = rev;
     }
     const soil = crops?.soil?.();
     let wetNow = 0;
@@ -104,9 +110,6 @@ export function install(view: GameView): void {
     meshes.reserve(count, wetNow);
     const data = meshes.plantData;
     const lightPass = ++frames % LIGHT_EVERY === 0;
-    const me = view.playerPosition;
-    const hero = (Math.floor(me.x) >> 4) * 4096 + (Math.floor(me.z) >> 4);
-    if (hero !== heroChunk) { heroChunk = hero; looks++; }
     let plantsChanged = false;
     const wetChanged = wetStale || wetNow !== wetSeen || frames % WET_EVERY === 0;
 
@@ -126,20 +129,13 @@ export function install(view: GameView): void {
         data[row + 6] = same && state.stage > seenStage[slot] ? now : NEVER;
         data[row + 7] = 0;
         writeLight(row, crop.x, crop.y, crop.z);
-        const chunk = sim.chunkAt(crop.x >> 4, crop.z >> 4);
-        slotChunk[slot] = chunk;
-        slotLook[slot] = looks;
-        slotRev[slot] = chunk ? chunk.rev : -1;
+        const w = slotWindow[slot] = lightWindow(crop.x, crop.z);
+        slotRev[slot] = w.revision();
         plantsChanged = true;
       } else if (lightPass) {
-        if (slotLook[slot] !== looks) {
-          slotChunk[slot] = sim.chunkAt(crop.x >> 4, crop.z >> 4);
-          slotLook[slot] = looks;
-          slotRev[slot] = -1;
-        }
-        const chunk = slotChunk[slot];
-        if (chunk && chunk.rev !== slotRev[slot]) {
-          slotRev[slot] = chunk.rev;
+        const revision = slotWindow[slot].revision();
+        if (revision !== slotRev[slot]) {
+          slotRev[slot] = revision;
           if (writeLight(row, crop.x, crop.y, crop.z)) plantsChanged = true;
         }
       }

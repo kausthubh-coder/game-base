@@ -18,7 +18,7 @@
 import * as THREE from 'three';
 import { createFarmland } from '../../features/farmland/index.ts';
 import { emptyHit } from '../../features/world/index.ts';
-import type { Chunk } from '../../features/world/chunk.sim.ts';
+import { watchChunks } from '../../features/farmland/chunk-window.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { darkness } from '../../features/props/light.sim.ts';
 import type { Actor as GameActor, Systems } from '../api.sim.ts';
@@ -172,27 +172,18 @@ export function install(view: GameView): void {
   const group = new THREE.Group();
   group.name = 'farmland';
   scene.add(group);
-  // The chunks under the land and one round it. Looking a chunk up builds a key too big for a small integer, which
-  // V8 boxes, so they are looked up again only for a new board or when the hero walks into another chunk.
-  const stampChunks: (Chunk | undefined)[] = [];
-  let stampBoard: Board | null = null, stampHeroX = 0, stampHeroZ = 0;
-  /** A number that moves when any block under the land changes: the field then reads the drawn ground again. */
+  let stampBoard: Board | null = null;
+  let groundRevision: ReturnType<typeof watchChunks> | undefined;
   function stamp(): number {
-    const b = landOf(game)?.board() ?? null;
-    if (!b) return 0;
-    const hx = Math.floor(view.playerPosition.x) >> 4, hz = Math.floor(view.playerPosition.z) >> 4;
-    if (b !== stampBoard || hx !== stampHeroX || hz !== stampHeroZ) {
-      stampBoard = b;
-      stampHeroX = hx;
-      stampHeroZ = hz;
-      stampChunks.length = 0;
-      const { x0, z0, width, depth } = b.grid, sim = view.world.sim;
-      for (let cz = (z0 >> 4) - 1; cz <= ((z0 + depth - 1) >> 4) + 1; cz++)
-        for (let cx = (x0 >> 4) - 1; cx <= ((x0 + width - 1) >> 4) + 1; cx++) stampChunks.push(sim.chunkAt(cx, cz));
+    const board = landOf(game)?.board();
+    if (!board) return 0;
+    if (board !== stampBoard) {
+      stampBoard = board;
+      const { x0, z0, width, depth } = board.grid;
+      groundRevision = watchChunks(view.world.sim.chunks,
+        (x0 >> 4) - 1, (z0 >> 4) - 1, ((x0 + width - 1) >> 4) + 1, ((z0 + depth - 1) >> 4) + 1);
     }
-    let sum = 0;
-    for (let k = 0; k < stampChunks.length; k++) sum = (Math.imul(sum, 31) + (stampChunks[k]?.rev ?? -1) + 1) | 0;
-    return sum;
+    return groundRevision!();
   }
   const field = createFarmland(view.ctx, {
     groundAt: view.groundAt,
@@ -731,7 +722,7 @@ export function install(view: GameView): void {
   // ------------------------------------------------------------------------------------------------ frame numbers
   // Fractional numbers kept from frame to frame live here and not in closure variables, which V8 boxes on each write.
   const kept = new Float64Array(8);
-  const WAS_TIME = 0, DECALS_AT = 1, DECALS_X = 2, DECALS_Z = 3, LENS_READ = 4, DAY = 5, NIGHT = 6;
+  const WAS_TIME = 0, DECALS_AT = 1, DECALS_X = 2, DECALS_Z = 3, LENS_READ = 4, DAY = 5, NIGHT = 6, EASE = 7;
   kept[DECALS_AT] = -Infinity; kept[DECALS_X] = kept[DECALS_Z] = NaN; kept[LENS_READ] = -Infinity; kept[DAY] = kept[NIGHT] = NaN;
   /** What the lens key, the lens and its parts show now, so the page is written only when that changes. */
   const SHOWN_KEY = 0, SHOWN_LENS = 1;
@@ -962,146 +953,99 @@ export function install(view: GameView): void {
     return false;
   }
 
-  // ------------------------------------------------------------------------------------------------ each frame
-  kept[WAS_TIME] = view.ctx.time;
-  view.onFrame((dt) => {
-    relevel();
-    const time = view.ctx.time;
-    const b = view.started ? landOf(game)?.board() ?? null : null;
-    const me = view.playerPosition;
-    const meX = me.x, meZ = me.z;
-    // Drawn while the hero is on the land or within reach of its edge.
-    const inside = !!b && Math.abs(meX - (b.grid.x0 + b.grid.width / 2)) < b.grid.width / 2 + q.farmlandReach
-      && Math.abs(meZ - (b.grid.z0 + b.grid.depth / 2)) < b.grid.depth / 2 + q.farmlandReach;
-    group.visible = !!b && inside;
-    if (!b || !inside) {
-      show(lensKey, SHOWN_KEY, false);
-      show(lens, SHOWN_LENS, false);
-      return;
-    }
-    field.update(dt, view.ctx);
-    // The night tint moves with the time of day; it is worked out again only when the day has moved a little.
-    const day = game.clock.timeOfDay;
-    if (!(Math.abs(day - kept[DAY]) < 1 / 2048)) {
-      kept[DAY] = day;
-      const night = darkness(day);
-      if (night !== kept[NIGHT]) {
-        kept[NIGHT] = night;
-        decalMaterial.uniforms.night.value = night * 0.5;
-        (marks.mesh.material as THREE.ShaderMaterial).uniforms.night.value = night * 0.6;
-      }
-    }
-
-    // The ground, a few times a second or when the hero has walked a few tiles.
-    if (time - kept[DECALS_AT] >= q.farmlandRefresh || Math.abs(meX - kept[DECALS_X]) + Math.abs(meZ - kept[DECALS_Z]) > 3
-      || time < kept[DECALS_AT] || kept[DECALS_X] !== kept[DECALS_X]) {
-      kept[DECALS_AT] = time;
-      kept[DECALS_X] = meX;
-      kept[DECALS_Z] = meZ;
-      decalCount = 0;
-      const fx = Math.floor(meX), fz = Math.floor(meZ);
-      field.refresh(b.grid, b.run.s.tiles, b.run.land, fx, fz, q.farmlandReach);
-      drawLampPools(b, fx, fz);
-      drawPlants(b, fx, fz);
-      commitQuads();
-    }
-    const gen = field.ground.gen;
-
-    const cam = view.ctx.camera;
-    camQ.copy(cam.quaternion);
-    right.set(1, 0, 0).applyQuaternion(camQ);
-    up.set(0, 1, 0).applyQuaternion(camQ);
-    toward.set(0, 0, 1).applyQuaternion(camQ);
-    camAxes[0] = right.x; camAxes[1] = right.y; camAxes[2] = right.z;
-    camAxes[3] = up.x; camAxes[4] = up.y; camAxes[5] = up.z;
-    camAxes[6] = toward.x; camAxes[7] = toward.y; camAxes[8] = toward.z;
-    begin(marks);
-    const { s, land } = b.run;
-    const reach = q.farmlandReach + 2;
-    const ease = 1 - Math.exp(-GLIDE * Math.max(0, dt));
-    if (time < kept[WAS_TIME]) soundAt.fill(-Infinity);
-    kept[WAS_TIME] = time;
-
-    // Creatures: meters on the body, bubbles and marks over it.
+  function drawCreatures(b: Board) {
+    const { s } = b.run;
     for (let ai = 0; ai < s.actors.length; ai++) {
       const a = s.actors[ai];
-      if (a.at < 0) continue;
-      const slot = a.id & (SLOTS - 1);
-      const actor = actorFor[slot] === a.id ? actorOf[slot] : null;
-      const tx = b.grid.x0 + a.x + 0.5, tz = b.grid.z0 + a.z + 0.5;
-      if (Math.abs(tx - meX) > reach || Math.abs(tz - meZ) > reach) continue;
-      const ty = s.tiles[a.at].h + 1;
-      // The lift onto the drawn land, read again only when the creature changes tile or the ground changes.
-      if (liftTile[slot] !== a.at || liftGen[slot] !== gen) {
-        liftTile[slot] = a.at;
-        liftGen[slot] = gen;
-        liftOf[slot] = view.liftOnLand(tx, ty, tz);
-      }
-      const py = ty + liftOf[slot];
-      if (drawnFor[slot] !== a.id || Math.abs(tx - drawnX[slot]) + Math.abs(tz - drawnZ[slot]) > SNAP) {
-        drawnFor[slot] = a.id;
-        drawnX[slot] = tx; drawnZ[slot] = tz; drawnY[slot] = py;
-      } else {
-        drawnX[slot] += (tx - drawnX[slot]) * ease;
-        drawnZ[slot] += (tz - drawnZ[slot]) * ease;
-        drawnY[slot] += (py - drawnY[slot]) * ease;
-      }
-      by[BX] = drawnX[slot]; by[BY] = drawnY[slot]; by[BZ] = drawnZ[slot];
-      const head = actor ? heightOf(actor.sprite) : 0.7;
-      const px = head / 20;
-      if (a.kind === 'thistlehog' && a.n > 0) {
-        // Up to six loose quills fanned round the coat, the inner three first.
-        const n = Math.min(6, a.n);
-        for (let k = 0; k < n; k++) {
-          const side = k === 0 ? 0 : k % 2 === 1 ? -1 : 1, ring = Math.ceil(k / 2);
-          by[ACROSS] = side * ring * 3.2 * px; by[UP] = head * 0.86 - ring * 1.6 * px; by[SIZE] = 6 * px;
-          beside(QUILL0 + (side < 0 ? 0 : side > 0 ? 2 : 1), false);
-        }
-      }
-      if (a.kind === 'gearling') {
-        const key = a.n ? 0 : a.mood === 'go' ? Math.floor(time * 6) % 3 : a.m >= 3 ? 1 : 2;
-        by[ACROSS] = 2 * px; by[UP] = head * 0.62; by[SIZE] = 6 * px;
-        beside(KEY0 + key, false);
-      }
-      if (a.kind === 'rootsnare')
-        for (let k = 0; k < Math.min(3, a.marks.length); k++) {
-          const v = a.marks[k];
-          const dx = b.colX(v) + 0.5 - tx, dz = b.colZ(v) + 0.5 - tz;
-          const across = camAxes[0] * dx + camAxes[2] * dz;
-          mark[MX] = by[BX] + dx * 0.5; mark[MY] = by[BY] + 0.12; mark[MZ] = by[BZ] + dz * 0.5; mark[MW] = mark[MH] = 0.6;
-          plain();
-          put(VINE0 + (across < -0.3 ? 0 : across > 0.3 ? 2 : 1), false);
-        }
-      if (a.mood === 'startled') {
-        by[ACROSS] = 0; by[UP] = head + 0.25; by[SIZE] = 0.5;
-        beside(overhead(STARTLE), false);
-      }
-      if (a.mood === 'give') {
-        by[ACROSS] = -0.3; by[UP] = head * 0.4; by[SIZE] = 0.45;
-        beside(overhead(PUFF), false);
-      }
-      const n = need[slot];
-      if (n >= 0) {
-        const bob = 0.03 * Math.sin(time * 2.4 + a.id);
-        by[ACROSS] = 0.4; by[UP] = head + 0.42 + bob; by[SIZE] = BUBBLE_SIZE;
-        beside(overhead(BUBBLE), false);
-        if (n === TAKE) {
-          const good = OWN_GOOD[a.kind];
-          if (good) {
-            by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
-            beside(overhead(cellOf(good)), false);
-          }
-          // The hand sits on the bubble's lower right corner, outside the good, so the two never read as one thing.
-          by[ACROSS] = 0.4 + BUBBLE_SIZE * 0.48; by[UP] = head + 0.42 - BUBBLE_SIZE * 0.3 + bob; by[SIZE] = BUBBLE_SIZE * 0.42;
-          beside(overhead(HAND), false);
-        } else {
-          const picture = NEEDS[n] === 'food' ? foodPictures[a.kind] ?? NEED0 + n : NEED0 + n;
-          by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
-          beside(overhead(picture), false);
-        }
+      if (a.at >= 0) drawCreature(b, a);
+    }
+  }
+
+  /** Keep the marks on the moving sprite and draw its body meter and mood. */
+  function drawCreature(b: Board, a: Actor) {
+    const { x: meX, z: meZ } = view.playerPosition;
+    const reach = q.farmlandReach + 2, gen = field.ground.gen;
+    const time = view.ctx.time, ease = kept[EASE];
+    const slot = a.id & (SLOTS - 1);
+    const actor = actorFor[slot] === a.id ? actorOf[slot] : null;
+    const tx = b.grid.x0 + a.x + 0.5, tz = b.grid.z0 + a.z + 0.5;
+    if (Math.abs(tx - meX) > reach || Math.abs(tz - meZ) > reach) return;
+    const ty = b.run.s.tiles[a.at].h + 1;
+    // The lift onto the drawn land, read again only when the creature changes tile or the ground changes.
+    if (liftTile[slot] !== a.at || liftGen[slot] !== gen) {
+      liftTile[slot] = a.at;
+      liftGen[slot] = gen;
+      liftOf[slot] = view.liftOnLand(tx, ty, tz);
+    }
+    const py = ty + liftOf[slot];
+    if (drawnFor[slot] !== a.id || Math.abs(tx - drawnX[slot]) + Math.abs(tz - drawnZ[slot]) > SNAP) {
+      drawnFor[slot] = a.id;
+      drawnX[slot] = tx; drawnZ[slot] = tz; drawnY[slot] = py;
+    } else {
+      drawnX[slot] += (tx - drawnX[slot]) * ease;
+      drawnZ[slot] += (tz - drawnZ[slot]) * ease;
+      drawnY[slot] += (py - drawnY[slot]) * ease;
+    }
+    by[BX] = drawnX[slot]; by[BY] = drawnY[slot]; by[BZ] = drawnZ[slot];
+    const head = actor ? heightOf(actor.sprite) : 0.7;
+    const px = head / 20;
+    if (a.kind === 'thistlehog' && a.n > 0) {
+      // Up to six loose quills fanned round the coat, the inner three first.
+      const n = Math.min(6, a.n);
+      for (let k = 0; k < n; k++) {
+        const side = k === 0 ? 0 : k % 2 === 1 ? -1 : 1, ring = Math.ceil(k / 2);
+        by[ACROSS] = side * ring * 3.2 * px; by[UP] = head * 0.86 - ring * 1.6 * px; by[SIZE] = 6 * px;
+        beside(QUILL0 + (side < 0 ? 0 : side > 0 ? 2 : 1), false);
       }
     }
+    if (a.kind === 'gearling') {
+      const key = a.n ? 0 : a.mood === 'go' ? Math.floor(time * 6) % 3 : a.m >= 3 ? 1 : 2;
+      by[ACROSS] = 2 * px; by[UP] = head * 0.62; by[SIZE] = 6 * px;
+      beside(KEY0 + key, false);
+    }
+    if (a.kind === 'rootsnare')
+      for (let k = 0; k < Math.min(3, a.marks.length); k++) {
+        const v = a.marks[k];
+        const dx = b.colX(v) + 0.5 - tx, dz = b.colZ(v) + 0.5 - tz;
+        const across = camAxes[0] * dx + camAxes[2] * dz;
+        mark[MX] = by[BX] + dx * 0.5; mark[MY] = by[BY] + 0.12; mark[MZ] = by[BZ] + dz * 0.5; mark[MW] = mark[MH] = 0.6;
+        plain();
+        put(VINE0 + (across < -0.3 ? 0 : across > 0.3 ? 2 : 1), false);
+      }
+    if (a.mood === 'startled') {
+      by[ACROSS] = 0; by[UP] = head + 0.25; by[SIZE] = 0.5;
+      beside(overhead(STARTLE), false);
+    }
+    if (a.mood === 'give') {
+      by[ACROSS] = -0.3; by[UP] = head * 0.4; by[SIZE] = 0.45;
+      beside(overhead(PUFF), false);
+    }
+    const n = need[slot];
+    if (n >= 0) {
+      const bob = 0.03 * Math.sin(time * 2.4 + a.id);
+      by[ACROSS] = 0.4; by[UP] = head + 0.42 + bob; by[SIZE] = BUBBLE_SIZE;
+      beside(overhead(BUBBLE), false);
+      if (n === TAKE) {
+        const good = OWN_GOOD[a.kind];
+        if (good) {
+          by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
+          beside(overhead(cellOf(good)), false);
+        }
+        // The hand sits on the bubble's lower right corner, outside the good, so the two never read as one thing.
+        by[ACROSS] = 0.4 + BUBBLE_SIZE * 0.48; by[UP] = head + 0.42 - BUBBLE_SIZE * 0.3 + bob; by[SIZE] = BUBBLE_SIZE * 0.42;
+        beside(overhead(HAND), false);
+      } else {
+        const picture = NEEDS[n] === 'food' ? foodPictures[a.kind] ?? NEED0 + n : NEED0 + n;
+        by[UP] = head + 0.47 + bob; by[SIZE] = BUBBLE_SIZE * 0.62;
+        beside(overhead(picture), false);
+      }
+    }
+  }
 
+  function drawGoods(b: Board) {
+    const { s, land } = b.run;
+    const { x: meX, z: meZ } = view.playerPosition;
+    const reach = q.farmlandReach + 2, time = view.ctx.time, ease = kept[EASE];
     // Loose goods: tumbling while they roll, bobbing while they float, popping out with a puff when new.
     const fresh = goodsBoard !== b;
     if (fresh) {
@@ -1170,6 +1114,10 @@ export function install(view: GameView): void {
       }
     }
 
+  }
+
+  function drawRingsAndLesson(b: Board) {
+    const { s } = b.run, time = view.ctx.time;
     // A ring for each sound, grown from the source to its true radius in 0.4 s.
     for (let k = 0; k < SOUNDS; k++) {
       const age = time - soundAt[k];
@@ -1195,6 +1143,11 @@ export function install(view: GameView): void {
       }
     }
 
+  }
+
+  function drawLens(b: Board) {
+    const { s } = b.run, time = view.ctx.time;
+    const { x: meX, z: meZ } = view.playerPosition;
     // The lens: the hero's aimed tile, or the one they stand on.
     const open = !book.menuOpen && !book.covered && !game.player.busy;
     if (touchId >= 0 && (!open || view.paused || view.keys.primary || sys.build?.active)) endTouch();
@@ -1236,6 +1189,69 @@ export function install(view: GameView): void {
     }
     if (!lensOn) show(lens, SHOWN_LENS, false);
 
+  }
+
+  // ------------------------------------------------------------------------------------------------ each frame
+  kept[WAS_TIME] = view.ctx.time;
+  view.onFrame((dt) => {
+    relevel();
+    const time = view.ctx.time;
+    const b = view.started ? landOf(game)?.board() ?? null : null;
+    const me = view.playerPosition;
+    const meX = me.x, meZ = me.z;
+    // Drawn while the hero is on the land or within reach of its edge.
+    const inside = !!b && Math.abs(meX - (b.grid.x0 + b.grid.width / 2)) < b.grid.width / 2 + q.farmlandReach
+      && Math.abs(meZ - (b.grid.z0 + b.grid.depth / 2)) < b.grid.depth / 2 + q.farmlandReach;
+    group.visible = !!b && inside;
+    if (!b || !inside) {
+      show(lensKey, SHOWN_KEY, false);
+      show(lens, SHOWN_LENS, false);
+      return;
+    }
+    field.update(dt, view.ctx);
+    // The night tint moves with the time of day; it is worked out again only when the day has moved a little.
+    const day = game.clock.timeOfDay;
+    if (!(Math.abs(day - kept[DAY]) < 1 / 2048)) {
+      kept[DAY] = day;
+      const night = darkness(day);
+      if (night !== kept[NIGHT]) {
+        kept[NIGHT] = night;
+        decalMaterial.uniforms.night.value = night * 0.5;
+        (marks.mesh.material as THREE.ShaderMaterial).uniforms.night.value = night * 0.6;
+      }
+    }
+
+    // The ground, a few times a second or when the hero has walked a few tiles.
+    if (time - kept[DECALS_AT] >= q.farmlandRefresh || Math.abs(meX - kept[DECALS_X]) + Math.abs(meZ - kept[DECALS_Z]) > 3
+      || time < kept[DECALS_AT] || kept[DECALS_X] !== kept[DECALS_X]) {
+      kept[DECALS_AT] = time;
+      kept[DECALS_X] = meX;
+      kept[DECALS_Z] = meZ;
+      decalCount = 0;
+      const fx = Math.floor(meX), fz = Math.floor(meZ);
+      field.refresh(b.grid, b.run.s.tiles, b.run.land, fx, fz, q.farmlandReach);
+      drawLampPools(b, fx, fz);
+      drawPlants(b, fx, fz);
+      commitQuads();
+    }
+
+    const cam = view.ctx.camera;
+    camQ.copy(cam.quaternion);
+    right.set(1, 0, 0).applyQuaternion(camQ);
+    up.set(0, 1, 0).applyQuaternion(camQ);
+    toward.set(0, 0, 1).applyQuaternion(camQ);
+    camAxes[0] = right.x; camAxes[1] = right.y; camAxes[2] = right.z;
+    camAxes[3] = up.x; camAxes[4] = up.y; camAxes[5] = up.z;
+    camAxes[6] = toward.x; camAxes[7] = toward.y; camAxes[8] = toward.z;
+    begin(marks);
+    kept[EASE] = 1 - Math.exp(-GLIDE * Math.max(0, dt));
+    if (time < kept[WAS_TIME]) soundAt.fill(-Infinity);
+    kept[WAS_TIME] = time;
+
+    drawCreatures(b);
+    drawGoods(b);
+    drawRingsAndLesson(b);
+    drawLens(b);
     finish(marks);
   });
 }

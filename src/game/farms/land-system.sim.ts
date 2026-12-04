@@ -683,11 +683,11 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
     if (listsAt === tick) return;
     listsAt = tick;
     const { s } = b.run;
-    lensCreatures.length = 0;
+    let count = 0;
     for (let k = 0; k < s.actors.length; k++) {
       const a = s.actors[k];
       if (a.at < 0) continue;
-      const n = lensCreatures.length;
+      const n = count++;
       let c = creatureRecords[n];
       if (!c) {
         c = { id: '', kind: '', x: 0, z: 0, state: 'seek', lacks: '', meter: 0 };
@@ -704,9 +704,9 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       c.state = a.mood;
       c.lacks = a.mood === 'seek' ? (LACKS[a.kind] ?? '') : '';
       c.meter = meter(a);
-      lensCreatures.push(c);
+      lensCreatures[n] = c;
     }
-    lensGoods.length = 0;
+    lensCreatures.length = count;
     for (let k = 0; k < s.goods.length; k++) {
       const g = s.goods[k];
       let r = goodRecords[k];
@@ -720,8 +720,9 @@ export function createLandSystem(game: Game, bounds: LandBounds = FARMLAND): Lan
       r.x = b.colX(g.at);
       r.z = b.colZ(g.at);
       r.state = stateOf(b, g);
-      lensGoods.push(r);
+      lensGoods[k] = r;
     }
+    lensGoods.length = s.goods.length;
   }
   /** `goodState` of land.sim.ts, with its search for a good ahead written as a loop so it makes no closure. */
   function stateOf(b: Board, g: Good): LandGood['state'] {

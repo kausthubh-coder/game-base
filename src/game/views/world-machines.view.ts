@@ -277,7 +277,7 @@ export function install(view: GameView): void {
   }
   const near: LooseGood[] = [];
   /** Each of `near`'s distance from the hero, in the same order. */
-  let nearBy = new Float64Array(GOODS * 4);
+  const nearBy = new Float64Array(GOODS);
   /** What each icon was last moved to, in tenths of a pixel, and the count it shows: the page is written on change. */
   const iconAt = new Int32Array(2 * GOODS).fill(-1 << 30), iconCount = new Int32Array(GOODS).fill(-1);
 
@@ -530,20 +530,16 @@ export function install(view: GameView): void {
     stationary.finish();
 
     // The nearest loose goods, as icons where they lie: kept nearest first by insertion, as they are few.
-    near.length = 0;
+    let shown = 0;
     if (machines && view.started) {
       const me = view.playerPosition, loose = machines.loose();
       for (let i = 0; i < loose.length; i++) {
         const good = loose[i];
         const d = Math.abs(good.x - me.x) + Math.abs(good.z - me.z);
         if (d > GOODS_FAR) continue;
-        let k = near.length;
-        if (k === nearBy.length) {
-          const more = new Float64Array(k * 2);
-          more.set(nearBy);
-          nearBy = more;
-        }
-        near.push(good);
+        if (shown === GOODS && d >= nearBy[GOODS - 1]) continue;
+        let k = Math.min(shown, GOODS - 1);
+        if (shown < GOODS) shown++;
         while (k > 0 && nearBy[k - 1] > d) {
           near[k] = near[k - 1];
           nearBy[k] = nearBy[k - 1];
@@ -553,7 +549,7 @@ export function install(view: GameView): void {
         nearBy[k] = d;
       }
     }
-    const shown = Math.min(GOODS, near.length);
+    near.length = shown;
     for (let i = 0; i < Math.max(shown, goodEls.length); i++) {
       const g = goodEl(i);
       const good = i < shown ? near[i] : null;
