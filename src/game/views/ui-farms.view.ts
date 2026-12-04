@@ -11,10 +11,11 @@
 //
 // Panels pause the game while open and take Esc before the pause menu does.
 import type { BenchMake, FarmsApi, FoundFarm, Systems } from '../api.sim.ts';
+import type { Board } from '../farms/land.sim.ts';
 import { landOf } from '../farms/index.sim.ts';
 import { farmDef } from '../content/farms.ts';
 import { FITTINGS, FITTING_ICONS, GEAR_ICONS, GEAR_STEPS, KIT, type FittingId, type GearTier, type WeaponKind } from '../content/gear.ts';
-import { KIT_IDS, type FarmId, type KitId } from '../content/ids.ts';
+import { FARM_IDS, KIT_IDS, type FarmId, type KitId } from '../content/ids.ts';
 import type { GameView } from '../shell/view.ts';
 import { type LabelBox, worldLabelLayout } from './world-label-layout.ts';
 import { bookOf } from '../uiview/book.ts';
@@ -306,7 +307,7 @@ export function install(view: GameView): void {
       }
       panel.replaceChildren(
         el('header', { class: 'fm-head' }, el('small', {}, def.kind === 'wild' ? 'Wild farm' : def.kind === 'beast' ? 'Beast farm' : 'Crop farm'), el('h2', {}, def.name), closeButton()),
-        el('div', { class: 'fm-rate' }, el('strong', { 'data-key': 'rate' }, found ? `${rate(found.perMinute)} a minute` : 'Not built yet'),
+        el('div', { class: 'fm-rate' }, el('strong', { 'data-key': 'rate' }, found ? `${rate(found.perMinute)} a minute` : farm.at ? 'No goods counted yet' : 'Not built yet'),
           found ? el('span', { class: 'fm-pips', 'aria-label': `${found.pips} of 3 pips` }, ...pips(found.pips)) : el('span', {}, '')),
         lines,
         row,
@@ -520,7 +521,7 @@ export function install(view: GameView): void {
   // ---------------------------------------------------------------- the rate tags over the world
   // One tag a farm the land found: the good's picture, the farm's name, one number, pips, and hands-free.
   // The leader's left, top, width and turn as last written, in hundredths: the page is written only when one moves.
-  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; farmId?: string | null; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; shown: boolean; line: Int32Array; place: (x: number, y: number, reach?: number, box?: LabelBox) => boolean }
+  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; farmId?: string | null; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; shown: boolean; line: Int32Array; place: (x: number, y: number, reach?: number, box?: LabelBox, plot?: LabelBox) => boolean }
   const tags = new Map<number, Tag>();
   const spareTags: Tag[] = [];
   const layout = worldLabelLayout(view.root);
@@ -529,7 +530,10 @@ export function install(view: GameView): void {
   const feet = { x: 0, y: 0 }, head = { x: 0, y: 0 };
   const ordered: FoundFarm[] = [];
   let pass = 0;
-  const keyOf = (f: FoundFarm): number => f.origin.x * 65536 + f.origin.z;
+  const keyOf = (f: FoundFarm): number => {
+    const legacy = sites.indexOf(f);
+    return legacy < 0 ? f.origin.x * 65536 + f.origin.z : Number.MIN_SAFE_INTEGER + legacy;
+  };
   function tagFor(farm: FoundFarm): Tag {
     const key = keyOf(farm);
     let tag = tags.get(key);
@@ -562,15 +566,33 @@ export function install(view: GameView): void {
     !!f.id && active.length === f.id.length + 5 && active.startsWith('farm:') && active.endsWith(f.id);
   /** Each of `ordered`'s distance from the hero, in the same order; the faced farm counts as nearest. */
   let orderedBy = new Float64Array(16);
+  // An old site's interaction still exists before the new board has counted its first good.
+  // Until then its measured rate and pips are both zero, as in the panel.
+  const sites = FARM_IDS.map((id): FoundFarm => ({
+    id, good: farmDef(id).gives[0], origin: { x: 0, z: 0 },
+    perMinute: 0, pips: 0, living: false, handsFree: false,
+  }));
+  const candidates: FoundFarm[] = [];
   view.onSimStep(() => {
     const found = sys.farms?.found?.();
-    if (!found?.length) { ordered.length = 0; return; }
-    if (found.length > orderedBy.length) orderedBy = new Float64Array(found.length * 2);
+    let count = 0;
+    if (found) for (let i = 0; i < found.length; i++) candidates[count++] = found[i];
+    for (let i = 0; i < sites.length; i++) {
+      const site = sites[i], old = sys.farms?.get?.(FARM_IDS[i]);
+      if (!old?.at) continue;
+      site.origin.x = Math.floor(old.at.x);
+      site.origin.z = Math.floor(old.at.z);
+      let counted = false;
+      if (found) for (let j = 0; j < found.length; j++) {
+        if (found[j].id === site.id) { counted = true; break; }
+      }
+      if (!counted) candidates[count++] = site;
+    }
+    if (count > orderedBy.length) orderedBy = new Float64Array(count * 2);
     const me = view.playerPosition;
     active = book.ui.promptTarget;
-    // Nearest first, the faced farm before all, by insertion: there are few farms, and sort() would allocate.
-    for (let i = 0; i < found.length; i++) {
-      const farm = found[i];
+    for (let i = 0; i < count; i++) {
+      const farm = candidates[i];
       const dx = farm.origin.x + 0.5 - me.x, dz = farm.origin.z + 0.5 - me.z;
       const d = isActive(farm) ? -1 : Math.sqrt(dx * dx + dz * dz);
       let k = i;
@@ -582,8 +604,30 @@ export function install(view: GameView): void {
       ordered[k] = farm;
       orderedBy[k] = d;
     }
-    ordered.length = found.length;
+    ordered.length = count;
   });
+
+  const plot = { x: 0, y: 0, w: 0, h: 0 };
+  const corner = { x: 0, y: 0 };
+  // Reserve the part of the plot in view, including a creature and its bubble at the back.
+  // The tag can then sit on any free edge as the camera turns.
+  function protectPlot(board: Board | null, x: number, y: number, z: number) {
+    let left = point.x - 12, right = point.x + 12, top = point.y - 12, bottom = point.y + 12;
+    if (board) {
+      const busy = board.run.land.busy;
+      for (let n = 0; n < busy.length; n++) {
+        const i = busy[n], tx = board.colX(i) + .5, tz = board.colZ(i) + .5;
+        if (Math.abs(tx - x) > 6 || Math.abs(tz - z) > 6) continue;
+        const h = board.run.s.tiles[i].h + 1;
+        if (view.project(tx, h, tz, corner)) {
+          left = Math.min(left, corner.x - 18); right = Math.max(right, corner.x + 18);
+          bottom = Math.max(bottom, corner.y + 12);
+        }
+        if (view.project(tx, h + 1.5, tz, corner)) top = Math.min(top, corner.y - 10);
+      }
+    } else if (view.project(x, y - 1, z, corner)) bottom = Math.max(bottom, corner.y + 10);
+    plot.x = left; plot.y = top; plot.w = right - left; plot.h = bottom - top;
+  }
   /** Hides a tag no longer found, and keeps it for the next farm; one only out of reach is hidden. */
   function sweep(tag: Tag, key: number): void {
     if (tag.seen === pass) return;
@@ -652,7 +696,8 @@ export function install(view: GameView): void {
         layout.protectHero(view.project(me.x, me.y, me.z, feet), view.project(me.x, me.y + 2, me.z, head));
         heroProtected = true;
       }
-      const placed = tag.place(on.x, on.y, shown === 0 ? 240 : 160, placedBox);
+      protectPlot(i >= 0 && !sites.includes(farm) ? board : null, x, y, z);
+      const placed = tag.place(on.x, plot.y - 8, shown === 0 ? Infinity : 240, placedBox, plot);
       if (placed) {
         shown++;
         const rect = placedBox;
