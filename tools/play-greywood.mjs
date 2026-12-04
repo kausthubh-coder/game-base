@@ -27,7 +27,9 @@ mustSave();
 function mustSave() { if (saveIndex < 0 || !process.argv[saveIndex+1] || process.argv[saveIndex+1].startsWith('--')) throw Error('--save requires an unedited earned stage save'); }
 const rawInput = readFileSync(resolve(root, process.argv[saveIndex+1]), 'utf8');
 const inputHash = createHash('sha256').update(rawInput).digest('hex');
-requireBetaHash(inputHash, 'bbfc0fce50f455acf3699ab04f3a328398585d398a372f3988c69f85fd23e9c3', 'home');
+// The farm board (round/nov29) changed the homestead's earned save, so no historical one is pinned: in a beta chain
+// (BETA_PREDECESSOR set) the input must be the preceding homestead output; otherwise its hash is in the replay.
+if (process.env.BETA_PREDECESSOR || process.env.BETA_PREDECESSOR_SHA256) requireBetaHash(inputHash, null, 'home');
 mkdirSync(out, { recursive: true });
 const qualityIndex = process.argv.indexOf('--quality');
 const quality = qualityIndex < 0 ? 'high' : process.argv[qualityIndex + 1];
