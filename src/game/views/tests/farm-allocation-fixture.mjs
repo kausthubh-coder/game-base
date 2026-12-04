@@ -6,6 +6,7 @@ import { createLab } from '../../farming-lab/lab.sim.ts';
 import { MEADOWS } from '../../farming-lab/meadows.sim.ts';
 import { WIDTH, DEPTH, blankTile } from '../../farming-lab/board.sim.ts';
 import { createBoard } from '../../farms/land.sim.ts';
+import { CELLS } from '../../../features/world/chunk.sim.ts';
 import { World } from '../../../features/world/world.sim.ts';
 import { blockId } from '../../../content/blocks.ts';
 import { refresh } from '../../farming-lab/state.sim.ts';
@@ -99,10 +100,28 @@ for (const farm of found) {
   pos.x = farm.origin.x + .5; pos.z = farm.origin.z + .5;
   for (let i = 0; i < 55; i++) frame();
   const columns = field.geometry.attributes.column.data, plants = crops.geometry.attributes.aPlace.data;
+  const marks = scene.getObjectByName('farmland-marks').geometry;
+  const markData = marks.attributes.centerCell.data;
   const version = columns.version;
   measure(() => { for (let i = 0; i < 90; i++) frame(); });
   assert.ok(field.visible && field.geometry.instanceCount > 0 && columns.version > version);
   assert.ok(crops.visible && crops.geometry.instanceCount > 0);
   assert.equal(field.geometry.attributes.column.data, columns);
   assert.equal(crops.geometry.attributes.aPlace.data, plants);
+  assert.ok(marks.instanceCount > 0);
+  assert.equal(marks.attributes.centerCell.data, markData);
 }
+
+// A stationary crop also receives light when its chunk loads, and when Continue replaces a chunk with the same revision.
+const crop = cropList[0], cx = crop.x >> 4, cz = crop.z >> 4;
+const plants = crops.geometry.attributes.aPlace.data.array;
+function replaceChunk(sky, lamp) {
+  sim.adopt(cx, cz, { blocks: new Uint8Array(CELLS), heights: new Uint8Array(256),
+    light: new Uint8Array(CELLS).fill((sky << 4) | lamp) });
+  for (let i = 0; i < 45; i++) frame();
+  assert.equal(plants[0], crop.x + .5);
+  assert.equal(plants[8], Math.fround(sky / 15));
+  assert.equal(plants[9], Math.fround(lamp / 15));
+}
+replaceChunk(7, 3);
+replaceChunk(5, 8);

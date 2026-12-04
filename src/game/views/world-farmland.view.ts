@@ -9,12 +9,8 @@
 //   sheet for every state but Go, which walks on the base sheet.
 // - The lens: hold X over a tile to read its water, light, surface and flow, and what a creature on it lacks.
 //
-// The board is read straight from the farms system's arrays (farming-campaign.md 1.5). Nothing here allocates per
-// frame or per ground refresh (AGENTS.md rule 6; world-farmland.alloc.test.ts holds it): marks are written straight
-// into the instance arrays, the numbers a mark needs travel in the scratch arrays `at` and `put` and not as
-// arguments (V8 boxes a fractional number handed to a function it did not inline), the drawn ground is read once a
-// tile from the field's cache, and the lens builds its words only when they change. Reach, caps and the ground's
-// refresh come from src/content/quality.ts.
+// Field refreshes share the drawn ground cache. Marks write into the same instance buffer each frame.
+// The lens keeps its nodes and updates their text when the selected tile or its contents change.
 import * as THREE from 'three';
 import { createFarmland } from '../../features/farmland/index.ts';
 import { emptyHit } from '../../features/world/index.ts';
@@ -372,14 +368,15 @@ export function install(view: GameView): void {
     });
   }
   const markTime = { value: 0 };
+  const markStride = 13;
   const plane = new THREE.PlaneGeometry(1, 1);
   function layer(limit: number) {
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.setIndex(plane.index);
     geometry.setAttribute('position', plane.getAttribute('position'));
     geometry.setAttribute('uv', plane.getAttribute('uv'));
-    const data = new Float32Array(limit * 13);
-    const buffer = new THREE.InstancedInterleavedBuffer(data, 13).setUsage(THREE.DynamicDrawUsage);
+    const data = new Float32Array(limit * markStride);
+    const buffer = new THREE.InstancedInterleavedBuffer(data, markStride).setUsage(THREE.DynamicDrawUsage);
     geometry.setAttribute('centerCell', new THREE.InterleavedBufferAttribute(buffer, 4, 0));
     geometry.setAttribute('shape', new THREE.InterleavedBufferAttribute(buffer, 4, 4));
     geometry.setAttribute('offset', new THREE.InterleavedBufferAttribute(buffer, 4, 8));
@@ -580,9 +577,8 @@ export function install(view: GameView): void {
   /** The next `beside`: the point x, y, z it is beside, how far across and up the screen, its size. */
   const by = new Float64Array(6);
   const BX = 0, BY = 1, BZ = 2, ACROSS = 3, UP = 4, SIZE = 5;
-  /** The camera's right, up and toward, then the ground's (for flat marks): each mark's matrix is built from them. */
+  /** Camera right and up for offsetting loose goods and choosing the side of a vine. */
   const camAxes = new Float64Array(6);
-  const camQ = new THREE.Quaternion();
   const right = new THREE.Vector3(), up = new THREE.Vector3();
   /** Sets `mark`'s alpha to 1 and turn to 0, the usual, and returns nothing. */
   function plain() { mark[MA] = 1; mark[MT] = 0; }
@@ -590,7 +586,7 @@ export function install(view: GameView): void {
   /** A world mark, turned in the ground plane or facing the camera. The vertex shader supplies its axes. */
   function put(cell: number, flat: boolean) {
     if (markCount === marks.limit) return;
-    const row = markCount++ * 13, data = marks.data;
+    const row = markCount++ * markStride, data = marks.data;
     data[row] = mark[MX]; data[row+1] = mark[MY]; data[row+2] = mark[MZ]; data[row+3] = cell;
     data[row+4] = mark[MW]; data[row+5] = mark[MH]; data[row+6] = mark[MT]; data[row+7] = mark[MA];
     data[row+8] = data[row+9] = data[row+10] = data[row+11] = 0;
@@ -599,7 +595,7 @@ export function install(view: GameView): void {
   /** An upright mark offset from a creature in camera space. Need bubbles share an animation phase. */
   function beside(cell: number, phase = 0) {
     if (markCount === marks.limit) return;
-    const row = markCount++ * 13, data = marks.data;
+    const row = markCount++ * markStride, data = marks.data;
     data[row] = by[BX]; data[row+1] = by[BY]; data[row+2] = by[BZ]; data[row+3] = cell;
     data[row+4] = data[row+5] = by[SIZE]; data[row+6] = 0; data[row+7] = 1;
     data[row+8] = by[ACROSS]; data[row+9] = by[UP]; data[row+10] = 0.05; data[row+11] = phase;
@@ -630,12 +626,28 @@ export function install(view: GameView): void {
   };
   let simTicks = 0;
   /** The board can arrive one tick before its game actors (including after Continue). */
+  const fallbackFeet = new Float64Array(SLOTS * 5).fill(NaN);
+  let fallbackBoard: Board | null = null;
   function creatureFeet(b: Board, a: Actor, actor: GameActor | null) {
     if (actor && readActorFeet(view, actor.id, feet)) return;
     feet.x = b.grid.x0 + a.x + 0.5;
     feet.z = b.grid.z0 + a.z + 0.5;
     feet.y = b.run.s.tiles[a.at].h + 1;
-    feet.y += view.liftOnLand(feet.x, feet.y, feet.z);
+    // A held board can also have no rendered sprite. Keep its exact standing height until it moves or the land changes.
+    if (fallbackBoard !== b) {
+      fallbackFeet.fill(NaN);
+      fallbackBoard = b;
+    }
+    const i = (a.id & (SLOTS - 1)) * 5;
+    if (fallbackFeet[i] !== feet.x || fallbackFeet[i + 1] !== feet.y || fallbackFeet[i + 2] !== feet.z
+      || fallbackFeet[i + 3] !== field.ground.gen) {
+      fallbackFeet[i] = feet.x;
+      fallbackFeet[i + 1] = feet.y;
+      fallbackFeet[i + 2] = feet.z;
+      fallbackFeet[i + 3] = field.ground.gen;
+      fallbackFeet[i + 4] = feet.y + view.liftOnLand(feet.x, feet.y, feet.z);
+    }
+    feet.y = fallbackFeet[i + 4];
   }
 
   function needOf(b: Board, a: Actor): number {
@@ -1233,9 +1245,8 @@ export function install(view: GameView): void {
     }
 
     const cam = view.ctx.camera;
-    camQ.copy(cam.quaternion);
-    right.set(1, 0, 0).applyQuaternion(camQ);
-    up.set(0, 1, 0).applyQuaternion(camQ);
+    right.set(1, 0, 0).applyQuaternion(cam.quaternion);
+    up.set(0, 1, 0).applyQuaternion(cam.quaternion);
     camAxes[0] = right.x; camAxes[1] = right.y; camAxes[2] = right.z;
     camAxes[3] = up.x; camAxes[4] = up.y; camAxes[5] = up.z;
     markTime.value = time;

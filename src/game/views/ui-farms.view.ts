@@ -599,6 +599,7 @@ export function install(view: GameView): void {
     tag.root.style.display = 'none';
   }
   view.onFrame(() => {
+    if (!ordered.length && !tags.size) return;
     const board = landOf(game)?.board() ?? null;
     const me = view.playerPosition;
     const hidden = !view.started || open !== null || book.covered || book.menuOpen || game.player.busy;
@@ -657,7 +658,7 @@ export function install(view: GameView): void {
         if (line[1] !== top) { line[1] = top; tag.leader.style.top = `${top / 100}px`; }
         if (line[2] !== width) { line[2] = width; tag.leader.style.width = `${width / 100}px`; }
         if (line[3] !== turn) { line[3] = turn; tag.leader.style.transform = `rotate(${turn / 100}rad)`; }
-      } else hide(tag);
+      } // place() keeps an obstructed tag hidden until a position opens up.
     }
     // A farm no longer found loses its tag; one out of reach only hides it.
     tags.forEach(sweep);

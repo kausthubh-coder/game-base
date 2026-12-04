@@ -463,10 +463,7 @@ export function install(view: GameView): void {
     for (let i = 0; i < movingParts.length; i++) if (movingParts[i].visible) updateMachineBounds(movingParts[i]);
   }
 
-  view.onFrame((dt) => {
-    const machines = sys.machines;
-    frameNumbers[DT] = dt;
-    if (view.started) drawFarm();
+  function updateMaterial() {
     const t = game.clock.seconds;
     frameNumbers[TIME] = t;
     uniforms.uPropTime.value = t;
@@ -478,6 +475,10 @@ export function install(view: GameView): void {
       if (night !== frameNumbers[NIGHT]) frameNumbers[NIGHT] = uniforms.uPropNight.value = night;
     }
     uniforms.uPropPaint.value = paintedLightLive() ? 1 : 0;
+  }
+
+  function drawMachines() {
+    const machines = sys.machines;
     stationary.begin();
     for (let i = 0; i < batchList.length; i++) batchList[i].count = 0;
     if (machines && view.started) {
@@ -528,7 +529,10 @@ export function install(view: GameView): void {
     }
 
     stationary.finish();
+  }
 
+  function drawLoose() {
+    const machines = sys.machines;
     // The nearest loose goods, as icons where they lie: kept nearest first by insertion, as they are few.
     let shown = 0;
     if (machines && view.started) {
@@ -549,7 +553,7 @@ export function install(view: GameView): void {
         nearBy[k] = d;
       }
     }
-    near.length = shown;
+    if (near.length > shown) near.length = shown;
     for (let i = 0; i < Math.max(shown, goodEls.length); i++) {
       const g = goodEl(i);
       const good = i < shown ? near[i] : null;
@@ -580,5 +584,13 @@ export function install(view: GameView): void {
         g.el.style.transform = `translate(${tx / 10}px, ${ty / 10}px)`;
       }
     }
+  }
+
+  view.onFrame(dt => {
+    frameNumbers[DT] = dt;
+    if (view.started) drawFarm();
+    updateMaterial();
+    drawMachines();
+    drawLoose();
   });
 }
