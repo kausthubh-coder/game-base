@@ -3988,6 +3988,14 @@
           "farm-give-puff": [
             3,
             2
+          ],
+          "farm-stop-hand": [
+            0,
+            3
+          ],
+          "farm-pond-fly": [
+            1,
+            3
           ]
         }
       },

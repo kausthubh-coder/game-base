@@ -125,7 +125,9 @@
       {"id": "carrot-seeds"},
       {"id": "sunroot-seeds"},
       {"id": "farm-startle"},
-      {"id": "farm-give-puff"}
+      {"id": "farm-give-puff"},
+      {"id": "farm-stop-hand", "file": "stop-hand", "size": 28},
+      {"id": "farm-pond-fly", "file": "pond-fly", "size": 28}
     ]
   },
   "meters": {

@@ -38,7 +38,7 @@ import { addStyle } from '../uiview/theme.ts';
 // One canvas of 16 by 16 cells of 32 pixels: painted cues and decals first, goods icons from GOODS on.
 const CELLS = 16, SIDE = 32;
 const BLOB = 0, RING = 1, OUTLINE = 2, BUBBLE = 3, NEED0 = 4, HAND = 11, STARTLE = 12, PUFF = 13, KEY0 = 14, QUILL0 = 17, VINE0 = 20;
-const POOL = 29;
+const POND_FLY = 23, POOL = 29;
 const THISTLE_PIC = 30, FLOWER_PIC = 31, WHEEL_PIC = 32, REEDS = 33, LEAVES = 34, HEDGE = 35, BERRIES = 36, GOODS = 37;
 /** The vertex shader draws a negative cell as an overhead cue. */
 const overhead = (cell: number) => -cell - 1;
@@ -323,7 +323,8 @@ export function install(view: GameView): void {
       pen2d.lineTo(x + 16 + 10 * Math.cos(angle), y + 16 + 10 * Math.sin(angle));
     }
     pen2d.stroke();
-    blit('farm-take', HAND);
+    blit('farm-stop-hand', HAND);
+    blit('farm-pond-fly', POND_FLY);
     blit('farm-startle', STARTLE);
     blit('farm-give-puff', PUFF);
     ['farm-key-upright', 'farm-key-diagonal', 'farm-key-sideways'].forEach((n, k) => blit(n, KEY0 + k));
@@ -351,7 +352,7 @@ export function install(view: GameView): void {
   paintAtlas();
   for (const item of Object.keys(ITEMS)) cellOf(item);
   const foodPictures: Partial<Record<Species, number>> = {
-    thistlehog: THISTLE_PIC, bee: FLOWER_PIC, fox: cellOf('berry'), burrower: cellOf('carrot'), gearling: WHEEL_PIC,
+    thistlehog: THISTLE_PIC, bee: FLOWER_PIC, fox: cellOf('berry'), burrower: cellOf('carrot'), gearling: WHEEL_PIC, frog: POND_FLY,
   };
 
   // ------------------------------------------------------------------------------------------------ the layers
@@ -675,8 +676,8 @@ export function install(view: GameView): void {
         return NEEDS.indexOf('food');
       case 'lanternfly': return NEEDS.indexOf('light');
       case 'frog':
-        for (let n = 0; n < land.wet.length; n++) { const i = land.wet[n]; if (stillEnd(s.tiles, land, i) && near(a, width, i)) return NEEDS.indexOf('light'); }
-        return NEEDS.indexOf('water');
+        // A frog arrives at a still ditch end and seeks the fly it can snap up there.
+        return NEEDS.indexOf('food');
       case 'gearling':
         for (let n = 0; n < land.busy.length; n++) { const i = land.busy[n]; if (b.run.g.within(a.at, i, GEARLING.hearWheel) && wheelTurns(b.run, i)) return -1; }
         return NEEDS.indexOf('food');
@@ -1040,16 +1041,14 @@ export function install(view: GameView): void {
     if (n >= 0) {
       const phase = a.id + 1;
       by[ACROSS] = 0.4; by[UP] = head + 0.42; by[SIZE] = BUBBLE_SIZE;
-      beside(overhead(BUBBLE), phase);
+      beside(overhead(n === TAKE ? HAND : BUBBLE), phase);
       if (n === TAKE) {
         const good = OWN_GOOD[a.kind];
         if (good) {
-          by[UP] = head + 0.47; by[SIZE] = BUBBLE_SIZE * 0.62;
+          by[ACROSS] += BUBBLE_SIZE * 0.43;
+          by[UP] = head + 0.21; by[SIZE] = BUBBLE_SIZE * 0.50;
           beside(overhead(cellOf(good)), phase);
         }
-        // The hand sits on the bubble's lower right corner, outside the good, so the two never read as one thing.
-        by[ACROSS] = 0.4 + BUBBLE_SIZE * 0.48; by[UP] = head + 0.42 - BUBBLE_SIZE * 0.3; by[SIZE] = BUBBLE_SIZE * 0.42;
-        beside(overhead(HAND), phase);
       } else {
         const picture = NEEDS[n] === 'food' ? foodPictures[a.kind] ?? NEED0 + n : NEED0 + n;
         by[UP] = head + 0.47; by[SIZE] = BUBBLE_SIZE * 0.62;

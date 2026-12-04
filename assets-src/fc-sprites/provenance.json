@@ -185,6 +185,18 @@
       "original": "exec-05c60779-99d1-4d51-a02d-26f9c9df0cd6.png",
       "editOf": "exec-b44af9bf-788c-4c80-9c41-135cec090789.png",
       "prompt": "Only change the settling top middle Gearling, and bottom right Gearling. Top middle tilts the whole brass sphere and brass key socket as it lowers on one leg bent fully in, clearly leaning left diagonally with side port showing. Bottom right blocked is almost straight standing on stiff legs but tipped forward with one foot advanced to brace, closed chest port and narrowed cyan eye. Preserve the exact same materials, teal lens, keyless socket, outline, scale and art of the other four identical poses. Absolutely no key on any Gearling. Keep the exact three columns, two rows, six total sprite grid and all other sprites. Alignment unchanged. Genuine transparent background, crisp dark brown outline, no shadows, text or ground."
+    },
+    {
+      "name": "stop-hand",
+      "kept": true,
+      "source": "sources/stop-hand.webp",
+      "prompt": "Red octagonal stop sign with an ivory upright palm, beside a blue pool with a notched green lily pad. Two icons in the chunky outlined style of the farm-cues atlas, on transparent ground. Kept the left icon."
+    },
+    {
+      "name": "pond-fly",
+      "kept": true,
+      "source": "sources/pond-fly.webp",
+      "prompt": "Catch a firefly at the still pond. A luminous amber firefly with two pale wings above a blue oval of water with a green notched lily pad. A single chunky pixel pictogram, legible at 22 pixels on transparent ground."
     }
   ]
 }

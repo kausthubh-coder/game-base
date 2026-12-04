@@ -83,7 +83,7 @@ async function atlas(spec) {
     names[piece.id] = [col, row];
   }
   const sheet = 'icons/' + id + '.png';
-  await sharp(raw(columns * tile, rows * tile)).composite(layers).png().toFile(root + assets + sheet);
+  await sharp(raw(columns * tile, Math.ceil(pieces.length / columns) * tile)).composite(layers).png().toFile(root + assets + sheet);
   manifest.icons.sheets[id] = { tile, sheet, names };
 }
 
