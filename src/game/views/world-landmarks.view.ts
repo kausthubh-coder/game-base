@@ -42,18 +42,23 @@ const MOVE = 8, EVERY = 0.75;
 const DOME_AT = 620;
 /** Nearer than this a model casts a shadow; its shadow costs its triangles a second time. */
 const SHADOWED = 56;
+/** Fetch the code this many blocks before a walking player reaches the draw boundary. */
+const PREFETCH = 48;
 /** Stone, for a stand-in box, as linear colour. */
 const STONE = new THREE.Color(0.62, 0.58, 0.5);
 
+interface SiteLook {
+  site: Site;
+  matrix: THREE.Matrix4;
+  when?: (land: LandState) => boolean;
+}
+
 interface Kind {
-  key: string;
   /** The copies within SHADOWED blocks, which cast shadows, and the rest, which do not. */
   mesh: THREE.InstancedMesh;
   far: THREE.InstancedMesh;
   farMatrices: THREE.Matrix4[];
   triangles: number;
-  /** Each site, and when the story shows it this way: a site with two looks is listed under both kinds. */
-  sites: { site: Site; matrix: THREE.Matrix4; when?: (land: LandState) => boolean }[];
 }
 
 /** Seconds the Hall's door takes to swing open, and how far each leaf turns. */
@@ -62,7 +67,7 @@ const DOOR_OPENS = 2.6, DOOR_ANGLE = 1.45;
 /** The y a site's model stands at: the land's own rule (`siteBase`), so the check and the picture agree. */
 const baseOf = (seed: number, s: Site): number => siteBase(s, (x, z) => groundHeight(seed, x, z));
 
-export function install(view: GameView): void {
+export async function install(view: GameView): Promise<void> {
   const seed = view.world.sim.seed;
   const params = new URLSearchParams(location.search);
   const boxes = params.get('landmarks') === 'boxes';
@@ -86,7 +91,15 @@ export function install(view: GameView): void {
 
   // ---------------------------------------------------------------- one instanced mesh a model and variant
   const detail = QUALITY[view.ctx.quality].propDetail;
-  const kinds = new Map<string, Kind>();
+  interface Plan {
+    key: string;
+    model: string;
+    variant: number;
+    looks: SiteLook[];
+    kind?: Kind;
+  }
+  const plans = new Map<string, Plan>();
+  const kinds: Kind[] = [];
   const unit = new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
   // The Pump House is drawn as its house and, apart from it, its wheel that turns.
   const pump = Object.hasOwn(PROPS, 'pumpHouse') ? pumpHouseParts(detail) : null;
@@ -105,24 +118,30 @@ export function install(view: GameView): void {
     const known = Object.hasOwn(PROPS, s.model);
     const variant = known ? Math.max(0, propDef(s.model).variants.indexOf(variantName)) : 0;
     const key = known ? `${s.model}:${variant}` : `box:${s.model}`;
-    let kind = kinds.get(key);
-    if (!kind) {
-      const geometry = geometryOf(s.model, variant);
-      if (!geometry) return;
-      const count = sites.filter((q) => q.model === s.model).length;
-      const mesh = new THREE.InstancedMesh(geometry, material, count), far = new THREE.InstancedMesh(geometry, material, count);
-      mesh.name = `landmarks: ${key}`;
-      far.name = `landmarks: ${key}, far`;
-      mesh.count = far.count = 0;
-      mesh.castShadow = true;
-      far.castShadow = false;
-      mesh.receiveShadow = far.receiveShadow = true;
-      group.add(mesh, far);
-      const index = geometry.index;
-      kind = { key, mesh, far, farMatrices: [], triangles: (index ? index.count : geometry.getAttribute('position').count) / 3, sites: [] };
-      kinds.set(key, kind);
+    let plan = plans.get(key);
+    if (!plan) {
+      if (!known && !boxes) return;
+      plan = { key, model: s.model, variant, looks: [] };
+      plans.set(key, plan);
     }
-    kind.sites.push({ site: s, matrix, when });
+    plan.looks.push({ site: s, matrix, when });
+  }
+
+  function makeKind(plan: Plan): Kind {
+    const geometry = geometryOf(plan.model, plan.variant)!;
+    const count = plan.looks.length;
+    const mesh = new THREE.InstancedMesh(geometry, material, count), far = new THREE.InstancedMesh(geometry, material, count);
+    mesh.name = `landmarks: ${plan.key}`;
+    far.name = `landmarks: ${plan.key}, far`;
+    mesh.count = far.count = 0;
+    mesh.castShadow = true;
+    far.castShadow = false;
+    mesh.receiveShadow = far.receiveShadow = true;
+    group.add(mesh, far);
+    const triangles = (geometry.index?.count ?? geometry.getAttribute('position').count) / 3;
+    const kind = { mesh, far, farMatrices: [], triangles };
+    kinds.push(kind);
+    return kind;
   }
   // The relit stretch of the High Road: its arches and its pylon glow only while the story says so.
   const relitSpans = new Set(highRoadSpans().filter((span) => span.relit && !span.broken && !span.stair).map((span) => `arch-${span.n}`));
@@ -130,9 +149,8 @@ export function install(view: GameView): void {
     const mx = toMap(s.x, s.z)[0];
     return s.model === 'roadPylon' && mx >= HIGH_ROAD.relit[0] && mx <= HIGH_ROAD.relit[1] && mx < HIGH_ROAD.litFrom;
   };
-  // Register sites in authored order, but only construct a model once its kind comes within reach.
-  const remaining = sites.filter(s => s.model !== 'dawnDome');
-  function standSite(s: Site): void {
+  for (const s of sites) {
+    if (s.model === 'dawnDome') continue;
     at.set(s.x, baseOf(seed, s), s.z);
     turn.setFromAxisAngle(up, s.rotation);
     scale.set(1, 1, 1);
@@ -168,6 +186,16 @@ export function install(view: GameView): void {
       add(s, s.variant, matrix, (land) => n < land.pumps);
     } else add(s, s.variant, matrix);
   }
+
+  // The title camera and a homestead Continue start here. Finish the visible imports under the loading screen.
+  const spawn = view.playerPosition, reach = QUALITY[view.ctx.quality].landmarkReach;
+  const initial = new Set<string>();
+  for (const s of sites) {
+    if (!Object.hasOwn(PROPS, s.model)) continue;
+    const big = Math.max(s.size.w, s.size.h * 1.5);
+    if (Math.hypot(s.x - spawn.x, s.z - spawn.z) <= Math.min(reach, 90 + big * 14)) initial.add(s.model);
+  }
+  await Promise.all([...initial].map(preloadProp));
 
   // ---------------------------------------------------------------- the Pump House's wheel
   const pumpSite = sites.find((s) => s.model === 'pumpHouse');
@@ -366,30 +394,22 @@ export function install(view: GameView): void {
   const chosen: { kind: Kind; site: Site; matrix: THREE.Matrix4; weight: number; near: boolean }[] = [];
   function choose(): void {
     const p = view.playerPosition, q = QUALITY[view.ctx.quality], land = readLandState(view.game.flags);
-    for (let i = 0; i < remaining.length;) {
-      const site = remaining[i];
-      const big = Math.max(site.size.w, site.size.h * 1.5);
-      const reach = Math.min(q.landmarkReach, 90 + big * 14);
-      if (Math.hypot(site.x - p.x, site.z - p.z) > reach + 48 || (Object.hasOwn(PROPS, site.model) && preloadProp(site.model))) {
-        i++;
-        continue;
-      }
-      standSite(site);
-      remaining.splice(i, 1);
-    }
     chosen.length = 0;
-    for (const kind of kinds.values()) {
-      for (const { site, matrix, when } of kind.sites) {
+    for (const plan of plans.values()) {
+      for (const { site, matrix, when } of plan.looks) {
         if (when && !when(land)) continue;
         const d = Math.hypot(site.x - p.x, site.z - p.z);
         const big = Math.max(site.size.w, site.size.h * 1.5);
-        // A large model is seen from further off.
-        if (d > Math.min(q.landmarkReach, 90 + big * 14)) continue;
+        const reach = Math.min(q.landmarkReach, 90 + big * 14);
+        if (d > reach + PREFETCH) continue;
+        if (!plan.kind && Object.hasOwn(PROPS, site.model) && preloadProp(site.model)) continue;
+        if (d > reach) continue;
+        const kind = plan.kind ??= makeKind(plan);
         chosen.push({ kind, site, matrix, weight: big / Math.max(8, d), near: q.propShadows && d < SHADOWED });
       }
     }
     chosen.sort((a, b) => b.weight - a.weight);
-    for (const kind of kinds.values()) { kind.mesh.count = kind.far.count = 0; kind.farMatrices.length = 0; }
+    for (const kind of kinds) { kind.mesh.count = kind.far.count = 0; kind.farMatrices.length = 0; }
     let budget = q.landmarkTriangles;
     if (crossing) {
       crossing.visible = Math.hypot(crossing.position.x - p.x, crossing.position.z - p.z) < q.landmarkReach
@@ -410,7 +430,7 @@ export function install(view: GameView): void {
     }
     // The Hall's door is near the start: drawn within the landmarks' reach, whatever the budget.
     hallDoor.visible = Math.hypot(HALL.doorAt.x - p.x, HALL.doorAt.z - p.z) < q.landmarkReach;
-    for (const kind of kinds.values()) {
+    for (const kind of kinds) {
       for (const mesh of [kind.mesh, kind.far]) {
         mesh.visible = mesh.count > 0;
         if (!mesh.visible) continue;
@@ -433,7 +453,7 @@ export function install(view: GameView): void {
     // Compact after choose as well, so its periodic refill cannot restore offscreen copies.
     view.ctx.camera.updateMatrixWorld();
     culling.camera(view.ctx.camera);
-    for (const kind of kinds.values()) culling.fill(kind.far, kind.farMatrices);
+    for (const kind of kinds) culling.fill(kind.far, kind.farMatrices);
     night.value = darkness(view.ctx.ambient.timeOfDay);
     // The wheel turns as the report of act1-models-4 asks: about its own z, 0.12 a second.
     if (wheel && pumpWheel.visible) wheel.rotation.z += dt * 0.12;

@@ -58,10 +58,9 @@ function sharing(base: THREE.BufferGeometry, count: number): { geometry: THREE.B
   return { geometry, fade };
 }
 
-export async function install(view: GameView): Promise<void> {
+export function install(view: GameView): void {
   if (TOWN !== 'b') return;
   const plan = cityPlan();
-  await Promise.all([...new Set(plan.buildings.map(b => b.model))].map(preloadProp));
   const quality = QUALITY[view.ctx.quality];
   const detail = quality.propDetail;
   const group = new THREE.Group();

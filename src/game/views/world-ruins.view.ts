@@ -13,7 +13,7 @@ import { propDef, type PropKind } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { createProps } from '../../features/props/index.ts';
 import { paint, shared } from '../../features/painted/index.ts';
-import { vaultKeystone, vaultMemoryStone, vaultMovingParts } from '../../features/props/builders/rooms.ts';
+import { vaultKeystone, vaultMemoryStone, vaultMovingParts } from '../../features/props/builders/vault-mechanisms.ts';
 import { oldGateParts } from '../../features/props/builders/group-2.ts';
 import { groundHeight } from '../../features/world/index.ts';
 import type { RuinsView, Systems } from '../api.sim.ts';

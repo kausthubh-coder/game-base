@@ -7,11 +7,29 @@ import * as ground from './builders/ground.ts';
 import * as wilds from './builders/wilds.ts';
 import * as stations from './builders/stations.ts';
 import * as clutter from './builders/clutter.ts';
-import { fence, signpost } from './builders/town.ts';
+import { awning, bench, chimney, door, fence, gate, lampPost, sign, signpost, stall, townWindow, well } from './builders/town.ts';
+import { pastureFence, footbridge, mossStump, wildflowers, hayBale, harvestStall } from './builders/valley.ts';
+import { highRoadArch, roadStair, roadPylon, fallenSpan } from './builders/group-1.ts';
+import { terraceWall, terraceStair, oldGate, colossus, giantRoot } from './builders/group-2.ts';
+import { shrine, waystone, standingStones } from './builders/group-3.ts';
+import { pumpHouse, weir, oldMill, jetty } from './builders/group-4.ts';
+import { heartstone, hallLamp, homeBench, homeChair } from './builders/hall-hearth.ts';
+import { homeBedroll, homeTent, homeFire } from './builders/home-camp.ts';
+import { cityCottage, cityFamilyHouse, cityLongHouse, cityTallHouse, cityMerchantRowHouse, cityCornerShop, cityBakery, cityGuildLodge, cityWorkshop, cityGranary, cityWarehouse, cityLampHouse, cityWheelwrightYard, cityTownMill, cityCivicHall, cityCourtyardTenement } from './builders/city-buildings.ts';
 import { campfire, tent } from './builders/camp.ts';
-import { dawnDome } from './builders/group-5.ts';
+import { dawnDome, orderPump, orderEngine, watchPost } from './builders/group-5.ts';
 
-const ready: Record<string, PropBuilder> = { ...plants, ...ground, ...wilds, ...stations, ...clutter, campfire, tent, fence, signpost, dawnDome };
+const ready: Record<string, PropBuilder> = {
+  ...plants, ...ground, ...wilds, ...stations, ...clutter,
+  campfire, tent, homeTent, homeFire, homeBedroll, heartstone, hallLamp, homeBench, homeChair,
+  awning, bench, chimney, door, fence, gate, lampPost, sign, signpost, stall, window: townWindow, well,
+  pastureFence, footbridge, mossStump, wildflowers, hayBale, harvestStall,
+  highRoadArch, roadStair, roadPylon, fallenSpan, terraceWall, terraceStair, oldGate, colossus, giantRoot,
+  shrine, waystone, standingStones, pumpHouse, weir, oldMill, jetty, dawnDome, orderPump, orderEngine, watchPost,
+  cityCottage, cityFamilyHouse, cityLongHouse, cityTallHouse, cityMerchantRowHouse, cityCornerShop, cityBakery,
+  cityGuildLodge, cityWorkshop, cityGranary, cityWarehouse, cityLampHouse, cityWheelwrightYard, cityTownMill,
+  cityCivicHall, cityCourtyardTenement,
+};
 export const buildProp = buildWith(ready);
 
 type Load = () => Promise<Record<string, unknown>>;
@@ -21,31 +39,18 @@ function group(names: string, load: Load) {
 }
 
 group('oak birch pine', () => import('./builders/trees.ts'));
-group('door window chimney sign awning stall well gate lampPost bench', async () => {
-  const town = await import('./builders/town.ts');
-  return { ...town, window: town.townWindow };
-});
-group('pastureFence footbridge mossStump wildflowers hayBale harvestStall', () => import('./builders/valley.ts'));
 group('banner lantern stringLights bunting brazier planter noticeBoard rootFountain elderOak', () => import('./builders/hollowmere.ts'));
 group('shutDoor gateArch muralSlab ruinPillar plinth', () => import('./builders/ruin.ts'));
 group('rockArch boulders fallenGiant stiltHut boardwalk', () => import('./builders/group-8.ts'));
-group('highRoadArch roadStair roadPylon fallenSpan', () => import('./builders/group-1.ts'));
-group('terraceWall terraceStair oldGate colossus giantRoot', () => import('./builders/group-2.ts'));
 group('galleryMouth caveMouth vaultRoots crystals', () => import('./builders/group-7.ts'));
-group('pumpHouse weir oldMill jetty', () => import('./builders/group-4.ts'));
-group('orderPump orderEngine watchPost', () => import('./builders/group-5.ts'));
 group('sunkTower forestStair muralWall deadCottage colonnade', () => import('./builders/group-6.ts'));
-group('shrine waystone standingStones', () => import('./builders/group-3.ts'));
 group('rigLamp rigLampSpent rigSnare rigSnareSpent rigPlate rigPlateSpent rigChannel rigChannelSpent', () => import('./builders/rigs.ts'));
-group('homeCarryingChest homeTent homeFire homeBedroll homeBed homeTable homeLamp homeOven homeKitchen homeSmall homeMapRoom homeSmokehouse homeSeedShed homeBeastYard homeWatchPost homeHeartstone', () => import('./builders/settlement.ts'));
-group('hallDoor heartstone hallLamp homeDinnerTable homeBench homeChair hallCourt hallRill hallRillBridge hallArch hallMural memoryStone custodianPlinth fieldBookStand deadGate hallWall dinnerLanternPole dinnerSpread', () => import('./builders/hall.ts'));
+group('homeCarryingChest homeBed homeTable homeLamp homeOven homeKitchen homeSmall homeMapRoom homeSmokehouse homeSeedShed homeBeastYard homeWatchPost homeHeartstone', () => import('./builders/settlement.ts'));
+group('hallDoor homeDinnerTable hallCourt hallRill hallRillBridge hallArch hallMural memoryStone custodianPlinth fieldBookStand deadGate hallWall dinnerLanternPole dinnerSpread', () => import('./builders/hall.ts'));
 group('forestSnag forestHollowTrunk forestStumps forestRootFan forestMushrooms forestMossMound forestBranch forestRocks forestVines forestBeeComb forestWall forestStatue forestGatePost forestShrineRing greyBrush greyDrift greyDen wrenCamp', () => import('./builders/wilds-forest.ts'));
-group('cityCottage cityFamilyHouse cityLongHouse cityTallHouse cityMerchantRowHouse cityCornerShop cityBakery cityGuildLodge cityWorkshop cityGranary cityWarehouse cityLampHouse cityWheelwrightYard cityTownMill cityCivicHall cityCourtyardTenement', () => import('./builders/city-buildings.ts'));
 group('cityStall cityCart cityCrate cityBarrel cityBench cityLamp citySign cityBanner cityWell cityFountain cityPlanter cityFence cityFenceCorner cityPavingEdge cityStringLights cityQuayWall cityQuayCorner cityQuaySteps cityBollard cityDock citySkiff cityCargoBoat cityNetRack cityCrane cityGangplank cityParapet cityJetty', () => import('./builders/city-streets.ts'));
-group('chapel cityBridge cityGateway cityLowWall cityStallGoods cityHangingGoods cityBaskets cityTower cityRoofCluster', async () => {
-  const city = await import('./builders/city-2.ts');
-  return { ...city, chapel: city.cityChapel };
-});
+group('chapel', async () => ({ chapel: (await import('./builders/city-chapel.ts')).cityChapel }));
+group('cityBridge cityGateway cityLowWall cityStallGoods cityHangingGoods cityBaskets cityTower cityRoofCluster', () => import('./builders/city-2.ts'));
 
 // Farm additions inherit the kit's loader directly from the prop catalog.
 const farm = async () => (await import('./builders/farm/index.ts')).FARM_BUILDERS;

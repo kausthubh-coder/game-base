@@ -5,6 +5,7 @@
 // behind them. A chunk's props stay true to its blocks: when a block in the chunk changes (tilled soil,
 // a placed block, a station), every prop whose ground is no longer what it grew on is taken away.
 // Nothing is scattered where the region says not to.
+import { preloadProp } from '../../features/props/index.ts';
 import type { Vec3 } from '../../engine/types.ts';
 import type { RegionProp } from '../api.sim.ts';
 import type { GameView, StandIn } from '../shell/view.ts';
@@ -229,7 +230,16 @@ export function install(view: GameView): void {
     const p = view.playerPosition;
     const pcx = Math.floor(p.x) >> 4, pcz = Math.floor(p.z) >> 4;
     // A new list of the region's props dresses every chunk again.
-    if (sortFixed()) while (patchList.length > 0) undress(patchList[0]);
+    const changed = sortFixed();
+    if (changed) while (patchList.length > 0) undress(patchList[0]);
+    if (changed || pcx !== lastCx || pcz !== lastCz) {
+      // Ask for authored dressing two chunks ahead of placement, including the inner ring on a teleport.
+      const ahead = REACH + 2;
+      for (let x = pcx - ahead; x <= pcx + ahead; x++) for (let z = pcz - ahead; z <= pcz + ahead; z++) {
+        const fixed = fixedBy.get(chunkKey(x, z));
+        if (fixed) for (const p of fixed) if (props.has(p.kind)) void preloadProp(p.kind);
+      }
+    }
 
     const start = performance.now();
     let made = 0;

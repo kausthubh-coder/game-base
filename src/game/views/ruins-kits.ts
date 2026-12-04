@@ -5,7 +5,7 @@ import type * as THREE from 'three';
 // and every one the rules use (the lever, the eyes, the gates, the channels, the doors, the dais) is read from there.
 //
 // The camera looks from the south-east, so the north and west walls stand full and the south and east ones are cut low.
-import { SEED_RING, VAULT_EARTH, VAULT_TRENCH } from '../../features/props/builders/rooms.ts';
+import { SEED_RING, VAULT_EARTH, VAULT_TRENCH } from '../../features/props/builders/vault-mechanisms.ts';
 import { GALLERY_EYES, type RoomDef, type RoomId, type RoomProp } from '../ruins/rooms.sim.ts';
 
 /** The rooms drawn as kits. */
