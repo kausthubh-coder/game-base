@@ -574,9 +574,12 @@ export function install(view: GameView): void {
   /** The next `put`: centre x, y, z, width, height, alpha, turn about the view axis. */
   const mark = new Float64Array(7);
   const MX = 0, MY = 1, MZ = 2, MW = 3, MH = 4, MA = 5, MT = 6;
-  /** The next `beside`: the point x, y, z it is beside, how far across and up the screen, its size. */
-  const by = new Float64Array(7);
-  const BX = 0, BY = 1, BZ = 2, ACROSS = 3, UP = 4, SIZE = 5, HEAD = 6;
+  // One ready-to-upload upright mark followed by the height used to position the next attachment.
+  const by = new Float32Array(markStride + 1);
+  const upright = by.subarray(0, markStride);
+  const BX = 0, BY = 1, BZ = 2, SIZE = 4, ACROSS = 8, UP = 9, HEAD = markStride;
+  by[7] = 1; // Opaque.
+  by[10] = 0.05; // Lift an upright mark toward the camera.
   /** Camera right and up for offsetting loose goods and choosing the side of a vine. */
   const camAxes = new Float64Array(6);
   const right = new THREE.Vector3(), up = new THREE.Vector3();
@@ -595,11 +598,10 @@ export function install(view: GameView): void {
   /** An upright mark offset from a creature in camera space. Need bubbles share an animation phase. */
   function beside(cell: number, phase = 0) {
     if (markCount === marks.limit) return;
-    const row = markCount++ * markStride, data = marks.data;
-    data[row] = by[BX]; data[row+1] = by[BY]; data[row+2] = by[BZ]; data[row+3] = cell;
-    data[row+4] = data[row+5] = by[SIZE]; data[row+6] = 0; data[row+7] = 1;
-    data[row+8] = by[ACROSS]; data[row+9] = by[UP]; data[row+10] = 0.05; data[row+11] = phase;
-    data[row+12] = 0;
+    by[3] = cell;
+    by[5] = by[SIZE];
+    by[11] = phase;
+    marks.data.set(upright, markCount++ * markStride);
   }
 
   // ------------------------------------------------------------------------------------------------ the creatures
@@ -688,9 +690,7 @@ export function install(view: GameView): void {
   const soundR = new Float32Array(SOUNDS), soundAt = new Float64Array(SOUNDS).fill(-Infinity);
   let soundNext = 0;
 
-  view.onSimStep(() => {
-    const b = landOf(game)?.board();
-    if (!b) return;
+  function updatePoses(b: Board) {
     simTicks++;
     const { s } = b.run;
     const fresh = simTicks % BUBBLE_EVERY === 0;
@@ -712,15 +712,22 @@ export function install(view: GameView): void {
       if (!actor || a.at < 0) continue;
       const farm = FARM_SHEET[a.kind];
       if (farm && a.mood !== 'go' && isSprite(farm)) {
-        actor.sprite = farm;
-        actor.anim = a.mood;
+        if (actor.sprite !== farm) actor.sprite = farm;
+        if (actor.anim !== a.mood) actor.anim = a.mood;
       } else {
-        actor.sprite = baseOf[slot];
-        if (a.mood === 'go') actor.anim = 'walk';
+        if (actor.sprite !== baseOf[slot]) actor.sprite = baseOf[slot];
+        if (a.mood === 'go' && actor.anim !== 'walk') actor.anim = 'walk';
       }
       if (a.mood !== 'seek' && a.mood !== 'blocked') need[slot] = -1;
       else if (fresh || need[slot] < 0 || a.mood === 'blocked') need[slot] = needOf(b, a);
     }
+  }
+
+  view.onSimStep(() => {
+    const b = landOf(game)?.board();
+    if (!b) return;
+    updatePoses(b);
+    const s = b.run.s;
     for (let n = 0; n < s.sounds.length; n++) {
       const snd = s.sounds[n];
       const k = soundNext++ % SOUNDS;

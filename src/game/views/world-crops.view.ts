@@ -147,7 +147,7 @@ export function install(view: GameView): void {
         const spot = soil[i];
         // Soil that was dug up or built over since dries by itself within a step. On the land the farmland view draws
         // damp soil from the board, so it is not drawn twice.
-        if (spot.wet <= 0 || sim.getBlock(spot.x, spot.y, spot.z) !== tilled || farms?.inside?.(spot.x, spot.z)) continue;
+        if (spot.wet <= 0 || farms?.inside?.(spot.x, spot.z) || sim.getBlock(spot.x, spot.y, spot.z) !== tilled) continue;
         spots[wetCount * WET_STRIDE] = spot.x + 0.5; spots[wetCount * WET_STRIDE + 1] = spot.y + 1 + WET_LIFT; spots[wetCount * WET_STRIDE + 2] = spot.z + 0.5;
         wetCount++;
       }
