@@ -5,7 +5,9 @@
 //
 // No event tells a view that a crop is gone or that a save was loaded, so each frame the list is compared
 // with what was drawn, slot by slot, and only the rows that differ are written again.
+import type * as THREE from 'three';
 import { BLOCKS } from '../../content/blocks.ts';
+import { watchChunks } from '../../features/farmland/chunk-window.ts';
 import type { Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
 import { PLANT_STRIDE, WET_STRIDE, createCropMeshes } from '../worldview/crop-mesh.ts';
@@ -35,6 +37,8 @@ export function install(view: GameView): void {
   const sim = view.world.sim;
   const meshes = createCropMeshes(sheet.texture, sheet.tile / sheet.pixels.width, sheet.tile / sheet.pixels.height);
   view.scene.add(meshes.plants, meshes.wet);
+  const plantUniforms = (meshes.plants.material as THREE.ShaderMaterial).uniforms;
+  const wetUniforms = (meshes.wet.material as THREE.ShaderMaterial).uniforms;
   const tilled = BLOCKS.find((block) => block.key === 'tilled_soil')?.id ?? -1;
 
   /** For each crop: u and v of the tile of each stage. A crop the sheet does not have borrows the first one's tiles. */
@@ -55,6 +59,10 @@ export function install(view: GameView): void {
   // What each slot showed last frame.
   let room = 64;
   let seenAt = new Int32Array(room * 3), seenStage = new Int16Array(room);
+  // A canopy can extend across the chunk edge. Include neighbouring tree trunks when checking light.
+  const slotWindow: { cx: number; cz: number; revision: () => number }[] = [];
+  const seenCrop: string[] = [];
+  let slotRev = new Float64Array(room);
   let drawn = 0, wetCount = 0, frames = 0;
 
   // Wet soil is drawn from the crops system's own list, crop or no crop. Nothing tells a view that soil dried
@@ -66,7 +74,7 @@ export function install(view: GameView): void {
 
   function writeLight(row: number, x: number, y: number, z: number): boolean {
     const data = meshes.plantData;
-    const sky = sim.skyLightAt(x + 0.5, y + 1.5, z + 0.5) / 15, lamp = sim.blockLightAt(x + 0.5, y + 1.5, z + 0.5) / 15;
+    const sky = Math.fround(sim.skyLightAt(x + 0.5, y + 1.5, z + 0.5) / 15), lamp = Math.fround(sim.blockLightAt(x + 0.5, y + 1.5, z + 0.5) / 15);
     if (data[row + 8] === sky && data[row + 9] === lamp) return false;
     data[row + 8] = sky;
     data[row + 9] = lamp;
@@ -82,8 +90,9 @@ export function install(view: GameView): void {
     if (count > room) {
       while (room < count) room *= 2;
       const at = new Int32Array(room * 3), stage = new Int16Array(room);
-      at.set(seenAt); stage.set(seenStage);
-      seenAt = at; seenStage = stage;
+      const rev = new Float64Array(room);
+      at.set(seenAt); stage.set(seenStage); rev.set(slotRev);
+      seenAt = at; seenStage = stage; slotRev = rev;
     }
     const soil = crops?.soil?.();
     let wetNow = 0;
@@ -101,23 +110,35 @@ export function install(view: GameView): void {
       const slot = upright++;
       const row = slot * PLANT_STRIDE;
       const same = slot < drawn && seenAt[slot * 3] === crop.x && seenAt[slot * 3 + 1] === crop.y && seenAt[slot * 3 + 2] === crop.z;
-      if (!same || seenStage[slot] !== state.stage) {
+      if (!same || seenCrop[slot] !== state.crop || seenStage[slot] !== state.stage) {
         const cells = tilesOf(state.crop);
         const stage = Math.min(Math.max(state.stage, 0), cells.length / 2 - 1);
         data[row] = crop.x + 0.5; data[row + 1] = crop.y + 1; data[row + 2] = crop.z + 0.5; data[row + 3] = own(crop.x, crop.z);
         data[row + 4] = cells[stage * 2]; data[row + 5] = cells[stage * 2 + 1];
         // It pops only when the plant that stood here grew. A plant that just came into the list does not.
-        data[row + 6] = same && state.stage > seenStage[slot] ? now : NEVER;
+        data[row + 6] = same && seenCrop[slot] === state.crop && state.stage > seenStage[slot] ? now : NEVER;
         data[row + 7] = 0;
         writeLight(row, crop.x, crop.y, crop.z);
+        const cx = crop.x >> 4, cz = crop.z >> 4;
+        let w = slotWindow[slot];
+        if (!w || w.cx !== cx || w.cz !== cz) {
+          w = slotWindow[slot] = { cx, cz, revision: watchChunks(sim.chunks, cx - 1, cz - 1, cx + 1, cz + 1) };
+        }
+        slotRev[slot] = w.revision();
         plantsChanged = true;
-      } else if (lightPass && writeLight(row, crop.x, crop.y, crop.z)) {
-        plantsChanged = true;
+      } else if (lightPass) {
+        const revision = slotWindow[slot].revision();
+        if (revision !== slotRev[slot]) {
+          slotRev[slot] = revision;
+          if (writeLight(row, crop.x, crop.y, crop.z)) plantsChanged = true;
+        }
       }
       seenAt[slot * 3] = crop.x; seenAt[slot * 3 + 1] = crop.y; seenAt[slot * 3 + 2] = crop.z;
       seenStage[slot] = state.stage;
+      seenCrop[slot] = state.crop;
     }
     drawn = upright;
+    slotWindow.length = upright;
 
     if (wetChanged) {
       const spots = meshes.wetData;
@@ -126,7 +147,7 @@ export function install(view: GameView): void {
         const spot = soil[i];
         // Soil that was dug up or built over since dries by itself within a step. On the land the farmland view draws
         // damp soil from the board, so it is not drawn twice.
-        if (spot.wet <= 0 || sim.getBlock(spot.x, spot.y, spot.z) !== tilled || farms?.inside?.(spot.x, spot.z)) continue;
+        if (spot.wet <= 0 || farms?.inside?.(spot.x, spot.z) || sim.getBlock(spot.x, spot.y, spot.z) !== tilled) continue;
         spots[wetCount * WET_STRIDE] = spot.x + 0.5; spots[wetCount * WET_STRIDE + 1] = spot.y + 1 + WET_LIFT; spots[wetCount * WET_STRIDE + 2] = spot.z + 0.5;
         wetCount++;
       }
@@ -135,7 +156,15 @@ export function install(view: GameView): void {
     }
 
     meshes.commit(upright, wetCount, plantsChanged, wetChanged);
-    const a = view.ctx.ambient;
-    meshes.frame(now, Math.cos(a.windDir), Math.sin(a.windDir), a.wind, view.sky.look.light);
+    // What meshes.frame does, written here field by field: its four number arguments would be boxed each frame.
+    // The time is the one number a frame still hands three.js.
+    const a = view.ctx.ambient, sky = view.sky.look.light;
+    plantUniforms.uTime.value = now;
+    const wind = plantUniforms.uWind.value as THREE.Vector3;
+    wind.x = Math.cos(a.windDir);
+    wind.y = Math.sin(a.windDir);
+    wind.z = a.wind;
+    (plantUniforms.uSky.value as THREE.Color).copy(sky);
+    (wetUniforms.uSky.value as THREE.Color).copy(sky);
   });
 }

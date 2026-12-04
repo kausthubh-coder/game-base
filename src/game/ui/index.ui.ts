@@ -76,6 +76,7 @@ export function createGameUi(root: HTMLElement, game: Game, options: GameUiOptio
   let focusBefore: HTMLElement | null = null;
 
   const ui: GameUi = {
+    get promptTarget() { return overlay.promptTarget; },
     open(name, detail) {
       if (!PANELS.includes(name) || (name === 'account' && !account)) return;
       if (current === null) focusBefore = document.activeElement instanceof HTMLElement ? document.activeElement : null;

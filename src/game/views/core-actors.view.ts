@@ -4,8 +4,9 @@
 // mossling on green grass can be found and watched. The ring goes once its page is complete.
 //
 // To restyle a mark from another view, override `.mark` and `.mark-<kind>` in your own style sheet.
+import type { Vec3 } from '../../engine/types.ts';
 import type { Actor, Systems } from '../api.sim.ts';
-import { createActorSprites, spriteHeight } from '../shell/art.ts';
+import { type ActorSprites, createActorSprites, spriteHeight } from '../shell/art.ts';
 import type { GameView, ScreenPoint } from '../shell/view.ts';
 
 type Mark = NonNullable<Actor['mark']>;
@@ -47,8 +48,19 @@ interface Badge {
   seen: number;
 }
 
+const spritesByView = new WeakMap<GameView, ActorSprites>();
+
+/** Copy the sprite's actual interpolated feet, including its ground lift, for world-space attachments. */
+export function readActorFeet(view: GameView, id: string, out: Vec3): boolean {
+  const feet = spritesByView.get(view)?.drawnAt(id);
+  if (!feet) return false;
+  out.x = feet.x; out.y = feet.y; out.z = feet.z;
+  return true;
+}
+
 export async function install(view: GameView): Promise<void> {
   const actors = createActorSprites(view.sprites);
+  spritesByView.set(view, actors);
   const style = document.createElement('style');
   style.textContent = STYLE;
   const layer = document.createElement('div');

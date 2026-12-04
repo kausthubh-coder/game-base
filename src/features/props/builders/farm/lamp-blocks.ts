@@ -1,7 +1,7 @@
 // Farm lamps occupy real block cells. Replace them only in the mesher's padded
 // copy, including its neighbour rim, so nearby surfaces keep their visible faces.
 import { blockId } from '../../../../content/blocks.ts';
-import { CHUNK, HEIGHT, PAD, type Chunk } from '../../../world/chunk.sim.ts';
+import { CHUNK, HEIGHT, PAD, chunkKey, type Chunk } from '../../../world/chunk.sim.ts';
 import type { World } from '../../../world/world.sim.ts';
 import type { FarmPartPlacement } from './batch.ts';
 
@@ -10,6 +10,11 @@ type Bounds = { x0: number; z0: number; x1: number; z1: number };
 
 export function createFarmLampBlocks(world: World, area: Bounds) {
   const cached = new WeakMap<Chunk, { rev: number; cells: number[] }>();
+  // Bind each key once. A chunk key exceeds V8's small-integer range, so reading it from a double
+  // array and passing it to Map.get would box it again on every scan.
+  const chunks: (() => Chunk | undefined)[] = [];
+  for (let cx = area.x0 >> 4; cx <= area.x1 >> 4; cx++)
+    for (let cz = area.z0 >> 4; cz <= area.z1 >> 4; cz++) chunks.push(world.chunks.get.bind(world.chunks, chunkKey(cx, cz)));
   const positions: number[] = [];
   const inside = (x: number, z: number) => x >= area.x0 && z >= area.z0 && x <= area.x1 && z <= area.z1;
   let n = 0, dirty = false;
@@ -30,22 +35,20 @@ export function createFarmLampBlocks(world: World, area: Bounds) {
     changed(machines?: readonly { kind: string; x: number; y: number; z: number; quarterTurns: number; state: string }[]) {
       n = 0;
       dirty = false;
-      for (let cx = area.x0 >> 4; cx <= area.x1 >> 4; cx++) {
-        for (let cz = area.z0 >> 4; cz <= area.z1 >> 4; cz++) {
-          const chunk = world.chunkAt(cx, cz);
-          if (!chunk) continue;
-          let entry = cached.get(chunk);
-          if (!entry) cached.set(chunk, entry = { rev: -1, cells: [] });
-          if (entry.rev !== chunk.rev) {
-            entry.rev = chunk.rev;
-            entry.cells.length = 0;
-            for (let i = chunk.blocks.indexOf(LAMP); i >= 0; i = chunk.blocks.indexOf(LAMP, i + 1)) {
-              const col = Math.floor(i / HEIGHT), x = cx * CHUNK + Math.floor(col / CHUNK), z = cz * CHUNK + col % CHUNK;
-              if (inside(x, z)) entry.cells.push(x, i % HEIGHT, z, 0, 0);
-            }
+      for (let k = 0; k < chunks.length; k++) {
+        const chunk = chunks[k]();
+        if (!chunk) continue;
+        let entry = cached.get(chunk);
+        if (!entry) cached.set(chunk, entry = { rev: -1, cells: [] });
+        if (entry.rev !== chunk.rev) {
+          entry.rev = chunk.rev;
+          entry.cells.length = 0;
+          for (let i = chunk.blocks.indexOf(LAMP); i >= 0; i = chunk.blocks.indexOf(LAMP, i + 1)) {
+            const col = Math.floor(i / HEIGHT), x = chunk.cx * CHUNK + Math.floor(col / CHUNK), z = chunk.cz * CHUNK + col % CHUNK;
+            if (inside(x, z)) entry.cells.push(x, i % HEIGHT, z, 0, 0);
           }
-          for (let k = 0; k < entry.cells.length; k++) record(entry.cells[k]);
         }
+        for (let k = 0; k < entry.cells.length; k++) record(entry.cells[k]);
       }
       if (machines) for (let k = 0; k < machines.length; k++) {
         const p = machines[k];

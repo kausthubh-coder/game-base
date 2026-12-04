@@ -265,18 +265,20 @@ export function createCrops(game: Game): Crops {
       return (i >= 0 ? land.at(i) : land.peek(x, y, z)) ?? soils.get(keyOf(x, y, z))?.crop?.state ?? null;
     },
     all() {
-      allList.length = 0;
-      for (let i = 0; i < planted.length; i++) allList.push(planted[i]);
+      let count = 0;
+      for (let i = 0; i < planted.length; i++) allList[count++] = planted[i];
       const shown = land.shown();
-      for (let i = 0; i < shown.length; i++) allList.push(shown[i]);
+      for (let i = 0; i < shown.length; i++) allList[count++] = shown[i];
+      allList.length = count;
       return allList;
     },
 
     soil() {
-      soilOut.length = 0;
-      for (let i = 0; i < soilList.length; i++) soilOut.push(soilList[i]);
+      let count = 0;
+      for (let i = 0; i < soilList.length; i++) soilOut[count++] = soilList[i];
       const shown = land.shownSoil();
-      for (let i = 0; i < shown.length; i++) soilOut.push(shown[i]);
+      for (let i = 0; i < shown.length; i++) soilOut[count++] = shown[i];
+      soilOut.length = count;
       return soilOut;
     },
 
