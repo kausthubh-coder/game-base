@@ -67,7 +67,7 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
   let edges: THREE.InterleavedBufferAttribute;
   let stream: THREE.InterleavedBufferAttribute;
   let mouths: THREE.InterleavedBufferAttribute;
-  let phase = 0;
+  const frameData = uniforms.fieldFrame.value;
   let lastTiles: readonly FieldTile[] | undefined;
   let mossSide = new Uint8Array(0);
   const wings = new Float32Array(4);
@@ -105,7 +105,7 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
     return 0.44 - 0.12 * Math.min(2, Math.max(0, spent - options.reach + 2));
   }
   function quality(level: Quality) {
-    uniforms.foam.value = Number(QUALITY[level].farmlandFoam);
+    frameData[2] = Number(QUALITY[level].farmlandFoam);
   }
   quality(ctx.quality);
   return {
@@ -189,10 +189,9 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
     },
     update(dt, frame) {
       const settings = QUALITY[frame.quality];
-      phase = (phase + dt * settings.farmlandStreakSpeed) % 4096;
-      uniforms.time.value = phase;
-      uniforms.foam.value = Number(settings.farmlandFoam);
-      uniforms.night.value = Math.max(0, Math.min(1, (Math.cos(frame.ambient.timeOfDay * Math.PI * 2) + 0.15) * 1.5));
+      frameData[0] = (frameData[0]! + dt * settings.farmlandStreakSpeed) % 4096;
+      frameData[1] = Math.max(0, Math.min(1, (Math.cos(frame.ambient.timeOfDay * Math.PI * 2) + 0.15) * 1.5));
+      frameData[2] = Number(settings.farmlandFoam);
     },
     dispose() {
       group.removeFromParent();

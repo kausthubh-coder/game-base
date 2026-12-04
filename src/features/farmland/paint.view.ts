@@ -25,7 +25,7 @@ void main() {
 const fragmentShader = /* glsl */ `
 uniform sampler2D mudMap, rockMap, mossMap;
 uniform vec3 deep, shallow, ivory;
-uniform float time, night, foam;
+uniform vec3 fieldFrame; // animation time, darkness, foam strength
 varying vec2 at, worldXZ;
 varying vec4 tile, banks, current, joins;
 varying float surface, face;
@@ -91,6 +91,7 @@ float channelArm(float along,float across,float mouth){
   return max(-along,abs(across)-mix(current.z,mouth,clamp(along*2.,0.,1.)));
 }
 void main() {
+  float time=fieldFrame.x, night=fieldFrame.y, foam=fieldFrame.z;
   vec2 p=worldXZ, q=at-.5;
   float earth=texture2D(mudMap,p*.42).g;
   float rock=texture2D(rockMap,p*.58).g;
@@ -176,7 +177,7 @@ void main() {
 export function createFieldMaterial() {
   const loader = new THREE.TextureLoader();
   const uniforms = {
-    time: { value: 0 }, night: { value: 0 }, foam: { value: 1 },
+    fieldFrame: { value: new Float32Array([0, 0, 1]) },
     mudMap: { value: null as THREE.Texture | null }, rockMap: { value: null as THREE.Texture | null },
     mossMap: { value: null as THREE.Texture | null },
     deep: { value: new THREE.Color(PAINTED_WATER.deep) }, shallow: { value: new THREE.Color(PAINTED_WATER.shallow) },
