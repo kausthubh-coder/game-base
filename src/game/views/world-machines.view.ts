@@ -5,13 +5,26 @@ import { updateMachineBounds } from './machine-bounds.ts';
 // shaft along itself, a pusher's plate, an arm's sweep. A spade's hole is drawn as the pit model, a ditch as the
 // ditch model. Loose goods lie on the ground as their icons, which the hero walks over to pick up.
 //
+// The farm's parts (docs/round-nov29/farming-campaign.md 5.4 S6, src/features/props/builders/farm/README.md) are
+// Astra's models in one batch: the small and big chest with their lids by how full they are, chutes with their inlet
+// and the filter sign on a line's first tile, the hatch's slats, the floodgate's board, the water clock's trough as
+// it fills and tips, the roof panel faded while something stands under it, the plank bridge, job post, storehouse
+// and den. The batch is built again only when the layout, a filter or the detail level changes.
+//
 // Stationary pieces share one geometry rebuilt when their placements or models change. Moving or
 // wind-deformed pieces keep one instanced mesh per model and variant, on the same props material.
 import * as THREE from 'three';
+import { QUALITY } from '../../content/quality.ts';
+import { createFarmPartBatch, type FarmPartPlacement } from '../../features/props/builders/farm/batch.ts';
+import type { FarmPart } from '../../features/props/builders/farm/index.ts';
+import { gateOpen, hatchShut } from '../farming-lab/board.sim.ts';
+import { steps } from '../farming-lab/numbers.sim.ts';
+import type { Board } from '../farms/land.sim.ts';
+import { landOf } from '../farms/index.sim.ts';
 import { darkness } from '../../features/props/index.ts';
 import { PART_PLACEMENT, farmFenceEnd, farmPartParts, type PartKind } from '../../features/props/builders/parts.ts';
 import { createPropMaterial, paintedLightLive } from '../../features/props/material.view.ts';
-import type { MachinePart, MachineState, Systems } from '../api.sim.ts';
+import type { LooseGood, MachinePart, MachineState, Placed, Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
 import { createUiArt } from '../uiview/art.ts';
 import { addStyle } from '../uiview/theme.ts';
@@ -19,10 +32,20 @@ import { createMachineStationaryBatch } from './machine-stationary.ts';
 
 /** The model of each part, by its kind. */
 const MODEL: Readonly<Record<string, PartKind | 'post'>> = {
-  waterwheel: 'partWheel', gear_shaft: 'partShaft', lever: 'partLever', sprinkler: 'partSprinkler', chute: 'partChute',
-  collector_chest: 'partCollector', pusher: 'partPusher', sensor: 'partSensor', switch_lamp: 'partSwitchableLamp',
-  harvester_arm: 'partArm', saw_arm: 'partSawArm', bee_box: 'partBeeBox', post: 'post', clapper: 'partClapper', hatch: 'partHatch',
+  waterwheel: 'partWheel', gear_shaft: 'partShaft', lever: 'partLever', sprinkler: 'partSprinkler',
+  pusher: 'partPusher', sensor: 'partSensor', switch_lamp: 'partSwitchableLamp',
+  harvester_arm: 'partArm', saw_arm: 'partSawArm', bee_box: 'partBeeBox', post: 'post', clapper: 'partClapper',
 };
+/** The placed kinds drawn as Astra's farm parts, and the model of each. */
+const FARM: Readonly<Record<string, FarmPart>> = {
+  collector_chest: 'farmSmallChest', big_chest: 'farmBigChest', chute: 'farmChute', hatch: 'farmHatch', roof_panel: 'farmRoofPanel',
+  plank_bridge: 'farmPlankBridge', floodgate: 'farmFloodgate', water_clock: 'farmWaterClock', job_post: 'farmJobPost',
+  storehouse: 'farmStorehouse', den: 'farmDen',
+};
+/** A chute filter's sign: everything, only these, everything else. */
+const SIGN = { all: 0, only: 1, else: 2 } as const;
+/** Seconds a gate's board, a hatch's slats or a lid take to move most of the way. */
+const SWING = 0.18;
 /** A state's variant: 0 working, 1 starved, 2 backed up. A part switched off is drawn still, as starved. */
 const VARIANT: Readonly<Record<MachineState, number>> = { working: 0, starved: 1, 'backed up': 2, off: 1 };
 /** Loose goods drawn at most, the nearest first, and how far from the hero. */
@@ -61,6 +84,7 @@ export function install(view: GameView): void {
   const group = new THREE.Group();
   group.name = 'machines';
   scene.add(group);
+  view.perf.costs.tag(group, 'machines');
   addStyle(view.root, 'machines', STYLE);
   const art = createUiArt(view.assets);
 
@@ -182,10 +206,185 @@ export function install(view: GameView): void {
     }
     return g;
   }
-  const near: { x: number; y: number; z: number; icon: string; count: number; d: number }[] = [];
+  const near: LooseGood[] = [];
+  function distance(g: LooseGood) {
+    const me = view.playerPosition;
+    return Math.abs(g.x - me.x) + Math.abs(g.z - me.z);
+  }
+  const nearestFirst = (a: LooseGood, b: LooseGood) => distance(a) - distance(b);
+
+  // ---------------------------------------------------------------- the farm's parts, in Astra's batch
+  interface FarmPlaced { id: string; kind: string; x: number; z: number }
+  let farmBatch: ReturnType<typeof createFarmPartBatch> | null = null;
+  let farmList: FarmPlaced[] = [];
+  const movingParts: THREE.InstancedMesh[] = [];
+  let farmQuality: string | undefined;
+  const layout: { part: Placed; y: number; filter: string | undefined; inlet: string | undefined }[] = [];
+  const dens: number[] = [];
+  let checkLayout = true;
+  view.onSimStep(() => { checkLayout = true; });
+  let boardAtBuild: Board | null = null;
+  /** Each placement's state as drawn: eased toward its target, so lids, boards and slats swing. */
+  let farmState = new Float32Array(0);
+  const stateAt = (i: number): number => farmState[i];
+  function baseY(p: Placed, board: Board | null) {
+    if (board && (p.kind === 'floodgate' || p.kind === 'water_clock')) {
+      const i = board.index(p.x, p.z);
+      if (i >= 0 && board.run.s.tiles[i].surface === 'ditch') return board.run.s.tiles[i].h;
+    }
+    return p.y;
+  }
+  /** Compare actual placements: Continue may restore a new chest at the same coordinates. */
+  function layoutChanged(list: readonly Placed[], board: Board | null) {
+    let n = 0;
+    for (const p of list) {
+      if (!FARM[p.kind]) continue;
+      const line = p.kind === 'chute' ? sys.machines?.store?.lineOf(p.id) : null;
+      const inlet = line?.tiles[line.tiles.indexOf(p.id) - 1];
+      const was = layout[n++];
+      if (was?.part !== p || was.y !== baseY(p, board) || was.filter !== line?.filter.mode || was.inlet !== inlet) return true;
+    }
+    if (layout.length !== n || board !== boardAtBuild) return true;
+    n = 0;
+    if (board) for (const i of board.run.land.busy) {
+      const t = board.run.s.tiles[i];
+      if (t.part !== 'den') continue;
+      if (dens[n] !== i || dens[n + 1] !== t.h || dens[n + 2] !== t.face) return true;
+      n += 3;
+    }
+    return dens.length !== n;
+  }
+  function buildFarm(list: readonly Placed[], detail: number, board: Board | null) {
+    boardAtBuild = board;
+    layout.length = dens.length = 0;
+    movingParts.length = 0;
+    farmBatch?.dispose();
+    farmBatch = null;
+    const store = sys.machines?.store;
+    const byId = new Map<string, Placed>();
+    for (const p of list) if (FARM[p.kind]) byId.set(p.id, p);
+    const placements: FarmPartPlacement[] = [];
+    farmList = [];
+    for (const p of byId.values()) {
+      const kind = FARM[p.kind] as FarmPart;
+      const turn = Math.PI - (p.quarterTurns * Math.PI) / 2;
+      const y = baseY(p, board);
+      const line = p.kind === 'chute' ? store?.lineOf(p.id) : null;
+      const k = line ? line.tiles.indexOf(p.id) : -1;
+      layout.push({ part: p, y, filter: line?.filter.mode, inlet: line?.tiles[k - 1] });
+      let variant = 0;
+      if (line) {
+        // The inlet is the tile before it on its line: behind it, or at its left or right.
+        const prev = k > 0 ? byId.get(line.tiles[k - 1]) : undefined;
+        if (prev) {
+          const wx = prev.x - p.x, wz = prev.z - p.z;
+          const lx = wx * Math.cos(turn) - wz * Math.sin(turn);
+          variant = lx < -0.5 ? 1 : lx > 0.5 ? 2 : 0;
+        }
+        if (k === 0) {
+          placements.push({ kind: 'farmChuteFilter', x: p.x + 0.5, y, z: p.z + 0.5, turn, variant: SIGN[line.filter.mode] });
+          farmList.push({ id: p.id, kind: 'sign', x: p.x, z: p.z });
+        }
+      }
+      placements.push({ kind, x: p.x + 0.5, y, z: p.z + 0.5, turn, variant });
+      farmList.push({ id: p.id, kind: p.kind, x: p.x, z: p.z });
+    }
+    // A wild den belongs to the board, independently of the player’s placed parts.
+    if (board) for (const i of board.run.land.busy) {
+      const t = board.run.s.tiles[i];
+      if (t.part !== 'den') continue;
+      dens.push(i, t.h, t.face);
+      const x = board.colX(i), z = board.colZ(i);
+      if (list.some(p => p.kind === 'den' && p.x === x && p.z === z)) continue;
+      placements.push({ kind: 'farmDen', x: x + 0.5, y: t.h + 1, z: z + 0.5, turn: (1 - t.face) * Math.PI / 2 });
+      farmList.push({ id: '', kind: 'den', x, z });
+    }
+    farmState = new Float32Array(placements.length);
+    for (let i = 0; i < farmList.length; i++) farmState[i] = farmTarget(farmList[i], board);
+    farmBatch = createFarmPartBatch(placements, detail, material);
+    const shadows = QUALITY[view.ctx.quality].propShadows;
+    farmBatch.group.traverse((o) => {
+      o.castShadow = shadows; o.receiveShadow = true;
+      if (o instanceof THREE.InstancedMesh) movingParts.push(o);
+    });
+    group.add(farmBatch.group);
+    view.perf.costs.tag(farmBatch.group, 'farm parts');
+    farmBatch.update(stateAt);
+    for (const mesh of movingParts) if (mesh.visible) updateMachineBounds(mesh);
+  }
+  /** The state a farm part should show now, read off the board and the store. */
+  function farmTarget(f: FarmPlaced, board: Board | null): number {
+    const machines = sys.machines;
+    switch (f.kind) {
+      case 'collector_chest':
+      case 'big_chest': {
+        const store = machines?.store;
+        if (!store) return 0;
+        const holds = store.holds(f.id);
+        if (holds <= 0) return 0;
+        const stacks = store.contents(f.id);
+        let held = 0;
+        for (let k = 0; k < stacks.length; k++) held += stacks[k].count;
+        return Math.min(1, held / holds);
+      }
+      case 'hatch': {
+        const i = board?.index(f.x, f.z) ?? -1;
+        if (board && i >= 0) return hatchShut(board.run.s.tiles[i]) ? 0 : 1;
+        return machines?.hatchOpen(f.id) ? 1 : 0;
+      }
+      case 'floodgate':
+      case 'water_clock':
+      case 'roof_panel': {
+        const i = board ? board.index(f.x, f.z) : -1;
+        if (!board || i < 0) return 0;
+        const t = board.run.s.tiles[i];
+        if (f.kind === 'floodgate') return gateOpen(t) ? 1 : 0;
+        if (f.kind === 'water_clock') {
+          // The trough fills over its beat, then tips and drains in the half second after it knocks.
+          if (board.run.land.flow[i] < 0) return 0;
+          const beat = steps(t.set || 12);
+          return t.timer < 10 ? 1 + t.timer / 10 : Math.min(1, t.timer / beat);
+        }
+        // Faded while a creature or the hero stands under it, so the roof never hides what is under it.
+        const me = game.player.pos;
+        if (Math.floor(me.x) === f.x && Math.floor(me.z) === f.z) return 1;
+        const actors = board.run.s.actors;
+        for (let k = 0; k < actors.length; k++) if (actors[k].at === i) return 1;
+        return 0;
+      }
+      default:
+        return 0;
+    }
+  }
+  function drawFarm(dt: number) {
+    const list = sys.placeables?.all();
+    if (!list) return;
+    const board = landOf(game)?.board() ?? null;
+    if (farmQuality !== view.ctx.quality || (checkLayout && layoutChanged(list, board))) {
+      farmQuality = view.ctx.quality;
+      buildFarm(list, QUALITY[view.ctx.quality].propDetail, board);
+    }
+    checkLayout = false;
+    if (!farmBatch) return;
+    const k = 1 - Math.exp(-Math.max(0, dt) / SWING);
+    let changed = false;
+    for (let i = 0; i < farmList.length; i++) {
+      const f = farmList[i];
+      const target = farmTarget(f, board);
+      const was = farmState[i];
+      // The clock's tip runs on its own count; a roof's fade and the rest swing toward their state.
+      const next = f.kind === 'water_clock' || f.kind === 'roof_panel' ? target : Math.abs(target - was) < 0.002 ? target : was + (target - was) * k;
+      farmState[i] = next;
+      if (farmState[i] !== was) changed = true;
+    }
+    if (!changed) return;
+    farmBatch.update(stateAt);
+    for (const mesh of movingParts) if (mesh.visible) updateMachineBounds(mesh);
+  }
 
   view.onFrame((dt) => {
     const machines = sys.machines;
+    if (view.started) drawFarm(dt);
     const t = game.clock.seconds;
     uniforms.uPropTime.value = t;
     uniforms.uPropNight.value = darkness(game.clock.timeOfDay);
@@ -238,12 +437,8 @@ export function install(view: GameView): void {
     // The nearest loose goods, as icons where they lie.
     near.length = 0;
     if (machines && view.started) {
-      for (const good of machines.loose()) {
-        const d = Math.abs(good.x - me.x) + Math.abs(good.z - me.z);
-        if (d > GOODS_FAR) continue;
-        near.push({ x: good.x, y: good.y, z: good.z, icon: sys.items?.get(good.item).icon ?? '', count: good.count, d });
-      }
-      near.sort((a, b) => a.d - b.d);
+      for (const good of machines.loose()) if (distance(good) <= GOODS_FAR) near.push(good);
+      near.sort(nearestFirst);
     }
     const shown = Math.min(GOODS, near.length);
     for (let i = 0; i < Math.max(shown, goodEls.length); i++) {
@@ -255,10 +450,11 @@ export function install(view: GameView): void {
         continue;
       }
       if (!g.shown) { g.el.style.display = ''; g.shown = true; }
-      if (g.icon !== good.icon) {
-        g.icon = good.icon;
+      const iconName = sys.items?.get(good.item).icon ?? '';
+      if (g.icon !== iconName) {
+        g.icon = iconName;
         g.el.querySelector('.ui-cell')?.remove();
-        const icon = art.iconElement(good.icon);
+        const icon = art.iconElement(iconName);
         if (icon) g.el.prepend(icon);
       }
       const words = good.count > 1 ? String(good.count) : '';

@@ -152,6 +152,14 @@ const TABLE = {
   /** Build mode flashes a cell when something is set down in it. */
   buildFlashes: [false, true, true, true] as Row<boolean>,
 
+  // ---------------------------------------------------------------- the farmland (src/game/views/world-farmland.view.ts)
+  /** How far round the hero the land's ground states are drawn, in tiles each way: damp, moss, churned, stubble, a lamp's pool. */
+  farmlandReach: [14, 18, 22, 22] as Row<number>,
+  /** Seconds between two readings of the land's ground states. The hero walking three tiles reads it at once. */
+  farmlandRefresh: [0.5, 0.35, 0.25, 0.25] as Row<number>,
+  /** Maximum combined goods, shadows, rings, body meters, outlines and overhead cues. */
+  farmlandMarks: [240, 360, 480, 480] as Row<number>,
+
   // ---------------------------------------------------------------- sound (src/features/audio)
   /** The music's sparkle and town arrangement, and the forest and stone spaces of the mix. */
   richSound: [false, true, true, true] as Row<boolean>,
