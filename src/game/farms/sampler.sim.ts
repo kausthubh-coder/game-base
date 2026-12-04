@@ -37,7 +37,7 @@ export interface ColumnExtras {
   holeY: number | null;
   placed: PlacedHere | null;
   /** The column's height on the untouched land, or null while sampling the untouched land itself. A solid block more
-   * than 2 above it is a roof over the column, not its ground. */
+   * than 2 above it is a roof over the column, not its ground. With no height, a solid block over air is a roof. */
   ref: number | null;
   /** A switchable lamp counts as a lamp only while it is lit. */
   lit?: boolean;
@@ -105,6 +105,12 @@ export function sampleColumn(world: ColumnWorld, x: number, z: number, extras: C
     }
     if (!SOLID[b]) continue;
     if (ref !== null && water < 0 && y > ref + MOUND) {
+      covered = true;
+      continue;
+    }
+    // The untouched land has no height to measure a roof against: there a block with open air under it is a roof
+    // over the column, as the Rootsnare's plank roof over its bed is, and the ground is further down.
+    if (ref === null && water < 0 && y > 0 && world.getBlock(x, y - 1, z) === AIR) {
       covered = true;
       continue;
     }

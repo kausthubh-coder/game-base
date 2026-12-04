@@ -2,7 +2,7 @@
 // its wild stones and the day-one trench's line, played by the whole game with no picture.
 import { describe, expect, test } from 'bun:test';
 import { blockId } from '../../content/blocks.ts';
-import { newPlay, type Play } from '../play/harness.sim.ts';
+import { loadPlay, newPlay, type Play } from '../play/harness.sim.ts';
 import { FARM_FLAG } from './flags.sim.ts';
 import type { Board } from './land.sim.ts';
 import { createLandSystem, splitSkip } from './land-system.sim.ts';
@@ -141,6 +141,42 @@ describe('the land', () => {
     expect(p.sys.farms.tile?.(LX + 1, LZ)).toMatchObject({ part: 'fence' });
     expect(n(p, FARM_FLAG.made('moss'))).toBe(0);
     expect(n(p, FARM_FLAG.got('moss'))).toBe(0);
+  });
+
+  test('the thistlehog home from fight 2 grazes the plan\'s thistle patches, and a post on its path gives a quill (quest 7)', () => {
+    const p = homestead();
+    // Both patches grow on the untouched land: no block or crop makes a thistle.
+    for (const [x, z] of [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east]) expect(p.sys.farms.tile?.(x, z)?.plant).toBe('thistle');
+    p.game.flags.set('beast.thistlehog.home', true);
+    p.advance(1);
+    // A post beside the path between the patches, set by a click, as the bench quest asks.
+    p.sys.inventory.add('post', 1);
+    p.teleport({ x: -21.5, z: -242.5 });
+    p.take('post');
+    expect(p.use(-22, G, -245)).toBe(true);
+    away(p);
+    expect(p.until(() => n(p, FARM_FLAG.made('quill')) >= 1, 300)).toBe(true);
+    const quill = p.sys.farms.goods?.().find((g) => g.item === 'quill');
+    expect(quill).toBeDefined();
+    p.teleport({ x: quill!.x + 0.5, z: quill!.z + 0.5 });
+    p.advance(0.1);
+    expect(n(p, FARM_FLAG.got('quill'))).toBeGreaterThanOrEqual(1);
+    // A save from before the patches were planted gets them back on load.
+    const save = p.save();
+    const land = (save.game as unknown as { systems: { farms: { land: { board: { owned: (string | number | boolean)[][] }; plan?: number } } } }).systems.farms.land;
+    delete land.plan;
+    const plan = new Set([...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east].map(([x, z]) => `${x},${z}`));
+    land.board.owned = land.board.owned
+      .map((row) => {
+        if (!plan.has(`${row[0]},${row[1]}`)) return row;
+        const kept: (string | number | boolean)[] = [row[0], row[1]];
+        for (let k = 2; k + 1 < row.length; k += 2) if (row[k] !== 'plant' && row[k] !== 'stage') kept.push(row[k], row[k + 1]);
+        return kept;
+      })
+      .filter((row) => row.length > 2);
+    const q = loadPlay(save);
+    q.advance(0.1);
+    for (const [x, z] of [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east]) expect(q.sys.farms.tile?.(x, z)?.plant).toBe('thistle');
   });
 
   test('the day-one trench, dug as the replay digs it, waters the field and sets farm.soil.earned', () => {
@@ -346,5 +382,115 @@ describe('the land', () => {
     const land = createLandSystem(p.game, FARMLAND_CUT);
     land.step(0.05);
     expect(land.board()?.grid.size).toBe(192);
+  });
+});
+
+// The wild things of the land's plan that no block, crop or placed thing makes: the fox's den, the thistlehog's
+// patches and the pond's reeds (FARM_PLAN, content/region.ts). The board holds them itself.
+const PLAN_THISTLES = [...FARM_PLAN.thistles.west, ...FARM_PLAN.thistles.east];
+const PLAN_PLANTS = [...PLAN_THISTLES.map(([x, z]) => [x, z, 'thistle'] as const), ...FARM_PLAN.reeds.map(([x, z]) => [x, z, 'reeds'] as const)];
+const [DEN_X, DEN_Z] = FARM_PLAN.den.at;
+const [MOUTH_X, MOUTH_Z] = FARM_PLAN.den.mouth;
+const tileOf = (b: Board, x: number, z: number) => b.run.s.tiles[b.index(x, z)];
+type LandSaveShape = { board: { owned: (string | number | boolean)[][]; sampled: string[] }; plan?: number };
+const landSave = (save: ReturnType<Play['save']>): LandSaveShape =>
+  (save.game as unknown as { systems: { farms: { land: LandSaveShape } } }).systems.farms.land;
+
+/** A save as it was before the plan was seeded: no marker, no plan plants, no den in the sampled rows. */
+function beforeThePlan(save: ReturnType<Play['save']>) {
+  const land = landSave(save);
+  delete land.plan;
+  const plan = new Set(PLAN_PLANTS.map(([x, z]) => `${x},${z}`));
+  land.board.owned = land.board.owned
+    .map((row) => {
+      if (!plan.has(`${row[0]},${row[1]}`)) return row;
+      const kept: (string | number | boolean)[] = [row[0], row[1]];
+      for (let k = 2; k + 1 < row.length; k += 2) if (row[k] !== 'plant' && row[k] !== 'stage') kept.push(row[k], row[k + 1]);
+      return kept;
+    })
+    .filter((row) => row.length > 2);
+  land.board.sampled = land.board.sampled.map((row) => row.replaceAll(',den,', ',none,'));
+}
+
+describe("the land's plan", () => {
+  test('a new game has the den facing its mouth, every thistle and reed grown, on the board and the untouched land', () => {
+    const p = homestead();
+    const b = boardOf(p);
+    for (const tiles of [b.run.s.tiles, b.run.pristine.tiles]) {
+      const den = tiles[b.index(DEN_X, DEN_Z)];
+      expect(den.part).toBe('den');
+      expect(b.run.g.toward(b.index(DEN_X, DEN_Z), den.face)).toBe(b.index(MOUTH_X, MOUTH_Z));
+      for (const [x, z, plant] of PLAN_PLANTS) expect(tiles[b.index(x, z)], `${plant} at ${x}, ${z}`).toMatchObject({ plant, stage: 1 });
+    }
+    expect(p.sys.farms.tile?.(DEN_X, DEN_Z)?.part).toBe('den');
+    // The den is a thing in its column, not ground: its height is the garden's.
+    expect(tileOf(b, DEN_X, DEN_Z).h).toBe(tileOf(b, MOUTH_X, MOUTH_Z).h);
+  });
+
+  test("the Rootsnare's bed reads as dry soil under its roof, on the board and the untouched land", () => {
+    const p = homestead();
+    const b = boardOf(p);
+    for (const [x, z] of FARM_PLAN.rootsnare.bed) {
+      expect(p.sys.farms.tile?.(x, z), `${x}, ${z}`).toMatchObject({ surface: 'soil', water: 'dry', light: 'none', h: G });
+      expect(b.run.pristine.tiles[b.index(x, z)]).toMatchObject({ surface: 'soil', cover: 'roof', h: G });
+    }
+  });
+
+  test('the fox, the thistlehog and the Rootsnare come to their homes, and frogs and flies to the reeds', () => {
+    const p = homestead();
+    const b = boardOf(p);
+    p.game.flags.set('fight.3.won', true);
+    p.game.flags.set('beast.thistlehog.home', true);
+    p.game.flags.set('beast.rootsnare.home', true);
+    p.advance(1.5);
+    const one = (kind: string) => b.run.s.actors.find((a) => a.kind === kind);
+    const fox = one('fox');
+    expect(fox?.home).toBe(b.index(DEN_X, DEN_Z));
+    expect([b.colX(fox!.at), b.colZ(fox!.at)]).toEqual([MOUTH_X, MOUTH_Z]);
+    const bed = new Set(FARM_PLAN.rootsnare.bed.map(([x, z]) => b.index(x, z)));
+    expect(bed.has(one('rootsnare')!.at)).toBe(true);
+    // The thistlehog walks to a thistle of its patch and grazes it.
+    const thistles = new Set(PLAN_THISTLES.map(([x, z]) => b.index(x, z)));
+    expect(p.until(() => { const h = one('thistlehog'); return !!h && thistles.has(h.at) && h.mood === 'settle'; }, 30)).toBe(true);
+    const reeds = b.index(FARM_PLAN.reeds[0][0], FARM_PLAN.reeds[0][1]);
+    expect(b.run.s.spawns.frog).toBe(reeds);
+    expect(b.run.s.spawns.lanternfly).toBe(reeds);
+  });
+
+  test('a save from before the plan was seeded loads with the den, the thistles and the reeds', () => {
+    const p = homestead();
+    const save = p.save();
+    beforeThePlan(save);
+    const q = loadPlay(save);
+    q.advance(0.1);
+    const b = boardOf(q);
+    expect(tileOf(b, DEN_X, DEN_Z).part).toBe('den');
+    for (const [x, z, plant] of PLAN_PLANTS) expect(q.sys.farms.tile?.(x, z), `${plant} at ${x}, ${z}`).toMatchObject({ plant, stage: 1 });
+    // Its next save carries the marker, so the plan is seeded once.
+    expect(landSave(q.save()).plan).toBe(1);
+  });
+
+  test('a thistle, a reed and the den the player digs are gone, and stay gone through a save', () => {
+    const p = homestead();
+    const [tx, tz] = FARM_PLAN.thistles.west[0];
+    const [rx, rz] = FARM_PLAN.reeds[1];
+    dig(p, tx, tz);
+    dig(p, rx, rz);
+    p.teleport({ x: DEN_X + 0.5, z: DEN_Z + 2.5 });
+    p.take('spade');
+    expect(p.use(DEN_X, tileOf(boardOf(p), DEN_X, DEN_Z).h, DEN_Z)).toBe(true);
+    away(p);
+    p.advance(0.5);
+    const gone = (q: Play) => {
+      expect(q.sys.farms.tile?.(tx, tz)?.plant).toBe('none');
+      expect(q.sys.farms.tile?.(rx, rz)?.plant).toBe('none');
+      expect(q.sys.farms.tile?.(DEN_X, DEN_Z)?.part).toBe('none');
+    };
+    gone(p);
+    // The rest of the patch grows on.
+    expect(p.sys.farms.tile?.(FARM_PLAN.thistles.west[1][0], FARM_PLAN.thistles.west[1][1])?.plant).toBe('thistle');
+    const q = loadPlay(p.save());
+    q.advance(0.5);
+    gone(q);
   });
 });
