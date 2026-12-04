@@ -136,6 +136,8 @@ export type ViewMouse = 'drag' | 'lock';
 export type ViewTiltTurn = 'quarter' | 'smooth';
 
 export interface GameUi {
+  /** The interactable whose prompt the overlay last checked. */
+  readonly promptTarget: string;
   /** Opens a panel, replacing any open one. `detail` is a page id for the Almanac. */
   open(panel: PanelName, detail?: string): void;
   /** Closes the open panel. Settings goes back to the panel it was opened from. */

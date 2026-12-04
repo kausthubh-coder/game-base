@@ -16,14 +16,12 @@ import { farmDef } from '../content/farms.ts';
 import { FITTINGS, FITTING_ICONS, GEAR_ICONS, GEAR_STEPS, KIT, type FittingId, type GearTier, type WeaponKind } from '../content/gear.ts';
 import { KIT_IDS, type FarmId, type KitId } from '../content/ids.ts';
 import type { GameView } from '../shell/view.ts';
-import { worldLabelLayout } from './world-label-layout.ts';
+import { type LabelBox, worldLabelLayout } from './world-label-layout.ts';
 import { bookOf } from '../uiview/book.ts';
 import { addStyle } from '../uiview/theme.ts';
 
 /** Within this many blocks of a farm its tag shows. */
 const TAG_NEAR = 14;
-/** A farm's own interactable is its site, reaching 2.5 blocks: the hero faces a farm only within this of one. */
-const FACE_REACH = 3;
 const PAUSE = 'farms-panel';
 
 const STYLE = /* css */ `
@@ -522,11 +520,12 @@ export function install(view: GameView): void {
   // ---------------------------------------------------------------- the rate tags over the world
   // One tag a farm the land found: the good's picture, the farm's name, one number, pips, and hands-free.
   // The leader's left, top, width and turn as last written, in hundredths: the page is written only when one moves.
-  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; shown: boolean; line: Int32Array; place: (x: number, y: number, reach?: number) => boolean }
+  interface Tag { leader: HTMLElement; root: HTMLElement; good: HTMLElement; title: HTMLElement; sub: HTMLElement; pips: HTMLElement[]; free: HTMLElement; farmId?: string | null; good0: string; tenths: number; pip: number; handsFree: boolean; seen: number; alive: number; shown: boolean; line: Int32Array; place: (x: number, y: number, reach?: number, box?: LabelBox) => boolean }
   const tags = new Map<number, Tag>();
   const spareTags: Tag[] = [];
   const layout = worldLabelLayout(view.root);
   const point = { x: 0, y: 0 };
+  const placedBox: LabelBox = { x: 0, y: 0, w: 0, h: 0 };
   const feet = { x: 0, y: 0 }, head = { x: 0, y: 0 };
   const ordered: FoundFarm[] = [];
   let pass = 0;
@@ -564,30 +563,17 @@ export function install(view: GameView): void {
   /** Each of `ordered`'s distance from the hero, in the same order; the faced farm counts as nearest. */
   let orderedBy = new Float64Array(16);
   view.onSimStep(() => {
-    ordered.length = 0;
     const found = sys.farms?.found?.();
-    if (!found?.length) return;
+    if (!found?.length) { ordered.length = 0; return; }
     if (found.length > orderedBy.length) orderedBy = new Float64Array(found.length * 2);
     const me = view.playerPosition;
-    // The faced target can be a farm only while the hero is within its reach of that farm's site. Asked only then:
-    // the interact system walks every target and builds their prompts, which makes garbage each time.
-    active = '';
-    for (let i = 0; i < found.length; i++) {
-      const id = found[i].id, at = id ? sys.farms?.get(id)?.at : null;
-      if (!at) continue;
-      const dx = at.x - me.x, dz = at.z - me.z;
-      if (dx * dx + dz * dz <= FACE_REACH * FACE_REACH) {
-        active = sys.interact?.nearest()?.id ?? '';
-        break;
-      }
-    }
+    active = book.ui.promptTarget;
     // Nearest first, the faced farm before all, by insertion: there are few farms, and sort() would allocate.
     for (let i = 0; i < found.length; i++) {
       const farm = found[i];
       const dx = farm.origin.x + 0.5 - me.x, dz = farm.origin.z + 0.5 - me.z;
       const d = isActive(farm) ? -1 : Math.sqrt(dx * dx + dz * dz);
-      let k = ordered.length;
-      ordered.push(farm);
+      let k = i;
       while (k > 0 && orderedBy[k - 1] > d) {
         ordered[k] = ordered[k - 1];
         orderedBy[k] = orderedBy[k - 1];
@@ -596,6 +582,7 @@ export function install(view: GameView): void {
       ordered[k] = farm;
       orderedBy[k] = d;
     }
+    ordered.length = found.length;
   });
   /** Hides a tag no longer found, and keeps it for the next farm; one only out of reach is hidden. */
   function sweep(tag: Tag, key: number): void {
@@ -638,7 +625,9 @@ export function install(view: GameView): void {
         tag.root.style.display = '';
       }
       const tenths = Math.round(farm.perMinute * 10);
-      if (tag.good0 !== farm.good || tag.tenths !== tenths || tag.pip !== farm.pips || tag.handsFree !== farm.handsFree) {
+      if (tag.farmId !== farm.id || tag.good0 !== farm.good || tag.tenths !== tenths || tag.pip !== farm.pips || tag.handsFree !== farm.handsFree) {
+        tag.farmId = farm.id;
+        tag.root.dataset.farm = farm.id ?? '';
         tag.good0 = farm.good;
         tag.tenths = tenths;
         tag.pip = farm.pips;
@@ -653,12 +642,12 @@ export function install(view: GameView): void {
         tag.free.style.display = farm.handsFree ? '' : 'none';
         tag.root.setAttribute('aria-label', `${name}: ${rate(farm.perMinute)} ${itemName(farm.good)} a minute, ${farm.pips} of 3 pips${farm.handsFree ? ', hands-free' : ''}`);
       }
-      const placed = tag.place(on.x, on.y, shown === 0 ? 240 : 160);
+      const placed = tag.place(on.x, on.y, shown === 0 ? 240 : 160, placedBox);
       if (placed) {
         shown++;
-        const rect = tag.root.getBoundingClientRect();
-        const lx = Math.max(0, Math.min(rect.width, on.x - rect.x));
-        const ly = on.y >= rect.bottom ? rect.height : on.y <= rect.top ? 0 : on.y - rect.y;
+        const rect = placedBox;
+        const lx = Math.max(0, Math.min(rect.w, on.x - rect.x));
+        const ly = on.y >= rect.y + rect.h ? rect.h : on.y <= rect.y ? 0 : on.y - rect.y;
         const dx = on.x - rect.x - lx, dy = on.y - rect.y - ly;
         // In hundredths of a pixel and of a radian: each style is written, and its words built, only when it moves.
         const line = tag.line;

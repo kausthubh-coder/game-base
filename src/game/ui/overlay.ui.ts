@@ -9,6 +9,7 @@ const NOTE_LIFE = 6000;
 const RING = 2 * Math.PI * 13;
 
 export interface Overlay {
+  readonly promptTarget: string;
   node: HTMLElement;
   /** Called once a frame with the time in milliseconds and whether a panel is open. */
   update(now: number, panelOpen: boolean): void;
@@ -30,6 +31,7 @@ export function createOverlay(ctx: UiContext, now: () => number): Overlay {
   const promptText = h('span', null);
   const prompt = h('div', { class: 'gu-prompt', hidden: true }, keycaps(['E']), promptText);
   prompt.style.bottom = `${options.hudBottom ?? 96}px`;
+  let promptTarget = '';
   let promptShown: string | null = null;
 
   // Hints, one at a time, and the Almanac's note under them.
@@ -119,8 +121,10 @@ export function createOverlay(ctx: UiContext, now: () => number): Overlay {
 
   return {
     node,
+    get promptTarget() { return promptTarget; },
     update(time, panelOpen) {
       const target = panelOpen || game.player.busy ? null : game.systems.interact.nearest();
+      promptTarget = target?.id ?? '';
       const words = target ? target.prompt() : null;
       if (words !== promptShown) {
         promptShown = words;
