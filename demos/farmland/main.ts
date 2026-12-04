@@ -117,6 +117,7 @@ stateSelect.onchange = levelSelect.onchange = choose;
 document.querySelector<HTMLButtonElement>('#replay')!.onclick = () => { elapsed = 0; };
 if (params.has('capture')) document.querySelector('form')!.hidden = true;
 const ready = Promise.all([
+  field.ready,
   new Promise<void>(resolve => { THREE.DefaultLoadingManager.onLoad=resolve; }),
   QUALITY[quality].propTextures && board.parts.length ? loadSkins('./assets/').then(tex=>{prop.uniforms.uSkinMap.value=tex;}) : Promise.resolve(),
 ]);

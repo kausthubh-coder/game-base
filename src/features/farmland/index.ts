@@ -33,6 +33,7 @@ export interface FarmlandOptions {
 
 export interface Farmland extends ViewSystem {
   group: THREE.Group;
+  readonly ready: Promise<void>;
   /** Call at the farm view's ground refresh, using the existing board arrays and world-space focus. */
   refresh(grid: FieldGrid, tiles: readonly FieldTile[], land: FieldWater, x: number, z: number, radius: number): void;
 }
@@ -48,7 +49,7 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
   const group = new THREE.Group();
   group.name = 'farmland-ground';
   ctx.scene.add(group);
-  const { material, uniforms, dispose } = createFieldMaterial();
+  const { material, uniforms, ready, dispose } = createFieldMaterial();
   const geometry = new THREE.InstancedBufferGeometry();
   geometry.setAttribute('position', new THREE.Float32BufferAttribute([0,0,0, 1,0,0, 0,0,1, 1,0,1], 3));
   geometry.setIndex([0,2,1, 1,2,3]);
@@ -59,6 +60,7 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
   group.add(mesh);
   let buffer: THREE.InstancedInterleavedBuffer;
   let capacity = 0;
+  const upload = { start: 0, count: 0 };
   let column: THREE.InterleavedBufferAttribute;
   let heights: THREE.InterleavedBufferAttribute;
   let field: THREE.InterleavedBufferAttribute;
@@ -101,7 +103,7 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
   }
   quality(ctx.quality);
   return {
-    group,
+    group, ready,
     setQuality: quality,
     refresh(grid, tiles, land, focusX, focusZ, radius) {
       const { x0, z0, width: cols, depth } = grid;
@@ -166,7 +168,8 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
       mesh.visible = count > 0;
       if (count) {
         buffer.clearUpdateRanges();
-        buffer.addUpdateRange(0, count * STRIDE);
+        upload.count = count * STRIDE;
+        buffer.updateRanges.push(upload);
         buffer.needsUpdate = true;
       }
     },

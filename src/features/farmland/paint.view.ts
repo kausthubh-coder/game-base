@@ -175,25 +175,40 @@ void main() {
 
 export function createFieldMaterial() {
   const loader = new THREE.TextureLoader();
-  function painting(name: string) {
-    const map = loader.load('./assets/painted/' + name + '.webp');
-    map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
-    map.colorSpace = THREE.SRGBColorSpace;
-    return map;
-  }
   const uniforms = {
     time: { value: 0 }, night: { value: 0 }, foam: { value: 1 },
-    mudMap: { value: painting('mud') }, rockMap: { value: painting('rock') }, mossMap: { value: painting('moss') },
+    mudMap: { value: null as THREE.Texture | null }, rockMap: { value: null as THREE.Texture | null },
+    mossMap: { value: null as THREE.Texture | null },
     deep: { value: new THREE.Color(PAINTED_WATER.deep) }, shallow: { value: new THREE.Color(PAINTED_WATER.shallow) },
     ivory: { value: new THREE.Color(PAINTED_WATER.foam) },
   };
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader, fragmentShader, side: THREE.DoubleSide, transparent: true, depthWrite: false, forceSinglePass: true,
   });
-  return { material, uniforms, dispose() {
+  let disposed = false;
+  const base = new URL('./assets/', document.baseURI);
+  async function loadPaint() {
+    const response = await fetch(new URL('manifest.json', base));
+    if (!response.ok) throw new Error('Could not read farm paintings from the asset manifest');
+    const manifest: { painted: { textures: Record<string, string> } } = await response.json();
+    await Promise.all((['mud', 'rock', 'moss'] as const).map(async name => {
+      const file = manifest.painted.textures[name];
+      if (!file) throw new Error('Missing farm painting in manifest: ' + name);
+      const map = await loader.loadAsync(new URL(file, base).href);
+      if (disposed) { map.dispose(); return; }
+      map.wrapS = map.wrapT = THREE.MirroredRepeatWrapping;
+      map.colorSpace = THREE.SRGBColorSpace;
+      uniforms[`${name}Map`].value = map;
+    }));
+  }
+  const ready = loadPaint();
+  // The earth and water colours still draw if an image fails on a slow connection.
+  void ready.catch(error => console.warn('[farmland]', error));
+  return { material, uniforms, ready, dispose() {
+    disposed = true;
     material.dispose();
-    uniforms.mudMap.value.dispose();
-    uniforms.rockMap.value.dispose();
-    uniforms.mossMap.value.dispose();
+    uniforms.mudMap.value?.dispose();
+    uniforms.rockMap.value?.dispose();
+    uniforms.mossMap.value?.dispose();
   } };
 }
