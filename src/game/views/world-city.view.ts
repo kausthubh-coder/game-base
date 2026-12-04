@@ -16,7 +16,7 @@ import * as THREE from 'three';
 import { PROPS, propDef } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { createFarBuildings, paint, type FarPart } from '../../features/painted/index.ts';
-import { buildProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/index.ts';
 import { cityTownMillParts } from '../../features/props/builders/city-buildings.ts';
 import { darkness } from '../../features/props/light.sim.ts';
 import { REGION } from '../content/region.ts';
@@ -58,9 +58,10 @@ function sharing(base: THREE.BufferGeometry, count: number): { geometry: THREE.B
   return { geometry, fade };
 }
 
-export function install(view: GameView): void {
+export async function install(view: GameView): Promise<void> {
   if (TOWN !== 'b') return;
   const plan = cityPlan();
+  await Promise.all([...new Set(plan.buildings.map(b => b.model))].map(preloadProp));
   const quality = QUALITY[view.ctx.quality];
   const detail = quality.propDetail;
   const group = new THREE.Group();
@@ -239,7 +240,13 @@ export function install(view: GameView): void {
     far.show((c) => { const b = farCopies[c] as CityBuilding; return !whole.has(b) && Math.hypot(b.x - p.x, b.z - p.z) <= q.landmarkReach; });
     // The street pieces near the hero.
     for (const cell of cells.values()) {
-      const near = Math.max(Math.abs(cell.x - p.x), Math.abs(cell.z - p.z)) - CELL / 2 < q.cityPieceReach;
+      const distance = Math.max(Math.abs(cell.x - p.x), Math.abs(cell.z - p.z)) - CELL / 2;
+      const near = distance < q.cityPieceReach;
+      if (!cell.mesh && distance < q.cityPieceReach + 48) {
+        let ready = true;
+        for (const piece of cell.pieces) if (preloadProp(piece.model)) ready = false;
+        if (!ready) continue;
+      }
       if (near && !cell.mesh) cell.mesh = makeCell(cell);
       if (cell.mesh) cell.mesh.visible = near;
     }

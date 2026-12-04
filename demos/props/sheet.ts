@@ -3,7 +3,7 @@
 // Everything on one page is drawn at one scale, so sizes can be compared.
 import * as THREE from 'three';
 import { PROPS, PROP_KINDS, propDef, type PropGroup, type PropKind } from '../../src/content/props.ts';
-import { buildProp, propExtras } from '../../src/features/props/index.ts';
+import { buildProp, propExtras } from '../../src/features/props/all.ts';
 
 export const GROUPS: PropGroup[] = ['tree', 'plant', 'ground', 'town', 'clutter', 'station', 'landmark'];
 export const GROUP_NAMES: Record<PropGroup, string> = { tree: 'Trees', plant: 'Small plants', ground: 'Ground', town: 'Town', clutter: 'Clutter', station: 'Stations', landmark: 'Landmarks' };

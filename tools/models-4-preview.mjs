@@ -10,7 +10,7 @@ mkdirSync(out, { recursive: true });
 await sharp('public/assets/sprites/hero.png').extract({ left: 0, top: 0, width: 128, height: 128 }).trim().toFile(`${out}/hero.png`);
 writeFileSync(`${out}/preview.html`, `<!doctype html><style>body{margin:0;background:#d9dfd6}canvas{display:block}#label{position:absolute;top:18px;left:22px;font:18px Georgia;color:#3d382e}</style><div id="label"></div><script type="module">
 import * as T from 'three';
-import { createProps } from '/src/features/props/index.ts';
+import { createProps } from '/src/features/props/all.ts';
 import { createSky } from '/src/features/sky/index.ts';
 import { calmNoon } from '/src/engine/types.ts';
 import { flatWorld } from '/src/engine/world-query.ts';

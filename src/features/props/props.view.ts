@@ -26,7 +26,8 @@ import { propDef, type PropDef, type PropKind } from '../../content/props.ts';
 import type { ViewContext, ViewSystem } from '../../engine/system.ts';
 import type { Quality, Vec3 } from '../../engine/types.ts';
 import { QUALITY } from '../../content/quality.ts';
-import { buildProp, propExtras } from './build.ts';
+import { buildProp, preloadProp } from './stream.ts';
+import { extrasOf as propExtras } from './shape.ts';
 import { hash3, jitterAt, type Jitter } from './jitter.sim.ts';
 import { darkness } from './light.sim.ts';
 import { createPropMaterial, paintedLightLive } from './material.view.ts';
@@ -184,6 +185,7 @@ const thinRank = (p: Placed): number => (p.model.def.group === 'plant' ? p.rank 
 const SAME: Jitter = { turn: 0, size: 1, r: 1, g: 1, b: 1 };
 
 export function createProps(ctx: ViewContext, options: PropsOptions = {}): Props {
+  const waiting = new Set<number>();
   const shadowLayer = options.shadowLayer ?? 30;
   const vary = options.vary ?? true;
   const thin = options.thin ?? true;
@@ -452,6 +454,25 @@ export function createProps(ctx: ViewContext, options: PropsOptions = {}): Props
     refill = true;
   }
 
+  function stand(handle: number, kind: PropKind, variant: number, x: number, y: number, z: number, rotation: number, scale: number): void {
+    const model = modelFor(kind, variant);
+    const jitter = vary ? jitterAt(model.def.vary, x, y, z, _jitter) : SAME;
+    const cell = cellAt(x, z);
+    const p: Placed = { handle, model, x, y, z, rotation: rotation + jitter.turn, scale: scale * jitter.size, r: jitter.r, g: jitter.g, b: jitter.b, rank: hash3(x, y, z, 5), cell };
+    placed.set(handle, p);
+    cell.props.set(handle, p);
+    // The box takes in the whole prop, and sways and turns a little more.
+    const reach = model.radius * p.scale + 0.5;
+    const { box, shadowBox } = cell;
+    box.min.set(Math.min(box.min.x, x - reach), Math.min(box.min.y, y - 1), Math.min(box.min.z, z - reach));
+    box.max.set(Math.max(box.max.x, x + reach), Math.max(box.max.y, y + model.height * p.scale + 1), Math.max(box.max.z, z + reach));
+    shadowBox.min.y = box.min.y;
+    shadowBox.max.y = box.max.y;
+    cell.stale = true;
+    if (cell.inView || cell.shadowInView) refill = true;
+    if (model.def.light > 0) lightList = null;
+  }
+
   return {
     setShadowOverride(value) {
       if (shadowOverride === value) return;
@@ -472,28 +493,20 @@ export function createProps(ctx: ViewContext, options: PropsOptions = {}): Props
     },
 
     place(kind, variant, position, rotation = 0, scale = 1) {
-      const model = modelFor(kind, variant);
       const { x, y, z } = position;
-      const jitter = vary ? jitterAt(model.def.vary, x, y, z, _jitter) : SAME;
-      const cell = cellAt(x, z);
       const handle = nextHandle++;
-      const p: Placed = { handle, model, x, y, z, rotation: rotation + jitter.turn, scale: scale * jitter.size, r: jitter.r, g: jitter.g, b: jitter.b, rank: hash3(x, y, z, 5), cell };
-      placed.set(handle, p);
-      cell.props.set(handle, p);
-      // The box takes in the whole prop, and sways and turns a little more.
-      const reach = model.radius * p.scale + 0.5;
-      const { box, shadowBox } = cell;
-      box.min.set(Math.min(box.min.x, x - reach), Math.min(box.min.y, y - 1), Math.min(box.min.z, z - reach));
-      box.max.set(Math.max(box.max.x, x + reach), Math.max(box.max.y, y + model.height * p.scale + 1), Math.max(box.max.z, z + reach));
-      shadowBox.min.y = box.min.y;
-      shadowBox.max.y = box.max.y;
-      cell.stale = true;
-      if (cell.inView || cell.shadowInView) refill = true;
-      if (model.def.light > 0) lightList = null;
+      const loading = preloadProp(kind);
+      if (loading) {
+        waiting.add(handle);
+        void loading.then(() => {
+          if (waiting.delete(handle)) stand(handle, kind, variant, x, y, z, rotation, scale);
+        });
+      } else stand(handle, kind, variant, x, y, z, rotation, scale);
       return handle;
     },
 
     remove(handle) {
+      waiting.delete(handle);
       const p = placed.get(handle);
       if (!p) return;
       placed.delete(handle);
@@ -511,6 +524,7 @@ export function createProps(ctx: ViewContext, options: PropsOptions = {}): Props
     },
 
     clear() {
+      waiting.clear();
       placed.clear();
       cells.clear();
       cellList.length = 0;
@@ -586,6 +600,7 @@ export function createProps(ctx: ViewContext, options: PropsOptions = {}): Props
     setQuality,
 
     dispose() {
+      waiting.clear();
       ctx.scene.remove(group);
       for (const batch of batches) {
         batch.mesh.geometry.dispose();

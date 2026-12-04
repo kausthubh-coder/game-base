@@ -11,7 +11,7 @@ mkdirSync(out, { recursive: true });
 const port = Number(process.argv[2] || 5593);
 const html = `<!doctype html><html><meta charset="utf-8"><link rel="icon" href="data:,"><style>body{margin:0}canvas{display:block}#label{position:absolute;top:18px;left:22px;color:#fff;font:16px sans-serif;text-shadow:0 1px 4px #222}</style><canvas></canvas><div id="label"></div><script type="module">
 import * as THREE from '/node_modules/three/build/three.module.js';
-import { createProps } from '/src/features/props/index.ts';
+import { createProps } from '/src/features/props/all.ts';
 import { createSky } from '/src/features/sky/index.ts';
 import { calmNoon } from '/src/engine/types.ts';
 import { flatWorld } from '/src/engine/world-query.ts';

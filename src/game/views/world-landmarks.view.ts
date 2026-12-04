@@ -21,7 +21,7 @@ import * as THREE from 'three';
 import { PROPS, propDef } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { paint } from '../../features/painted/index.ts';
-import { buildProp } from '../../features/props/index.ts';
+import { buildProp, preloadProp } from '../../features/props/index.ts';
 import { darkness } from '../../features/props/light.sim.ts';
 import { groundHeight } from '../../features/world/index.ts';
 import { hallDoorParts } from '../../features/props/builders/group-3.ts';
@@ -130,8 +130,9 @@ export function install(view: GameView): void {
     const mx = toMap(s.x, s.z)[0];
     return s.model === 'roadPylon' && mx >= HIGH_ROAD.relit[0] && mx <= HIGH_ROAD.relit[1] && mx < HIGH_ROAD.litFrom;
   };
-  for (const s of sites) {
-    if (s.model === 'dawnDome') continue;
+  // Register sites in authored order, but only construct a model once its kind comes within reach.
+  const remaining = sites.filter(s => s.model !== 'dawnDome');
+  function standSite(s: Site): void {
     at.set(s.x, baseOf(seed, s), s.z);
     turn.setFromAxisAngle(up, s.rotation);
     scale.set(1, 1, 1);
@@ -365,6 +366,17 @@ export function install(view: GameView): void {
   const chosen: { kind: Kind; site: Site; matrix: THREE.Matrix4; weight: number; near: boolean }[] = [];
   function choose(): void {
     const p = view.playerPosition, q = QUALITY[view.ctx.quality], land = readLandState(view.game.flags);
+    for (let i = 0; i < remaining.length;) {
+      const site = remaining[i];
+      const big = Math.max(site.size.w, site.size.h * 1.5);
+      const reach = Math.min(q.landmarkReach, 90 + big * 14);
+      if (Math.hypot(site.x - p.x, site.z - p.z) > reach + 48 || (Object.hasOwn(PROPS, site.model) && preloadProp(site.model))) {
+        i++;
+        continue;
+      }
+      standSite(site);
+      remaining.splice(i, 1);
+    }
     chosen.length = 0;
     for (const kind of kinds.values()) {
       for (const { site, matrix, when } of kind.sites) {
