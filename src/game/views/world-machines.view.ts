@@ -14,6 +14,8 @@ import { updateMachineBounds } from './machine-bounds.ts';
 // Stationary pieces share one geometry rebuilt when their placements or models change. Moving or
 // wind-deformed pieces keep one instanced mesh per model and variant, on the same props material.
 import * as THREE from 'three';
+import { FARMLAND } from '../content/farmland.ts';
+import { createFarmLampBlocks } from '../../features/props/builders/farm/lamp-blocks.ts';
 import { QUALITY } from '../../content/quality.ts';
 import { createFarmPartBatch, type FarmPartPlacement } from '../../features/props/builders/farm/batch.ts';
 import type { FarmPart } from '../../features/props/builders/farm/index.ts';
@@ -21,8 +23,8 @@ import { gateOpen, hatchShut } from '../farming-lab/board.sim.ts';
 import { steps } from '../farming-lab/numbers.sim.ts';
 import type { Board } from '../farms/land.sim.ts';
 import { landOf } from '../farms/index.sim.ts';
-import { darkness } from '../../features/props/index.ts';
-import { PART_PLACEMENT, farmFenceEnd, farmPartParts, type PartKind } from '../../features/props/builders/parts.ts';
+import { darkness, loadMachineKit } from '../../features/props/runtime.ts';
+import type { PartKind } from '../../features/props/builders/parts.ts';
 import { createPropMaterial, paintedLightLive } from '../../features/props/material.view.ts';
 import type { LooseGood, MachinePart, MachineState, Placed, Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
@@ -95,14 +97,26 @@ export function install(view: GameView): void {
   /** How far each part's moving piece has turned or travelled, by its id. */
   const phase = new Map<string, number>();
 
-  function modelOf(key: PartKind | 'post', variant: number): Model {
+  type PartKit = typeof import('../../features/props/builders/parts.ts');
+  let kit: PartKit | undefined;
+  let loading: Promise<void> | undefined;
+  function nearPart(x: number, z: number): PartKit | undefined {
+    const p = view.playerPosition;
+    const distance = Math.max(Math.abs(x - p.x), Math.abs(z - p.z));
+    if (!kit && distance <= FAR + 48) {
+      loading ??= loadMachineKit().then(module => { kit = module; }).finally(() => { loading = undefined; });
+    }
+    return distance <= FAR ? kit : undefined;
+  }
+
+  function modelOf(kit: PartKit, key: PartKind | 'post', variant: number): Model {
     const name = `${key}:${variant}`;
     let model = models.get(name);
     if (!model) {
       if (key === 'post') {
-        model = { stationary: farmFenceEnd(), moving: null, pivot: new THREE.Vector3(), rest: 0 };
+        model = { stationary: kit.farmFenceEnd(), moving: null, pivot: new THREE.Vector3(), rest: 0 };
       } else {
-        const parts = farmPartParts(key, variant);
+        const parts = kit.farmPartParts(key, variant);
         const empty = !parts.moving.attributes.position || parts.moving.attributes.position.count === 0;
         model = { stationary: parts.stationary, moving: empty ? null : parts.moving, pivot: new THREE.Vector3(...parts.pivot), rest: parts.pose.rx };
       }
@@ -221,6 +235,8 @@ export function install(view: GameView): void {
   let farmQuality: string | undefined;
   const layout: { part: Placed; y: number; filter: string | undefined; inlet: string | undefined }[] = [];
   const dens: number[] = [];
+  const lamps = createFarmLampBlocks(view.world.sim, FARMLAND);
+  view.world.prepareMeshBlocks = lamps.maskSnapshot;
   let checkLayout = true;
   view.onSimStep(() => { checkLayout = true; });
   let boardAtBuild: Board | null = null;
@@ -299,7 +315,8 @@ export function install(view: GameView): void {
       placements.push({ kind: 'farmDen', x: x + 0.5, y: t.h + 1, z: z + 0.5, turn: (1 - t.face) * Math.PI / 2 });
       farmList.push({ id: '', kind: 'den', x, z });
     }
-    farmState = new Float32Array(placements.length);
+    lamps.appendTo(placements);
+    farmState = new Float32Array(farmList.length);
     for (let i = 0; i < farmList.length; i++) farmState[i] = farmTarget(farmList[i], board);
     farmBatch = createFarmPartBatch(placements, detail, material);
     const shadows = QUALITY[view.ctx.quality].propShadows;
@@ -360,7 +377,8 @@ export function install(view: GameView): void {
     const list = sys.placeables?.all();
     if (!list) return;
     const board = landOf(game)?.board() ?? null;
-    if (farmQuality !== view.ctx.quality || (checkLayout && layoutChanged(list, board))) {
+    const lampsChanged = checkLayout && lamps.changed(sys.machines?.parts());
+    if (farmQuality !== view.ctx.quality || lampsChanged || (checkLayout && layoutChanged(list, board))) {
       farmQuality = view.ctx.quality;
       buildFarm(list, QUALITY[view.ctx.quality].propDetail, board);
     }
@@ -391,17 +409,18 @@ export function install(view: GameView): void {
     uniforms.uPropPaint.value = paintedLightLive() ? 1 : 0;
     stationary.begin();
     for (const batch of batches.values()) batch.count = 0;
-    const me = view.playerPosition;
     if (machines && view.started) {
       for (const part of machines.parts()) {
-        if (Math.abs(part.x - me.x) > FAR || Math.abs(part.z - me.z) > FAR) continue;
+        if (part.kind === 'switch_lamp' && lamps.inside(part.x, part.z)) continue;
         const key = MODEL[part.kind];
         if (!key) continue;
+        const kit = nearPart(part.x, part.z);
+        if (!kit) continue;
         let variant = VARIANT[part.state];
         if (part.kind === 'hatch') variant = machines.hatchOpen(part.id) ? 0 : 1;
         if (part.kind === 'switch_lamp' || part.kind === 'sensor') variant = part.state === 'working' ? 0 : 1;
-        const model = modelOf(key, variant);
-        const offset = key === 'post' ? 0 : (PART_PLACEMENT as Record<string, number>)[key] ?? 0;
+        const model = modelOf(kit, key, variant);
+        const offset = key === 'post' ? 0 : (kit.PART_PLACEMENT as Record<string, number>)[key] ?? 0;
         _pos.set(part.x + 0.5, part.y + offset, part.z + 0.5);
         _q.setFromAxisAngle(_up, rotationOf(part));
         _station.compose(_pos, _q, _one);
@@ -415,10 +434,12 @@ export function install(view: GameView): void {
       // A filled hole has a real water block. Its bed and banks follow the
       // excavation, including elbows and junctions. Only dry pits need a prop.
       for (const hole of machines.holes()) {
-        if (hole.wet || Math.abs(hole.x - me.x) > FAR || Math.abs(hole.z - me.z) > FAR) continue;
+        if (hole.wet) continue;
+        const kit = nearPart(hole.x, hole.z);
+        if (!kit) continue;
         const key: PartKind = 'partPit';
-        const model = modelOf(key, 0);
-        _pos.set(hole.x + 0.5, hole.y + 1 + PART_PLACEMENT[key], hole.z + 0.5);
+        const model = modelOf(kit, key, 0);
+        _pos.set(hole.x + 0.5, hole.y + 1 + kit.PART_PLACEMENT[key], hole.z + 0.5);
         _station.compose(_pos, _q.identity(), _one);
         add(`${key}:0:s`, model.stationary, _station);
       }

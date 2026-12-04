@@ -11,9 +11,9 @@
 import * as THREE from 'three';
 import { propDef, type PropKind } from '../../content/props.ts';
 import { QUALITY } from '../../content/quality.ts';
-import { createProps } from '../../features/props/index.ts';
+import { createProps } from '../../features/props/runtime.ts';
 import { paint, shared } from '../../features/painted/index.ts';
-import { vaultKeystone, vaultMemoryStone, vaultMovingParts } from '../../features/props/builders/rooms.ts';
+import { vaultKeystone, vaultMemoryStone, vaultMovingParts } from '../../features/props/builders/vault-mechanisms.ts';
 import { oldGateParts } from '../../features/props/builders/group-2.ts';
 import { groundHeight } from '../../features/world/index.ts';
 import type { RuinsView, Systems } from '../api.sim.ts';
@@ -108,7 +108,6 @@ export function install(view: GameView): void {
     if (KIT_ROOMS.has(room.id)) {
       const o = roomOrigin(room);
       for (const p of kitOf(room, { lever: v.lever, eyes: v.eyes })) kits.place(p.kind as PropKind, variantOf(p.kind, p.variant), { x: o.x + p.x, y: ROOMS.ground + (p.y ?? 0), z: o.z + p.z }, p.turn ?? 0, p.scale ?? 1);
-      pools();
       return;
     }
     const level = room.id.startsWith('rootworks-') ? Number(room.id.slice(-1)) - 1 : -1;
@@ -226,9 +225,13 @@ export function install(view: GameView): void {
   haloMesh.name = 'vault: lamp halos';
   for (const mesh of [poolMesh, haloMesh]) { mesh.count = 0; mesh.frustumCulled = false; mesh.renderOrder = 3; mesh.visible = false; group.add(mesh); }
   const place = new THREE.Matrix4();
+  let lastLights: ReturnType<typeof kits.lights> | undefined;
   function pools(): void {
+    const lights = kits.lights();
+    if (lights === lastLights) return;
+    lastLights = lights;
     let i = 0;
-    for (const l of kits.lights()) {
+    for (const l of lights) {
       if (i >= LIGHTS) break;
       poolMesh.setMatrixAt(i, place.makeTranslation(l.x, ROOMS.ground + 0.07, l.z));
       haloMesh.setMatrixAt(i++, place.makeTranslation(l.x, l.y, l.z));
@@ -481,6 +484,7 @@ export function install(view: GameView): void {
       else { for (const h of handles) props.remove(h); handles = []; kits.clear(); pods.clear(); }
     }
     environment(room, v.eyes);
+    if (underground) pools();
     poolMesh.visible = haloMesh.visible = underground;
     glowClock.value = clock;
     kits.update(dt, view.ctx);

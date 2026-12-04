@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { P } from '../../palette.ts';
 import { Shape } from '../../shape.ts';
+import { lamp } from './lamp.ts';
 import { chestBody, CHEST_HINGE, chestLid, chute, filterSign, load, storehouse } from './storage.ts';
 import { board, bridge, clockStand, den, EAVES, gateFrame, jobPost, roofPosts, shutter, thatch, trough } from './structures.ts';
 
@@ -19,7 +20,7 @@ export const bodies = {
   farmRoofPanel: roofPosts, farmPlankBridge: bridge, farmFloodgate: gateFrame,
   farmWaterClock: clockStand, farmHatch: roofPosts, farmSmallChest: chestBody,
   farmBigChest: chestBody, farmChute: chute, farmChuteFilter: filterSign, farmStorehouse: storehouse,
-  farmDen: den, farmJobPost: jobPost,
+  farmDen: den, farmLamp: lamp, farmJobPost: jobPost,
 };
 export type FarmPart = keyof typeof bodies;
 export const sizeOf = (kind: FarmPart) => kind === 'farmSmallChest' ? 0.72 : 1;

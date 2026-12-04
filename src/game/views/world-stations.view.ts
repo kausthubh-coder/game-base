@@ -8,6 +8,7 @@
 // with what was drawn.
 import type { Placed, Systems } from '../api.sim.ts';
 import type { GameView } from '../shell/view.ts';
+import { preloadProp } from '../../features/props/runtime.ts';
 import { footprint } from '../content/placeables.ts';
 import { worldProps } from '../worldview/props.ts';
 
@@ -63,6 +64,7 @@ export function install(view: GameView): void {
     // A machine part is drawn by the machines view, with its state and its moving piece.
     if (def.drawnBy) return 0;
     if (!props.has(def.prop) || (flatChests && placed.kind === 'chest')) return 0;
+    if (preloadProp(def.prop)) return 0;
     if (def.joins) return props.place(def.prop, POST, placed.x + 0.5, placed.y, placed.z + 0.5, 0, 1, true);
     const [sx, , sz] = footprint(def.size, placed.quarterTurns);
     const scale = Math.min(1, (Math.max(sx, sz) + OVERHANG) / props.span(def.prop, 0));

@@ -67,7 +67,7 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
   let edges: THREE.InterleavedBufferAttribute;
   let stream: THREE.InterleavedBufferAttribute;
   let mouths: THREE.InterleavedBufferAttribute;
-  let phase = 0;
+  const frameData = uniforms.fieldFrame.value;
   let lastTiles: readonly FieldTile[] | undefined;
   let mossSide = new Uint8Array(0);
   const wings = new Float32Array(4);
@@ -95,11 +95,17 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
     const y = options.groundAt(x, z);
     return (Math.abs(y - top) <= 0.75 ? y : top) + 0.025;
   }
+  // The painted bank slopes across the block step. End the sheet at the first
+  // surface it meets so its foam stays at the visible foot of the fall.
+  function foot(x: number, z: number, lower: number, upper: number) {
+    const ground = options.groundAt(x, z);
+    return ground > lower ? Math.min(upper, ground + 0.025) : lower;
+  }
   function width(spent: number) {
     return 0.44 - 0.12 * Math.min(2, Math.max(0, spent - options.reach + 2));
   }
   function quality(level: Quality) {
-    uniforms.foam.value = Number(QUALITY[level].farmlandFoam);
+    frameData[2] = Number(QUALITY[level].farmlandFoam);
   }
   quality(ctx.quality);
   return {
@@ -164,7 +170,12 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
           const fall = count++, below = i + DZ[side]! * cols + DX[side]!;
           a.copyWithin(fall * STRIDE, slot * STRIDE, (slot + 1) * STRIDE);
           column.setW(fall, side);
-          heights.setY(fall, tiles[below]!.h + 0.88);
+          const dx = DX[side]!, dz = DZ[side]!, half = wings[side]!;
+          const x = wx + 0.5 + dx * 0.503, z = wz + 0.5 + dz * 0.503;
+          const upper = t.h + 0.88, lower = tiles[below]!.h + 0.88;
+          heights.setXYZW(fall, upper, upper,
+            foot(x + dz * half, z - dx * half, lower, upper),
+            foot(x - dz * half, z + dx * half, lower, upper));
         }
       }
       geometry.instanceCount = count;
@@ -178,10 +189,9 @@ export function createFarmland(ctx: ViewContext, options: FarmlandOptions): Farm
     },
     update(dt, frame) {
       const settings = QUALITY[frame.quality];
-      phase = (phase + dt * settings.farmlandStreakSpeed) % 4096;
-      uniforms.time.value = phase;
-      uniforms.foam.value = Number(settings.farmlandFoam);
-      uniforms.night.value = Math.max(0, Math.min(1, (Math.cos(frame.ambient.timeOfDay * Math.PI * 2) + 0.15) * 1.5));
+      frameData[0] = (frameData[0]! + dt * settings.farmlandStreakSpeed) % 4096;
+      frameData[1] = Math.max(0, Math.min(1, (Math.cos(frame.ambient.timeOfDay * Math.PI * 2) + 0.15) * 1.5));
+      frameData[2] = Number(settings.farmlandFoam);
     },
     dispose() {
       group.removeFromParent();
