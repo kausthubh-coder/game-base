@@ -8,6 +8,7 @@
 //      entries in content/creatures.ts.
 
 import type { EventName } from '../api.sim.ts';
+import type { ItemId } from './ids.ts';
 
 export interface AlmanacTrigger {
   event: EventName;
@@ -41,7 +42,7 @@ export interface AlmanacPageDef {
  * The player has the book once this flag is set or this item is in the bag. Watching a creature teaches
  * nothing before that, so the first lesson waits for Tamsin. Flags, events and `learn` calls always teach.
  */
-export const ALMANAC_BOOK = { flag: 'has.almanac', item: 'almanac' };
+export const ALMANAC_BOOK: { flag: string; item: ItemId } = { flag: 'has.almanac', item: 'almanac' };
 
 /** A person's page: met when a conversation with them starts, taught by the flags the dialogue sets. */
 const person = (id: string, title: string, needs: string, gives: string): AlmanacPageDef => ({
@@ -57,14 +58,102 @@ const person = (id: string, title: string, needs: string, gives: string): Almana
 });
 
 export const ALMANAC: readonly AlmanacPageDef[] = [
+  // The field book's creature pages (handbook chapter 30). Watching a farm's creatures teaches what they come to
+  // and what they fear, a good dropped in sight teaches what they give, and a farm that runs proves the rule.
   {
     id: 'mossling',
     title: 'Mossling',
-    picture: 'critter',
+    picture: 'mossling',
     kind: 'creature',
     facts: [
-      { id: 'needs', column: 'needs', text: 'Shade and mossy stone' },
-      { id: 'gives', column: 'gives', text: 'A moss tuft, when the ground under it is damp' },
+      { id: 'comes', column: 'needs', text: 'Comes to: stone that is damp and out of the light.' },
+      { id: 'fears', column: 'needs', text: 'Fears: sun on its stone, and a stone gone dry.' },
+      { id: 'gives', column: 'gives', text: 'Gives: a tuft of moss fiber after each rest.' },
+      { id: 'proved', column: 'gives', text: 'Proved: a sudden sound makes a rested one shed at once.' },
+    ],
+  },
+  {
+    id: 'burrower',
+    title: 'Burrower',
+    picture: 'burrower',
+    kind: 'creature',
+    facts: [
+      { id: 'comes', column: 'needs', text: 'Comes to: a carrot it can smell, coming up on dark soil.' },
+      { id: 'fears', column: 'needs', text: 'Fears: light. Stone and water stop its tunnel.' },
+      { id: 'gives', column: 'gives', text: 'Gives: copper where it comes up.' },
+      { id: 'proved', column: 'gives', text: 'Proved: ringed in stone, it works round the carrot again and again.' },
+    ],
+  },
+  {
+    id: 'gearling',
+    title: 'Gearling',
+    picture: 'gearling',
+    kind: 'creature',
+    facts: [
+      { id: 'comes', column: 'needs', text: 'Comes to: the sound of a turning waterwheel.' },
+      { id: 'fears', column: 'needs', text: 'Fears: nothing. Fences turn it.' },
+      { id: 'gives', column: 'gives', text: 'Gives: a gear spring when it drops onto stone, wound.' },
+      { id: 'proved', column: 'gives', text: 'Proved: rolling winds it. A short loop makes nothing.' },
+    ],
+  },
+  {
+    id: 'frog',
+    title: 'Frog',
+    picture: 'frog',
+    kind: 'creature',
+    facts: [
+      { id: 'comes', column: 'needs', text: 'Comes to: the still end of a ditch.' },
+      { id: 'fears', column: 'needs', text: 'Fears: water running past its end.' },
+      { id: 'gives', column: 'gives', text: 'Gives: frog slick for each lanternfly it eats.' },
+      { id: 'proved', column: 'gives', text: 'Proved: it snaps any lanternfly that passes close.' },
+    ],
+  },
+  {
+    id: 'bee',
+    title: 'Bee',
+    picture: 'bee',
+    kind: 'creature',
+    facts: [
+      { id: 'comes', column: 'needs', text: 'Comes to: a box with three flowers near it.' },
+      { id: 'fears', column: 'needs', text: 'Fears: night, and a loud sound.' },
+      { id: 'gives', column: 'gives', text: 'Gives: honey and wax, a comb every third trip.' },
+      { id: 'proved', column: 'gives', text: 'Proved: a crop beside the flowers they visit grows faster.' },
+    ],
+  },
+  {
+    id: 'thistlehog',
+    title: 'Thistlehog',
+    picture: 'thistlehog-calmed',
+    kind: 'creature',
+    facts: [
+      { id: 'comes', column: 'needs', text: 'Comes to: thistles to graze, and any post on its way.' },
+      { id: 'fears', column: 'needs', text: 'Fears: a sudden noise. It bolts in a straight line.' },
+      { id: 'gives', column: 'gives', text: 'Gives: a quill at each post it scratches.' },
+      { id: 'proved', column: 'gives', text: 'Proved: bolting, it drops a quill at every post it brushes.' },
+    ],
+  },
+  {
+    id: 'rootsnare',
+    title: 'Rootsnare',
+    picture: 'rootsnare-calmed',
+    kind: 'creature',
+    facts: [
+      { id: 'comes', column: 'needs', text: 'Comes to: sunlight, and sleeps in it.' },
+      { id: 'fears', column: 'needs', text: 'Fears: nothing while it sleeps. Awake, it grabs what lies near.' },
+      { id: 'gives', column: 'gives', text: 'Gives: vine rope, a length for each it grew.' },
+      { id: 'proved', column: 'gives', text: 'Proved: it grows vine while it sleeps in sunlight, and lets go when it wakes.' },
+    ],
+  },
+  {
+    id: 'bramble',
+    title: 'Bramble',
+    picture: 'boar-calmed',
+    kind: 'creature',
+    facts: [
+      { id: 'comes', column: 'needs', text: 'Comes to: Wren, and the strip she walks him.' },
+      { id: 'fears', column: 'needs', text: 'Fears: nothing that has not hurt him.' },
+      { id: 'gives', column: 'gives', text: 'Gives: churned ground, old brass and tusk tips.' },
+      { id: 'proved', column: 'gives', text: 'Proved: fresh ground wears his tusks.' },
     ],
   },
   {
@@ -96,19 +185,17 @@ export const ALMANAC: readonly AlmanacPageDef[] = [
   {
     id: 'lanternfly',
     title: 'Lanternfly',
-    picture: 'lanternfly',
+    picture: 'lanternfly-world',
     kind: 'creature',
     facts: [
-      { id: 'needs', column: 'needs', text: 'Night, and water close by' },
-      { id: 'gives', column: 'gives', text: 'Its glow, gathered around a lit lamp' },
+      { id: 'comes', column: 'needs', text: 'Comes to: the nearest lit lamp, at night.' },
+      { id: 'fears', column: 'needs', text: 'Fears: nothing. A frog eats it.' },
+      { id: 'gives', column: 'gives', text: 'Gives: glow dust under each lamp it circles.' },
+      { id: 'proved', column: 'gives', text: 'Proved: every lamp takes a share of the flies.' },
     ],
   },
   person('tamsin', 'Tamsin', 'To see one plot kept', 'The Almanac, an axe and dry advice'),
   person('maren', 'Queen Maren', 'Bread for the winter', 'Thanks, and one good meal'),
-  person('odo', 'Odo', 'His oven lit before dawn', 'A river lamp for the festival'),
   person('gus', 'Gus', 'Rain', 'A hoe, a watering can and wheat seeds'),
-  person('mira', 'Mira', 'Something to measure', 'Your measurements, asked for or not'),
   person('wren', 'Keeper Wren', 'Every pet fed', 'A kind word, to your pet first'),
-  person('juniper', 'Juniper', 'Sweets', 'Secrets, for a price'),
-  person('brack', 'Brack', 'His river back', 'News from downriver'),
 ];

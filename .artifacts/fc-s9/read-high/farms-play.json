@@ -1,0 +1,73 @@
+{
+  "dist": "dist-fcs9-checked",
+  "quality": "high",
+  "rows": [
+    {
+      "build": "V1",
+      "got": 10,
+      "made": 10,
+      "found": {
+        "pips": 2,
+        "perMinute": 2,
+        "handsFree": false,
+        "living": true,
+        "good": "moss_fiber"
+      },
+      "tag": {
+        "id": "moss",
+        "name": "Mossling stones",
+        "sub": "· 2.0 a min",
+        "icon": true,
+        "pips": 2,
+        "totalPips": 3,
+        "handsFree": false,
+        "label": "Mossling stones: 2.0 Moss fiber a minute, 2 of 3 pips"
+      }
+    },
+    {
+      "build": "V2",
+      "got": 24,
+      "made": 24,
+      "found": {
+        "pips": 2,
+        "perMinute": 5.333333333333333,
+        "handsFree": true,
+        "living": true,
+        "good": "moss_fiber"
+      },
+      "tag": {
+        "id": "moss",
+        "name": "Mossling stones",
+        "sub": "· 5.3 a min",
+        "icon": true,
+        "pips": 2,
+        "totalPips": 3,
+        "handsFree": true,
+        "label": "Mossling stones: 5.3 Moss fiber a minute, 2 of 3 pips, hands-free"
+      }
+    },
+    {
+      "build": "V3",
+      "got": 51,
+      "made": 51,
+      "found": {
+        "pips": 3,
+        "perMinute": 10.333333333333334,
+        "handsFree": true,
+        "living": true,
+        "good": "moss_fiber"
+      },
+      "tag": {
+        "id": "moss",
+        "name": "Mossling stones",
+        "sub": "· 10 a min",
+        "icon": true,
+        "pips": 3,
+        "totalPips": 3,
+        "handsFree": true,
+        "label": "Mossling stones: 10 Moss fiber a minute, 3 of 3 pips, hands-free"
+      }
+    }
+  ],
+  "failures": 0
+}

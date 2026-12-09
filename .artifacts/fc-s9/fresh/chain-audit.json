@@ -1,0 +1,78 @@
+{
+  "status": "PASS",
+  "stages": [
+    {
+      "stage": "grant",
+      "runnerRevision": "30108fb3fbd59327c434a9af169088a3eef8d875",
+      "inputHash": null,
+      "outputPath": "fresh/grant/earned-landing.save.json",
+      "outputHash": "3c65522da297e3e6af1011d1d19c43f538f03cc21e4e9a94304e04ec29f0226e",
+      "status": "PASS",
+      "inputs": 237,
+      "debugClicks": 0,
+      "acceleratedWaits": 0
+    },
+    {
+      "stage": "night",
+      "runnerRevision": "30108fb3fbd59327c434a9af169088a3eef8d875",
+      "inputHash": "3c65522da297e3e6af1011d1d19c43f538f03cc21e4e9a94304e04ec29f0226e",
+      "outputPath": "fresh/night/earned-morning.save.json",
+      "outputHash": "94f0822fb72b3082f354cb04af0a7abb0144d0783709f0acdc5337c314c75803",
+      "status": "PASS",
+      "inputs": 2350,
+      "debugClicks": 0,
+      "acceleratedWaits": 0
+    },
+    {
+      "stage": "home",
+      "runnerRevision": "30108fb3fbd59327c434a9af169088a3eef8d875",
+      "inputHash": "94f0822fb72b3082f354cb04af0a7abb0144d0783709f0acdc5337c314c75803",
+      "outputPath": "fresh/home/earned-homestead.save.json",
+      "outputHash": "09c9e5ae6379fa026057e2a275b990b3046b91a0313ab8b1656b7516c58fed1f",
+      "status": "PASS",
+      "inputs": 4390,
+      "debugClicks": 0,
+      "acceleratedWaits": 0
+    },
+    {
+      "stage": "greywood",
+      "runnerRevision": "9812707d415d8e3c56f34c2490ed5d60f88501da",
+      "inputHash": "09c9e5ae6379fa026057e2a275b990b3046b91a0313ab8b1656b7516c58fed1f",
+      "outputPath": "fresh/greywood/earned-greywood.save.json",
+      "outputHash": "1a3c97cb2663b78d0af56b139a371d476d8f11bce899a9f8bbb560b2870e3fa4",
+      "status": "PASS",
+      "inputs": 2695,
+      "debugClicks": 0,
+      "acceleratedWaits": 0
+    },
+    {
+      "stage": "copper",
+      "runnerRevision": "d36783fd9430014bd6c47e39645ef38e2d416180",
+      "inputHash": "1a3c97cb2663b78d0af56b139a371d476d8f11bce899a9f8bbb560b2870e3fa4",
+      "outputPath": "fresh/copper-final/earned-copper.save.json",
+      "outputHash": "a7e1b7868ed18d299c211ce962d2e6eadb3b91f320e9bab67b9637f0a83f6cb1",
+      "status": "PASS",
+      "inputs": 9529,
+      "debugClicks": 0,
+      "acceleratedWaits": 3097
+    }
+  ],
+  "waits": {
+    "the thistlehog passes the earned post": {
+      "seconds": 13.6,
+      "wallMs": 22.59999942779541
+    },
+    "the fox eats the berries and digs a seed packet at its den": {
+      "seconds": 130.65,
+      "wallMs": 161.400000333786
+    },
+    "night comes to the earned carrot": {
+      "seconds": 671.5,
+      "wallMs": 851.399994134903
+    },
+    "ordinary night visitor at the home fence": {
+      "seconds": 2279.6,
+      "wallMs": 2790.89999628067
+    }
+  }
+}

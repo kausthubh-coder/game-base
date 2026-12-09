@@ -1,0 +1,55 @@
+{
+  "version": 1,
+  "mode": "human",
+  "seed": 7,
+  "size": "960x540",
+  "about": "docs/bugs/round-phone-dialogue-continue.md: a click (or tap) on Continue shows the rest of Hobb's first line, and the next one moves it on.",
+  "inputs": [
+    {
+      "type": "click",
+      "text": "Begin"
+    },
+    {
+      "type": "wait",
+      "ms": 1500
+    },
+    {
+      "type": "hold",
+      "key": "Escape",
+      "ms": 1400
+    },
+    {
+      "type": "check",
+      "path": "talk.npc",
+      "equals": "hobb",
+      "timeout": 15000
+    },
+    {
+      "type": "see",
+      "text": "empty stomach",
+      "timeout": 10000
+    },
+    {
+      "type": "click",
+      "text": "Continue"
+    },
+    {
+      "type": "wait",
+      "ms": 400
+    },
+    {
+      "type": "click",
+      "text": "Continue"
+    },
+    {
+      "type": "gone",
+      "text": "empty stomach",
+      "timeout": 3000
+    },
+    {
+      "type": "see",
+      "text": "Above your bunk",
+      "timeout": 5000
+    }
+  ]
+}

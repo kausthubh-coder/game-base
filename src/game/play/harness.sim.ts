@@ -15,6 +15,7 @@
 //   - The panels. Crafting is `crafting.make`, which is what the bag panel calls. Something listens to
 //     `placeables.onUse`, as the panels view does, so "E: Craft" shows at a workbench as it does in the game.
 
+import { pickAim } from '../trees/aim.sim.ts';
 import { install as installTrees } from '../trees/index.sim.ts';
 import { createBus, type GameEvent } from '../../engine/events.ts';
 import type { Vec3 } from '../../engine/types.ts';
@@ -42,7 +43,16 @@ import { install as installRegion } from '../region/index.sim.ts';
 import { install as installSprinklers } from '../sprinklers/index.sim.ts';
 import { install as installStory } from '../story/index.sim.ts';
 import { install as installTalk } from '../talk/index.sim.ts';
+import { install as installHall } from '../hall/index.sim.ts';
 import { install as installTime } from '../time/index.sim.ts';
+import { install as installBench } from '../bench/index.sim.ts';
+import { install as installFarms } from '../farms/index.sim.ts';
+import { install as installFights } from '../fights/index.sim.ts';
+import { install as installGoods } from '../goods/index.sim.ts';
+import { install as installMachines } from '../machines/index.sim.ts';
+import { install as installOpening } from '../opening/index.sim.ts';
+import { install as installRuins } from '../ruins/index.sim.ts';
+import { install as installSettlement } from '../settlement/index.sim.ts';
 
 /** The seeds the shell uses: the world's, and the kernel's for `game.random()`. */
 export const WORLD_SEED = 1;
@@ -80,8 +90,17 @@ export const INSTALLS: readonly (readonly [name: string, install: (kernel: Kerne
   ['almanac', installAlmanac],
   ['creatures', installCreatures],
   ['pets', installPets],
+  ['machines', installMachines],
+  ['farms', installFarms],
+  ['bench', installBench],
   ['people', installPeople],
+  ['settlement', installSettlement],
+  ['goods', installGoods],
   ['talk', installTalk],
+  ['hall', installHall],
+  ['fights', installFights],
+  ['ruins', installRuins],
+  ['opening', installOpening],
   ['quests', installQuests],
   ['story', installStory],
 ];
@@ -156,7 +175,7 @@ export interface Play {
   /**
    * What a ray from the hero's eyes hits: a block or a tree within reach, or null. `yaw` turns like a facing,
    * 0 north and clockwise seen from above. `pitch` is up from level, in radians. With `far` the ray goes on
-   * past the hero's reach, as the pointer does in build mode, and trees do not stop it.
+   * past the hero's reach, as the pointer does in build mode, and only block targets can start a stroke.
    */
   aim(yaw: number, pitch: number, far?: boolean): RayHit | null;
   /** One click on what the pointer is on, as `aim` gave it. */
@@ -347,12 +366,10 @@ function build(save: PlaySave | null, options: PlayOptions): Play {
       eye.x = player.pos.x; eye.y = player.pos.y + EYE_HEIGHT; eye.z = player.pos.z;
       const hit = emptyHit();
       const max = far ? FAR_AIM : REACH;
-      const onBlock = world.raycast(eye.x, eye.y, eye.z, ray.x, ray.y, ray.z, max, hit);
-      const onTree = sys.trees.raycast(eye, ray, onBlock ? hit.distance : max, hit);
-      // In build mode a tree in front of the ground is nowhere to build.
-      if (far) return onBlock && !onTree ? hit : null;
-      if (!onBlock && !onTree) return null;
-      const tree = sys.trees.at(hit.x, hit.y, hit.z);
+      const target = pickAim(world, sys, eye, ray, max, hit);
+      if (far) return target === 'block' ? hit : null;
+      if (!target) return null;
+      const tree = target === 'tree' && sys.trees.at(hit.x, hit.y, hit.z);
       const away = tree
         ? reachDistance(player, tree.box.x0, tree.box.y0, tree.box.z0, tree.box.x1, tree.box.y1, tree.box.z1)
         : reachDistance(player, hit.x, hit.y, hit.z, hit.x + 1, hit.y + 1, hit.z + 1);

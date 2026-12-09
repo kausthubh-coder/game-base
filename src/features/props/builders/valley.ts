@@ -1,5 +1,6 @@
 // Pastoral valley pieces. All geometry merges into the shared instanced prop material.
 import type * as THREE from 'three';
+import { timber } from '../arch.ts';
 import { P, RAMP } from '../palette.ts';
 import { Shape } from '../shape.ts';
 
@@ -19,13 +20,55 @@ export function pastureFence(): THREE.BufferGeometry {
 /** A three-block stream span. Deck runs along z; caller provides collision. */
 export function footbridge(): THREE.BufferGeometry {
   const s = new Shape(1303);
-  for (const x of [-.6, .6]) s.box(x, 0, 0, .16, .24, 3.2, P.timber);
-  for (let i = 0; i < 8; i++) s.box(0, .24, -1.4 + i * .4, 1.5, .12, .38, i % 2 ? P.plank : P.plankLight);
-  for (const x of [-.7, .7]) {
-    for (const z of [-1.4, 1.4]) s.box(x, .36, z, .14, .95, .14, P.timber);
-    s.box(x, 1.15, 0, .14, .14, 3.1, P.plankLight);
+  const grain = { skin: 'grain' } as const;
+  for (const x of [-.6, .6]) s.box(x, .13, 0, .20, .14, 3.2, P.timber, grain);
+  for (let i = 0; i < 8; i++) {
+    const z = -1.4 + i * .4;
+    s.box(0, .27, z, 1.5, .11, .385, i % 3 === 0 ? P.plankLight : P.plankPale, grain);
+  }
+  for (const z of [-1.38, 1.38]) {
+    s.box(0, 0, z, 1.54, .14, .27, P.timber, grain);
+    for (const x of [-.72, .72]) {
+      s.box(x, .06, z, .18, 1.17, .18, P.plank, grain);
+      timber(s, [x, .45, z], [x, .93, z * .48], .085, P.plankLight);
+    }
+  }
+  for (const x of [-.72, .72]) {
+    s.box(x, .91, 0, .10, .10, 2.85, P.plankDark, grain);
+    s.box(x, 1.22, 0, .20, .11, 3.1, P.plankLight, grain);
   }
   s.shadowBox(0, .2, 0, 1.5, .2, 3.2);
+  return s.done();
+}
+
+/** The town road's timberwork. The existing plank voxels carry the player.
+ * Local zero is the walking height. Each pile is cut to the bed at its foot. */
+export function townCrossing(length: number, width: number, bed: (x: number, z: number) => number) {
+  const s = new Shape(1313), half = length / 2, edge = width / 2;
+  const boards = Math.ceil(length / .36), pitch = length / boards;
+  const grain = { skin: 'grain' } as const;
+  const tones = [P.plank, P.plankPale, P.plankLight, P.plankPale];
+  for (let i = 0; i < boards; i++) {
+    s.box(0, -.14, -half + (i + .5) * pitch, width, .165, pitch - .018, tones[Math.floor(s.r() * tones.length)]!, grain);
+  }
+  const bays = Math.ceil(length / 4), bay = (length - .5) / bays;
+  for (const sign of [-1, 1]) {
+    const x = sign * (edge - .16);
+    s.box(sign * edge, -.99, 0, .19, .85, length, P.timber, grain);
+    for (const y of [.46, .94]) s.box(x, y, 0, .16, .14, length - .34, P.plankLight, grain);
+    for (let i = 0; i <= bays; i++) {
+      const z = -half + .25 + i * bay;
+      const foot = Math.min(-1, bed(x, z) - .3);
+      s.box(x, foot, z, .31, 1.17 - foot, .32, P.plank, grain);
+      s.box(x, 1.13, z, .36, .08, .37, P.plankLight, grain);
+      if (sign > 0) s.box(0, -1.20, z, width + .14, .32, .36, P.timber, grain);
+      if (i < bays) {
+        const knee = Math.max(foot, -2.1);
+        timber(s, [x, knee, z], [x, -.82, z + .3 * bay], .18, P.plankDark);
+        timber(s, [x, -.82, z + .7 * bay], [x, Math.max(-2.1, bed(x, z + bay)), z + bay], .18, P.plankDark);
+      }
+    }
+  }
   return s.done();
 }
 

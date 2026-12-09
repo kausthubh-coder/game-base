@@ -1,0 +1,7 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>Farm ground and water</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#b9c6a8;font:15px system-ui;color:#293423}canvas{width:100vw;height:100dvh;display:block}
+form{position:fixed;left:1rem;bottom:1rem;display:flex;gap:.6rem;align-items:center;padding:.6rem .8rem;border-radius:.4rem;background:#fff9e9ef}
+[hidden]{display:none}select,button{font:inherit;color:inherit} @media(max-width:550px){form{flex-wrap:wrap;right:1rem}}
+</style></head><body><canvas aria-label="The homestead farm"></canvas><form><select aria-label="Farm state" id="state"></select><select aria-label="Graphics" id="quality"></select><button type="button" id="replay">Replay</button><label><input type="checkbox" id="night"> Night</label></form><script type="module" src="./main.ts"></script></body></html>

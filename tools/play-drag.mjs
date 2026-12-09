@@ -4,24 +4,26 @@
 // The 2.5D camera glides to the nearest quarter when let go, and on Smooth stays where it was let go. Then the Mouse
 // setting: Lock to turn takes the mouse on a click, as Genshin does, and Drag to turn gives it back. In first person
 // a panel gives the mouse back and takes it again when closed by its key or its close button, not after Esc or Alt.
-//   bun tools/play-drag.mjs [--port 5391] [--dist dist-drag] [--no-build] [--shots <folder>]
+//   bun tools/play-drag.mjs [--port 5391] [--dist <folder> [--no-build]] [--shots <folder>]
 // With --shots it writes before, mid-drag and after frames at the spawn and the town square, the 2.5D view at a
 // quarter turn and between two, and the Settings rows, at 1440 by 900. This Mac draws WebGL in software, so it
 // checks what the game does and draws, never how fast, and never how a real mouse feels.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const root = resolve(import.meta.dirname, '..');
 const PORT = Number(opt('port', process.env.PLAY_PORT || '5391'));
-const dist = opt('dist', 'dist-drag');
+// Without --dist it serves the checkout's shared build (tools/lib/build.mjs), built only when the source changed.
+const dist = opt('dist', null) ?? await sharedBuild();
 const shots = opt('shots', null);
 if (shots) mkdirSync(resolve(shots), { recursive: true });
 
-if (!args.includes('--no-build')) {
+if (opt('dist', null) && !args.includes('--no-build')) {
   const build = spawnSync('bun', ['x', 'vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
   if (build.status !== 0) { console.error(`FAIL: the build into ${dist}`); process.exit(1); }
 }
@@ -92,9 +94,13 @@ try {
   await page.goto(`http://127.0.0.1:${PORT}/?quality=medium`, { waitUntil: 'load' });
   await page.waitForSelector('[data-key="title:new"]');
   await page.click('[data-key="title:new"]');
-  await page.waitForSelector('.st-cinema:not([hidden]) [data-key="opening:skip"]', { timeout: 30000 });
+  await page.waitForSelector('.st-film:not([hidden]) [data-key="opening:skip"]', { timeout: 30000 });
   await page.click('[data-key="opening:skip"]');
   await page.waitForFunction(() => window.__game.started && !window.__game.view.game.player.busy && !window.__game.view.paused);
+  // The story opens grant day's first scene a moment after the film. Clicked through, as a player would.
+  await page.waitForFunction(() => window.__game.view.game.systems.talk?.active, null, { timeout: 6000 }).catch(() => {});
+  await game(() => window.__game.talkThrough());
+  await page.waitForFunction(() => !window.__game.view.game.player.busy && !window.__game.view.paused);
 
   /** Stands the hero at a place at noon with planks in hand, the land drawn. */
   async function standAt(place) {
@@ -243,7 +249,7 @@ try {
   await page.locator('.gu-panel-pause button', { hasText: 'Settings' }).click();
   await page.waitForSelector('input[name="gu-mouse"]');
   const rows = await game(() => [...document.querySelectorAll('.gu-settings-view legend')].map((e) => e.textContent));
-  check('Settings: the View section has Camera, Mouse, 2.5D turning and Characters', rows.join() === 'Camera,Mouse,2.5D turning,Characters', rows.join(', '));
+  check('Settings: View offers only Camera, Mouse and 2.5D turning', rows.join() === 'Camera,Mouse,2.5D turning', rows.join(', '));
   check('Settings: Drag to turn and Quarter turns are picked', await page.locator('input[name="gu-mouse"][value="drag"]').isChecked() && await page.locator('input[name="gu-tiltTurn"][value="quarter"]').isChecked());
   await page.locator('input[name="gu-tiltTurn"][value="smooth"]').check();
   check('Settings: 2.5D turning Smooth applies at once', (await game(() => window.__game.view.settings.tiltTurn)) === 'smooth');

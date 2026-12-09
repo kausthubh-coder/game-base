@@ -17,6 +17,14 @@ const STYLE = /* css */ `
 .ui-book .gu-prompt { bottom: var(--ui-hud-clear) !important; }
 /* Under an open panel or the full map nothing could be read, so the hints and the toasts step out. */
 .ui-book.ui-covered .gu-top, .ui-book.ui-covered .gu-toasts { visibility: hidden; }
+/* Storage pauses with its own overlay. Give the live Almanac note a row above the scrollable panel. */
+.ui-book:has([data-panel="storehouse"]) .gu-top:has(.gu-note:not([hidden])) {
+  top: 8px; left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100% - 16px);
+}
+.ui-book:has(.gu-top:not(.gu-held) .gu-note:not([hidden])) [data-panel="storehouse"] {
+  top: 64px; grid-template-rows: minmax(0, 1fr);
+}
+.ui-book [data-panel="storehouse"] .fm-panel { box-sizing: border-box; }
 /* Toasts keep the bottom left corner. While someone talks they sit above the dialogue box. */
 .ui-book.ui-talking .gu-toasts { bottom: var(--ui-talk-clear); }
 /* Narrower than this, a long toast would reach the quick slots: it goes above them. */
@@ -31,6 +39,10 @@ const STYLE = /* css */ `
 }
 /* A phone held upright: the hint and the Almanac's note share the strip beside the minimap, so both are set smaller to end above the tracker. */
 @container gu (width < 560px) {
+  .ui-book .gu-toasts { width: calc(100% - 32px); min-width: 0; }
+  .ui-book .gu-toast { box-sizing: border-box; min-width: 0; max-width: 100%; }
+  .ui-book .gu-toast-text { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+  .ui-book .gu-toast > .gu-pic, .ui-book .gu-toast-count { flex: none; }
   .ui-book .gu-top { left: 8px; top: 8px; gap: 6px; width: calc(100% - 156px); }
   .ui-book .gu-hint { padding-left: 12px; }
   .ui-book .gu-hint-text { font-size: 14px; line-height: 1.35; }
@@ -47,7 +59,7 @@ export function install(view: GameView): void {
   game.events.on('item.gained', ({ id, count }) => {
     // With the bag or the Make panel open, the new thing is already in front of the player.
     if (!view.started || book.panel === 'bag' || book.panel === 'make') return;
-    let name = id, icon = id;
+    let name: string = id, icon: string = id;
     try {
       const def = book.sys.items?.get(id);
       if (def) { name = def.name; icon = def.icon; }

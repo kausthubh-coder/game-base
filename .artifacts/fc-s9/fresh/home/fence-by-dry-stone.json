@@ -1,0 +1,19 @@
+{
+  "seconds": 20.288,
+  "tile": {
+    "x": 10,
+    "z": -232,
+    "h": 21,
+    "surface": "stone",
+    "water": "dry",
+    "light": "none",
+    "flow": null,
+    "moss": 0,
+    "soil": "none",
+    "part": "none",
+    "plant": "none",
+    "stage": 0
+  },
+  "flags": {},
+  "penDone": false
+}

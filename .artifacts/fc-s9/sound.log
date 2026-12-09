@@ -1,0 +1,6 @@
+Chrome renderer: ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+control: a context made with no input is suspended
+ok   loaded: input at 1619 ms, engine in at 1619 ms, contexts ["running"], peak -8.1 dBFS, heard at 1779 ms
+ok   early: input at 1558 ms, engine in at 7612 ms, contexts ["running"], peak -7.6 dBFS, heard at 7762 ms
+ok   key: input at 1570 ms, engine in at 7623 ms, contexts ["running"], peak -7.1 dBFS, heard at 7762 ms
+PASS

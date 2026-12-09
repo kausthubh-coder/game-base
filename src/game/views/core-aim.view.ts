@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { BLOCKS } from '../../content/blocks.ts';
 import { SOLID } from '../../features/world/chunk.sim.ts';
+import { treeAtHit } from '../trees/aim.sim.ts';
 import { findTree, type TreeRules } from '../actions/tree.sim.ts';
 import type { Placed, Systems, TreeBox } from '../api.sim.ts';
 import { FELLING } from '../content/drops.ts';
@@ -108,7 +109,7 @@ export function install(view: GameView): void {
         station.x1 = placed.x + sx; station.y1 = placed.y + sy; station.z1 = placed.z + sz;
       }
       // A model tree is found by the trees system, a block tree by its logs.
-      box = onStation ? station : game.systems.trees?.at(aim.x, aim.y, aim.z)?.box
+      box = onStation ? station : treeAtHit(sys.trees, aim)?.box
         ?? (LOG[id] || (axe && LEAF[id]) ? findTree(view.world.sim, aim.x, aim.y, aim.z, RULES)?.box ?? null : null);
     }
     const breaking = game.systems.actions?.breaking() ?? null;

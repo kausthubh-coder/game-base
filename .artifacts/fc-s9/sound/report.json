@@ -1,0 +1,1309 @@
+{
+  "dist": "dist-fcs9e",
+  "delay": 6000,
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+  "cases": [
+    {
+      "kind": "loaded",
+      "input": "click 60,700",
+      "inputAt": 1619,
+      "engineAsked": 2,
+      "engineArrived": 2,
+      "arrivedAt": 1619,
+      "before": {
+        "contexts": [],
+        "taps": 0,
+        "db": null,
+        "title": true,
+        "ms": 1535
+      },
+      "heard": {
+        "contexts": [
+          "running"
+        ],
+        "taps": 1,
+        "db": -18.788811586884833,
+        "title": true,
+        "ms": 1779
+      },
+      "peakDb": -8.1,
+      "game": {
+        "sound": true
+      },
+      "errors": [],
+      "samples": [
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -18.788811586884833,
+          "title": true,
+          "ms": 1779
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -15.370591804247052,
+          "title": true,
+          "ms": 2011
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.699079855048721,
+          "title": true,
+          "ms": 2262
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.1050575583474,
+          "title": true,
+          "ms": 2512
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.19779289172398,
+          "title": true,
+          "ms": 2762
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.60524308233989,
+          "title": true,
+          "ms": 3013
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.277429399917128,
+          "title": true,
+          "ms": 3264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.496963554346364,
+          "title": true,
+          "ms": 3515
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.673033433348873,
+          "title": true,
+          "ms": 3765
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.051997849761545,
+          "title": true,
+          "ms": 4013
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.327667964265977,
+          "title": true,
+          "ms": 4267
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -15.130193411823644,
+          "title": true,
+          "ms": 4512
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.600630654691672,
+          "title": true,
+          "ms": 4764
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.530302816867804,
+          "title": true,
+          "ms": 5013
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.942293490342744,
+          "title": true,
+          "ms": 5263
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.365304505873688,
+          "title": true,
+          "ms": 5514
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.712686438364006,
+          "title": true,
+          "ms": 5762
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.60519873895058,
+          "title": true,
+          "ms": 6013
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -14.074381105469305,
+          "title": true,
+          "ms": 6263
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.631664685593556,
+          "title": true,
+          "ms": 6512
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.664119164035084,
+          "title": true,
+          "ms": 6763
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.422351060595226,
+          "title": true,
+          "ms": 7014
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.064820432671812,
+          "title": true,
+          "ms": 7264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.776915083255997,
+          "title": true,
+          "ms": 7513
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.149971249825548,
+          "title": true,
+          "ms": 7763
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.47124793069605,
+          "title": true,
+          "ms": 8014
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.451296062220875,
+          "title": true,
+          "ms": 8266
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -18.263450654636536,
+          "title": true,
+          "ms": 8516
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.76173074074812,
+          "title": true,
+          "ms": 8764
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.473745401967628,
+          "title": true,
+          "ms": 9015
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.934895633459696,
+          "title": true,
+          "ms": 9262
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.03874307791677,
+          "title": true,
+          "ms": 9513
+        }
+      ]
+    },
+    {
+      "kind": "early",
+      "input": "click 60,700",
+      "inputAt": 1558,
+      "engineAsked": 2,
+      "engineArrived": 2,
+      "arrivedAt": 7612,
+      "before": {
+        "contexts": [],
+        "taps": 0,
+        "db": null,
+        "title": true,
+        "ms": 1519
+      },
+      "heard": {
+        "contexts": [
+          "running"
+        ],
+        "taps": 1,
+        "db": -19.513303706365104,
+        "title": true,
+        "ms": 7762
+      },
+      "peakDb": -7.6,
+      "game": {
+        "sound": true
+      },
+      "errors": [],
+      "samples": [
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 1774
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2010
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2264
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2513
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2761
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3011
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3265
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3512
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3764
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4011
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4262
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4514
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4762
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5013
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5263
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5514
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5762
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6011
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6264
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6511
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6762
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 7012
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 7263
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 7514
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -19.513303706365104,
+          "title": true,
+          "ms": 7762
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -14.28483555184057,
+          "title": true,
+          "ms": 8012
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.310187440763961,
+          "title": true,
+          "ms": 8263
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.58962417684272,
+          "title": true,
+          "ms": 8513
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -14.06637659522711,
+          "title": true,
+          "ms": 8764
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.080831438258304,
+          "title": true,
+          "ms": 9015
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.336866683410946,
+          "title": true,
+          "ms": 9265
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.39286999850853,
+          "title": true,
+          "ms": 9509
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.433388641004155,
+          "title": true,
+          "ms": 9765
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -7.58412993664318,
+          "title": true,
+          "ms": 10012
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.688586244006334,
+          "title": true,
+          "ms": 10263
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.384449810442941,
+          "title": true,
+          "ms": 10513
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.31017668235462,
+          "title": true,
+          "ms": 10759
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.821366355918224,
+          "title": true,
+          "ms": 11010
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.735903966394211,
+          "title": true,
+          "ms": 11264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.049196992480564,
+          "title": true,
+          "ms": 11515
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.104431932260983,
+          "title": true,
+          "ms": 11763
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -14.50757887461963,
+          "title": true,
+          "ms": 12012
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.05380354742362,
+          "title": true,
+          "ms": 12263
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.021003340383212,
+          "title": true,
+          "ms": 12511
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.1217273217858,
+          "title": true,
+          "ms": 12760
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.089901242188322,
+          "title": true,
+          "ms": 13014
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.88487424300775,
+          "title": true,
+          "ms": 13264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.597766278969505,
+          "title": true,
+          "ms": 13513
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.240804647785362,
+          "title": true,
+          "ms": 13763
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.488541848595853,
+          "title": true,
+          "ms": 14013
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.831266707273668,
+          "title": true,
+          "ms": 14264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -17.721750575200716,
+          "title": true,
+          "ms": 14514
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.444091538774536,
+          "title": true,
+          "ms": 14765
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.445456976609881,
+          "title": true,
+          "ms": 15010
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.194408859871142,
+          "title": true,
+          "ms": 15264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.551993064780431,
+          "title": true,
+          "ms": 15514
+        }
+      ]
+    },
+    {
+      "kind": "key",
+      "input": "press KeyW",
+      "inputAt": 1570,
+      "engineAsked": 2,
+      "engineArrived": 2,
+      "arrivedAt": 7623,
+      "before": {
+        "contexts": [],
+        "taps": 0,
+        "db": null,
+        "title": true,
+        "ms": 1497
+      },
+      "heard": {
+        "contexts": [
+          "running"
+        ],
+        "taps": 1,
+        "db": -25.176795153396156,
+        "title": true,
+        "ms": 7762
+      },
+      "peakDb": -7.1,
+      "game": {
+        "sound": true
+      },
+      "errors": [],
+      "samples": [
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 1597
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 1760
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2033
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2263
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2512
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 2763
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3012
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3263
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3513
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 3761
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4014
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4263
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4514
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 4764
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5011
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5265
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5514
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 5764
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6014
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6263
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6513
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 6761
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 7013
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 7264
+        },
+        {
+          "contexts": [],
+          "taps": 0,
+          "db": null,
+          "title": true,
+          "ms": 7514
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -25.176795153396156,
+          "title": true,
+          "ms": 7762
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -15.038017318586869,
+          "title": true,
+          "ms": 8013
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -14.517239872209785,
+          "title": true,
+          "ms": 8263
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.05457379765649,
+          "title": true,
+          "ms": 8511
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -14.986916868419723,
+          "title": true,
+          "ms": 8762
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.602839070959174,
+          "title": true,
+          "ms": 9011
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -7.100040771422529,
+          "title": true,
+          "ms": 9262
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.848726644206145,
+          "title": true,
+          "ms": 9511
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.0372515383361,
+          "title": true,
+          "ms": 9763
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -7.498760503639257,
+          "title": true,
+          "ms": 10015
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.497197365902569,
+          "title": true,
+          "ms": 10264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.770351140394098,
+          "title": true,
+          "ms": 10512
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.855303929321046,
+          "title": true,
+          "ms": 10765
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.627423329076885,
+          "title": true,
+          "ms": 11011
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.03982525710535,
+          "title": true,
+          "ms": 11265
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.894693586967586,
+          "title": true,
+          "ms": 11515
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.439713017214698,
+          "title": true,
+          "ms": 11763
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.632772025484932,
+          "title": true,
+          "ms": 12014
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -13.819241372309282,
+          "title": true,
+          "ms": 12266
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.95935915243251,
+          "title": true,
+          "ms": 12511
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.149493551616954,
+          "title": true,
+          "ms": 12760
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.442253589677161,
+          "title": true,
+          "ms": 13011
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.080910491840822,
+          "title": true,
+          "ms": 13262
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.50710768022968,
+          "title": true,
+          "ms": 13513
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -9.876768438977198,
+          "title": true,
+          "ms": 13762
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.856368620749066,
+          "title": true,
+          "ms": 14014
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -10.714948244415801,
+          "title": true,
+          "ms": 14263
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -14.36451374408083,
+          "title": true,
+          "ms": 14513
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.522380209927121,
+          "title": true,
+          "ms": 14763
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -8.170549302209016,
+          "title": true,
+          "ms": 15014
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -11.177142540716344,
+          "title": true,
+          "ms": 15264
+        },
+        {
+          "contexts": [
+            "running"
+          ],
+          "taps": 1,
+          "db": -12.653445596380857,
+          "title": true,
+          "ms": 15514
+        }
+      ]
+    }
+  ],
+  "control": "suspended",
+  "failures": 0
+}

@@ -1,0 +1,64 @@
+bun test v1.4.4 (38afee6c8)
+
+tools/workflow/gallery-shot-ray.test.mjs:
+(pass) recorded rootsnare vine ray is blocked before attack [0.20ms]
+(pass) moving around the tree opens the same target ray [0.04ms]
+(pass) obstacles beyond the target do not prevent a shot [0.03ms]
+
+tools/workflow/chapter-cli.test.mjs:
+(pass) the chapter command rejects incomplete acceptance and records a completed adapter run [140.36ms]
+
+tools/workflow/firstnight-input.test.mjs:
+(pass) the hold follows the camera and releases as soon as the requested block is gone [0.43ms]
+(pass) another block under the pointer is released before aim is reacquired [0.08ms]
+(pass) the initial press requires the exact target, and errors still release the button [0.12ms]
+
+tools/workflow/verify.test.mjs:
+(pass) a failed browser replay still stops its server before later verification [45.13ms]
+(pass) successful verification does not stop an already closed session again [25.71ms]
+
+tools/workflow/workflow.test.mjs:
+(pass) a framing failure stops replay and preserves the earned checkpoint and failed report [1.26ms]
+(pass) omitting presentation cannot pass preflight [0.47ms]
+(pass) acceptance requires a replay and unchanged evidence for every requirement [1.31ms]
+(pass) a completed attempt keeps a checkpoint hash and accepts only after verified steps and evidence [1.08ms]
+(pass) a failed replay is recorded and cannot be accepted [0.61ms]
+(pass) changing the input checkpoint or recorded evidence invalidates acceptance [0.86ms]
+(pass) replay cannot reach a target on another floor or interact out of authored reach [0.33ms]
+
+tools/workflow/copper-camp-route.test.mjs:
+(pass) original home keeps every leg outside the authored tent and reaches the original tolerance [0.34ms]
+(pass) Dax escort keeps every leg outside the authored tent and reaches the original tolerance [0.16ms]
+(pass) west failed position keeps every leg outside the authored tent and reaches the original tolerance [0.04ms]
+(pass) west visitor keeps every leg outside the authored tent and reaches the original tolerance [0.04ms]
+(pass) moving Dax west keeps every leg outside the authored tent and reaches the original tolerance [0.02ms]
+(pass) east from west visitor keeps every leg outside the authored tent and reaches the original tolerance [0.03ms]
+(pass) watch to yard keeps every leg outside the authored tent and reaches the original tolerance [0.03ms]
+(pass) bench home keeps every leg outside the authored tent and reaches the original tolerance [0.02ms]
+(pass) the real fallback interior grid nodes are rejected [0.03ms]
+(pass) an unreachable final point fails rather than widening arrival [0.03ms]
+(pass) an already reached clear goal needs no movement [0.01ms]
+
+tools/workflow/dialogue-capture.test.mjs:
+(pass) a film line is captured after rendering before a camera settle could advance it [0.15ms]
+(pass) ordinary talk still settles and uses the rendered observation [0.07ms]
+(pass) a line that changes during rendering and a missed automatic line both fail [0.15ms]
+
+tools/workflow/formal-sync.test.mjs:
+(pass) a passing old proof cannot hide edits to covered code [186.53ms]
+
+tools/workflow/replay-realtime.test.mjs:
+(pass) earned movement never advances simulation and rejects a stationary wrong floor [21.85ms]
+(pass) earned movement rejects no progress, and succeeds only at actual arrival [26.86ms]
+(pass) earned action awaits aim, press and asynchronous completion, rejecting false and out of reach [0.88ms]
+(pass) authored route legs bypass partial replanning while still requiring actual height and arrival [26.88ms]
+
+tools/workflow/checkout.test.mjs:
+(pass) idle worktrees reserve different ports and reruns keep the reservation [5.12ms]
+(pass) setup rejects production values and tokens without printing them [0.17ms]
+(pass) browser selection uses matching cached Chromium on Linux and respects an explicit path [0.18ms]
+
+ 38 pass
+ 0 fail
+ 766 expect() calls
+Ran 38 tests across 10 files. [1063.00ms]

@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "mode": "human",
+  "seed": 7,
+  "size": "960x540",
+  "about": "docs/bugs/round-phone-hold-to-skip.md: pressing and holding the Hold to skip pill fills its ring and ends the opening while still held.",
+  "inputs": [
+    { "type": "click", "text": "Begin" },
+    { "type": "wait", "ms": 600 },
+    { "type": "move", "x": 880, "y": 489 },
+    { "type": "see", "text": "Hold to skip", "timeout": 5000 },
+    { "type": "mouseDown" },
+    { "type": "gone", "text": "Hold to skip", "timeout": 3000 },
+    { "type": "mouseUp" },
+    { "type": "check", "path": "talk.npc", "equals": "hobb", "timeout": 15000 }
+  ]
+}

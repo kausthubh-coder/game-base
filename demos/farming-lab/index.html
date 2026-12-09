@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <link rel="icon" href="data:,">
+  <meta name="theme-color" content="#272b32"><title>Farming Lab · Game Base</title>
+</head>
+<body class="ui-book">
+  <main>
+    <header>
+      <h1>Farming Lab</h1>
+      <div class="designs"><label for="layout">Farm</label>
+        <select id="layout"></select>
+        <span class="builds" role="group" aria-label="Reference builds">
+          <button id="restart" type="button" title="The meadow as it starts, unbuilt">Reset</button>
+          <button type="button" data-build="V1" title="The first build, played as its strokes">V1</button>
+          <button type="button" data-build="V2" title="The better build">V2</button>
+          <button type="button" data-build="V3" title="The engineered build">V3</button>
+        </span>
+        <label for="dial">Sun</label>
+        <select id="dial"><option value="day">Day</option><option value="night">Night</option><option value="cycle">Cycle</option></select>
+        <label for="quality">Graphics</label><select id="quality" aria-label="Graphics"></select>
+        <button id="speed" type="button" aria-pressed="false" title="Run the meadow four times as fast">4×</button>
+      </div>
+    </header>
+    <!-- biome-ignore lint/a11y/noNoninteractiveTabindex: The meadow accepts arrow keys and Enter as its keyboard build controls. -->
+    <div id="scene" role="application" tabindex="0" aria-label="Editable meadow. Use arrow keys to inspect tiles and Enter to use your tool.">
+      <div class="objective"><h2 id="objective">Farming Lab</h2><p id="instruction"></p></div>
+      <div id="tags" aria-hidden="true"></div>
+      <div id="focus-tile" hidden></div>
+      <output id="feedback" hidden></output>
+    </div>
+    <section id="workbench" aria-label="Meadow tools">
+      <div class="readings"><div><strong id="subject"></strong><span id="conditions"></span></div>
+        <output id="counts"></output>
+      </div>
+      <div id="tools" role="group" aria-label="Placement tools"></div>
+      <div class="foot"><span id="tool-help"></span><span id="thought"></span></div>
+    </section>
+  </main>
+  <dialog id="confirm-reset"><form method="dialog"><h2>Load this build?</h2><p>This replaces your edits in this meadow.</p><button value="cancel" autofocus>Keep playing</button> <button value="reset">Load it</button></form></dialog>
+  <script type="module" src="./main.ui.ts"></script>
+</body></html>

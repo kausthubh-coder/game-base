@@ -1,0 +1,227 @@
+{
+  "tiles": [
+    {
+      "mark": "T1",
+      "x": 0,
+      "z": -230,
+      "surface": "grass",
+      "water": "dry",
+      "light": "sun",
+      "moss": 0,
+      "soil": "none",
+      "part": "none",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    },
+    {
+      "mark": "T2",
+      "x": 4,
+      "z": -230,
+      "surface": "stone",
+      "water": "dry",
+      "light": "none",
+      "moss": 0,
+      "soil": "none",
+      "part": "none",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    },
+    {
+      "mark": "T3",
+      "x": 5,
+      "z": -230,
+      "surface": "stone",
+      "water": "damp",
+      "light": "none",
+      "moss": 1,
+      "soil": "none",
+      "part": "none",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    },
+    {
+      "mark": "T4",
+      "x": 5,
+      "z": -229,
+      "surface": "stone",
+      "water": "damp",
+      "light": "none",
+      "moss": 1,
+      "soil": "none",
+      "part": "none",
+      "plant": "none",
+      "stage": 0,
+      "goods": [
+        "moss_fiber"
+      ]
+    },
+    {
+      "mark": "T5",
+      "x": 6,
+      "z": -230,
+      "surface": "spring",
+      "water": "wet",
+      "light": "sun",
+      "moss": 0,
+      "soil": "none",
+      "part": "none",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    },
+    {
+      "mark": "T6",
+      "x": 6,
+      "z": -228,
+      "surface": "grass",
+      "water": "damp",
+      "light": "sun",
+      "moss": 0,
+      "soil": "none",
+      "part": "none",
+      "plant": "reeds",
+      "stage": 1,
+      "goods": []
+    },
+    {
+      "mark": "T7",
+      "x": 7,
+      "z": -234,
+      "surface": "grass",
+      "water": "dry",
+      "light": "none",
+      "moss": 0,
+      "soil": "none",
+      "part": "chest",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    },
+    {
+      "mark": "T8",
+      "x": 8,
+      "z": -233,
+      "surface": "grass",
+      "water": "damp",
+      "light": "none",
+      "moss": 0,
+      "soil": "none",
+      "part": "none",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    },
+    {
+      "mark": "T9",
+      "x": 8,
+      "z": -230,
+      "surface": "grass",
+      "water": "damp",
+      "light": "sun",
+      "moss": 0,
+      "soil": "none",
+      "part": "chest",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    },
+    {
+      "mark": "T10",
+      "x": 8,
+      "z": -229,
+      "surface": "ditch",
+      "water": "wet",
+      "light": "sun",
+      "moss": 0,
+      "soil": "none",
+      "part": "none",
+      "plant": "none",
+      "stage": 0,
+      "goods": []
+    }
+  ],
+  "creatures": [
+    {
+      "mark": "C1",
+      "kind": "mossling",
+      "state": "blocked",
+      "lacks": "",
+      "meter": 1,
+      "x": 6,
+      "z": -231,
+      "at": {
+        "x": 645.0718738957389,
+        "y": 162.27375155809824
+      }
+    },
+    {
+      "mark": "C2",
+      "kind": "frog",
+      "state": "seek",
+      "lacks": "a still ditch end",
+      "meter": 0,
+      "x": 18,
+      "z": -229,
+      "at": {
+        "x": 1109.5470142568506,
+        "y": 487.51403516362177
+      }
+    },
+    {
+      "mark": "C3",
+      "kind": "mossling",
+      "state": "blocked",
+      "lacks": "",
+      "meter": 1,
+      "x": 5,
+      "z": -229,
+      "at": {
+        "x": 529.0917841865737,
+        "y": 181.13427366039645
+      }
+    },
+    {
+      "mark": "C4",
+      "kind": "mossling",
+      "state": "rest",
+      "lacks": "",
+      "meter": 0.13,
+      "x": 10,
+      "z": -232,
+      "at": {
+        "x": 841.4959912998968,
+        "y": 220.54193037958274
+      }
+    },
+    {
+      "mark": "C5",
+      "kind": "frog",
+      "state": "seek",
+      "lacks": "a still ditch end",
+      "meter": 0,
+      "x": 11,
+      "z": -231,
+      "at": {
+        "x": 846.3656797497626,
+        "y": 262.3711374381527
+      }
+    }
+  ],
+  "kinds": [
+    "grass/dry/none/none//",
+    "stone/dry/none/none//",
+    "stone/damp/none/none/moss/",
+    "stone/damp/none/none/moss/good",
+    "spring/wet/none/none//",
+    "grass/damp/none/reeds//",
+    "grass/dry/chest/none//",
+    "grass/damp/none/none//",
+    "grass/damp/chest/none//",
+    "ditch/wet/none/none//",
+    "soil/damp/none/none//",
+    "soil/dry/none/none//"
+  ]
+}

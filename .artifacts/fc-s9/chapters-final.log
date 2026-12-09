@@ -1,0 +1,57 @@
+bun test v1.4.4 (38afee6c8)
+
+tools/chapters/seed-vault-lifecycle.test.mjs:
+(pass) CLI rejects absent and invalid Light before session, launch or chapter report [2.02ms]
+(pass) reload scopes reconcile exact independent bags and require one gear and win across reloads [0.65ms]
+(pass) changed scope bytes, skipped reload boundary and duplicate reward fail [0.29ms]
+(pass) scope audit rejects unobserved gains even when reload hashes are internally consistent [0.17ms]
+(pass) CLI preflight failure releases exactly once and never constructs earned chapter [0.79ms]
+
+tools/chapters/lights.test.mjs:
+(pass) only the exact accepted Gallery bytes start Light [0.06ms]
+(pass) a later key or Seed change breaks bounded preservation [0.83ms]
+(pass) unexplained inventory gains fail conservation [0.46ms]
+(pass) collector transfers conserve goods and cannot mint dust [0.47ms]
+(pass) production and recipe costs are exact, with no material allowances [0.26ms]
+(pass) preserved crop locations cannot silently change species [0.53ms]
+(pass) companion trust, later quest flags, equipment and farm mode are preserved [2.42ms]
+(pass) hero identity and unobserved recipe history cannot change [1.29ms]
+(pass) sensor crafting pays exactly its dust and copper [0.80ms]
+(pass) fox gifts need the real item, bonded fox and elapsed timer [0.63ms]
+(pass) diagnostic and unrelated checkpoints cannot authorize earned resume [2.58ms]
+(pass) visible clipped text and an arrival over the HUD are rejected [1.68ms]
+(pass) natural pet bed-index movement is allowed but Take history is preserved [0.70ms]
+(pass) shelter proof binds the exact added bed and every required roof cell [1.36ms]
+
+tools/chapters/gallery.test.mjs:
+(pass) Gallery rejects edited or unrelated starting bytes [0.04ms]
+(pass) chapter budgets inspect actual values and reject missing, incorrect totals and over-budget frames [0.94ms]
+(pass) a forged chain file cannot authorize an unrelated diagnostic save [0.63ms]
+(pass) every requested view needs cost samples [0.94ms]
+(pass) cost evidence rejects absent, nonnumeric and negative measurements [0.78ms]
+
+tools/chapters/seed-vault.test.mjs:
+(pass) selected fitting adds to weapon base cost [0.10ms]
+(pass) exact debit and one heartwood reconcile [0.15ms]
+(pass) missing fitting debit fails [0.06ms]
+(pass) duplicate fight and unobserved gear fail [0.05ms]
+(pass) fight 9 and wrong selected fitting fail [0.04ms]
+(pass) stock transfers do not create inventory; kit references are not stock [0.05ms]
+(pass) production must belong to an observed built farm [0.05ms]
+(pass) final scene flags cannot replace explicit key checkpoint [0.03ms]
+(pass) Continue rejects hidden inventory changes [0.05ms]
+(pass) handoff requires accepted report and coordinator exact bytes [0.33ms]
+(pass) Gallery substitution, absent evidence, changed bytes and unknown hash fail [0.17ms]
+(pass) combat selects nearest pod before closed heart and rejects faint [0.12ms]
+(pass) authored y survives the driver call; absent height and failed arrival fail [0.71ms]
+(pass) presentation requires every interior line, cleanup, review and budgets [1.16ms]
+(pass) missing debit events and missing fight delivery cannot pass aggregate audit [0.20ms]
+(pass) chapter without accepted Light performs no preflight or earned actions [0.66ms]
+(pass) expected equipment delta preserves Light work and later scope [0.93ms]
+(pass) failed Seed preflight releases its owned browser session without earned actions [1.16ms]
+(pass) stock reads the storage module, chute lines and loose goods on the farm board [0.10ms]
+
+ 43 pass
+ 0 fail
+ 113 expect() calls
+Ran 43 tests across 4 files. [216.00ms]

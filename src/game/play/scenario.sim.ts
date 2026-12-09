@@ -15,7 +15,7 @@ export interface Start {
   /** `quests.skipTo`: the quests before this one are passed over, with what finishing them would have left. */
   quest?: QuestId;
   /** Items put in the bag. A tool the bag already holds is not given twice. */
-  give?: Readonly<Record<ItemId, number>>;
+  give?: Readonly<Partial<Record<ItemId, number>>>;
 }
 
 /** Something that must be true, and whether it is. */
@@ -33,6 +33,20 @@ export interface Scenario {
   /** What must be true at the end. */
   expect(p: Play): Fact[];
 }
+
+/** A small rule experiment can run without booting the campaign or granting any quests. */
+export interface HeadlessScenario {
+  name: string;
+  about: string;
+  seed: number;
+  headless: true;
+  inputs: readonly {
+    name: string;
+    run(): { facts: Fact[]; steps: number; state: unknown };
+  }[];
+}
+
+export type RunnableScenario = Scenario | HeadlessScenario;
 
 export interface Outcome {
   name: string;
@@ -55,7 +69,7 @@ export function begin(seed: number, start?: Start, remember?: number): Play {
     p.sys.quests.skipTo(start.quest);
     p.advance(0.5);
   }
-  for (const [id, count] of Object.entries(start?.give ?? {})) {
+  for (const [id, count] of Object.entries(start?.give ?? {}) as [ItemId, number][]) {
     if (p.sys.items.get(id).tool && p.count(id) > 0) continue;
     if (p.sys.inventory.add(id, count) > 0) throw new Error(`the bag has no room for ${count} ${id} at the start`);
   }
@@ -85,7 +99,33 @@ export function listenForErrors(): { readonly heard: string[]; stop(): void } {
 
 const messageOf = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-export function runScenario(scenario: Scenario): Outcome {
+function runHeadless(scenario: HeadlessScenario): Outcome {
+  const ears = listenForErrors();
+  let inputs = 0, steps = 0, hash = 2166136261;
+  const done = (reason: string): Outcome => ({ name: scenario.name, passed: reason === '', reason, inputs, steps, hash: (hash >>> 0).toString(16).padStart(8, '0') });
+  try {
+    for (const input of scenario.inputs) {
+      try {
+        const result = input.run();
+        steps += result.steps;
+        const state = JSON.stringify(result.state);
+        for (let i = 0; i < state.length; i++) hash = Math.imul(hash ^ state.charCodeAt(i), 16777619);
+        inputs++;
+        if (ears.heard.length) return done(`after input ${inputs}, ${input.name}, a rule logged an error: ${ears.heard[0]}`);
+        const wrong = result.facts.filter(([, holds]) => !holds).map(([what]) => what);
+        if (wrong.length) return done(`input ${inputs}, ${input.name}: ${wrong.join('; ')}`);
+      } catch (error) {
+        return done(`input ${inputs + 1}, ${input.name}: ${messageOf(error)}`);
+      }
+    }
+    return done('');
+  } finally {
+    ears.stop();
+  }
+}
+
+export function runScenario(scenario: RunnableScenario): Outcome {
+  if ('headless' in scenario) return runHeadless(scenario);
   const invariants = createInvariants();
   const ears = listenForErrors();
   let p: Play | null = null;

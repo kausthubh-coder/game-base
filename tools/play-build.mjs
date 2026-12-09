@@ -1,24 +1,26 @@
 // Build mode in the browser: builds the game, serves it, opens the build lab (`?scene=build`) and works it with
 // the real mouse and keys. It tills a field with one drag, plants it, waters it, runs two fences that cross,
-// backs a chest onto a wall, shows a sprinkler's reach, picks a chest up again, takes a stroke back, and
+// backs a chest onto a wall, sets down a sprinkler with no wheel to turn it, picks a chest up again, takes a stroke back, and
 // checks that a right click, a lost window and a release over the HUD each end a stroke the right way.
-//   bun tools/play-build.mjs [--port 5461] [--dist dist-build] [--no-build] [--shots .artifacts/build]
+//   bun tools/play-build.mjs [--port 5461] [--dist <folder> [--no-build]] [--shots .artifacts/build]
 // It writes a screenshot of each step into the shots folder. This Mac draws WebGL in software, so it checks
 // what the game does and draws, never how fast, and never how a real hand feels.
 import { spawn, spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { sharedBuild } from './lib/build.mjs';
 import { launchChrome } from './lib/chrome.mjs';
 
 const args = process.argv.slice(2);
 const opt = (name, fallback) => { const i = args.indexOf('--' + name); return i < 0 ? fallback : args[i + 1]; };
 const root = resolve(import.meta.dirname, '..');
 const PORT = Number(opt('port', process.env.PLAY_PORT || '5461'));
-const dist = opt('dist', 'dist-build');
+// Without --dist it serves the checkout's shared build (tools/lib/build.mjs), built only when the source changed.
+const dist = opt('dist', null) ?? await sharedBuild();
 const shots = resolve(root, opt('shots', '.artifacts/build'));
 mkdirSync(shots, { recursive: true });
 
-if (!args.includes('--no-build')) {
+if (opt('dist', null) && !args.includes('--no-build')) {
   const build = spawnSync('bun', ['x', 'vite', 'build', '--outDir', dist, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' });
   if (build.status !== 0) { console.error(`FAIL: the build into ${dist}`); process.exit(1); }
 }
@@ -177,16 +179,20 @@ try {
   check('a click sets it down as it was shown', (await placed()).some((p) => p.kind === 'chest' && p.x === home.x + 4 && p.z === home.z - 4 && p.turns === 2), JSON.stringify(await placed()));
 
   // ---- a sprinkler, beside the lab's own patch of soil, which nothing has watered
-  const wetSoil = () => game(({ home }) => window.__game.view.game.systems.crops.soil().filter((s) => s.wet > 0 && s.x <= home.x - 4).map((s) => s.x - home.x).sort(), { home });
+  // Only the lab's patch west of the hero counts: the land's own damp soil far off (by the pond, ~59 west) is not the
+  // sprinkler's doing.
+  const wetSoil = () => game(({ home }) => window.__game.view.game.systems.crops.soil().filter((s) => s.wet > 0 && s.x <= home.x - 4 && s.x >= home.x - 12 && Math.abs(s.z - home.z) <= 8).map((s) => s.x - home.x).sort(), { home });
   await page.keyboard.press('6');
   await hover(-3, 3);
   check('the patch is dry before the sprinkler', (await wetSoil()).length === 0);
   await shot('11-sprinkler-reach.png');
   await click([-3, 3]);
   await game(() => window.__game.advance(1));
-  // It reaches two blocks: the patch's two near columns, three cells each, and not the far one.
+  // A sprinkler uses one power (handbook chapter 30): with no wheel on its shaft it is starved and wets nothing.
+  // Its reach once a wheel turns it is src/game/machines' test.
   const reached = await wetSoil();
-  check('a sprinkler wets the soil in its reach and no further', (await placed()).some((p) => p.kind === 'sprinkler') && reached.length === 6 && reached.every((dx) => dx === -5 || dx === -4), JSON.stringify(reached));
+  const sprinkler = await game(() => window.__game.view.game.systems.machines.parts().find((p) => p.kind === 'sprinkler')?.state ?? null);
+  check('a sprinkler with no wheel to turn it is starved and wets nothing', (await placed()).some((p) => p.kind === 'sprinkler') && sprinkler === 'starved' && reached.length === 0, JSON.stringify({ sprinkler, reached }));
   await frames(2);
   await shot('11b-sprinkler-placed.png');
 

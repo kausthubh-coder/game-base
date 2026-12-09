@@ -1,0 +1,17 @@
+{
+  "T1": "Ordinary grass under tree shade, looks dry.",
+  "T2": "Bare flat gray stepping stone, looks dry.",
+  "T3": "Flat gray stone with a bright green moss patch, possibly damp.",
+  "T4": "Moss-covered gray stone beneath a small brown creature, possibly damp.",
+  "T5": "Dark stacked-stone water feature with blue water at its base, wet.",
+  "T6": "Grassy pond edge with cattails, looks damp.",
+  "T7": "Small dark gray box-like object with a raised top on a grass block.",
+  "T8": "Dark grassy tile by the channel with blue droplets, looks wet.",
+  "T9": "Wooden chest or crate with metal bands.",
+  "T10": "Rippling blue irrigation water, wet.",
+  "C1": "Blocked. Red crossed-out badge shows an obstacle or unmet need, but I cannot identify the item inside.",
+  "C2": "Seek. Bubble shows a winged insect above a blue-green pool, suggesting an insect or pond need.",
+  "C3": "Blocked. Red crossed-out badge shows an obstacle or unmet need, but I cannot identify the item inside.",
+  "C4": "Rest, tentatively. Low rounded creature on a mossy stone, with no obvious need symbol.",
+  "C5": "Seek. Bubble shows a winged insect above a blue-green pool, suggesting an insect or pond need."
+}

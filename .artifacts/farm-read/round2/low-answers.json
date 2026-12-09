@@ -1,0 +1,17 @@
+{
+  "T1": {"tile": "grass ground", "state": "unplanted"},
+  "T2": {"tile": "flat gray paving stone", "state": "partly covered by a raised-hand badge", "confidence": "low"},
+  "T3": {"tile": "moss pad with a stone rim", "state": "empty"},
+  "T4": {"tile": "moss pad with a stone rim", "state": "occupied by a tawny mossling"},
+  "T5": {"tile": "blue aquatic sprout", "state": "standing in shallow water with rings around its base"},
+  "T6": {"tile": "cattail-like reeds", "state": "upright on the grassy canal edge"},
+  "T7": {"tile": "gray placed box", "state": "dark lid and amber front inset visible", "confidence": "low"},
+  "T8": {"tile": "grass ground", "state": "short grass beside a large rock"},
+  "T9": {"tile": "wooden strapped crate", "state": "closed"},
+  "T10": {"tile": "water channel", "state": "visible white flow streaks"},
+  "C1": {"mood": "give", "visible_need": null, "evidence": "Raised hand beside a small gold-brown item", "confidence": "low"},
+  "C2": {"mood": "seek", "visible_need": "Badge shows a flying insect above a blue-green pool. Exact need is unclear.", "confidence": "medium"},
+  "C3": {"mood": "give", "visible_need": null, "evidence": "Raised hand beside a small gold-brown item", "confidence": "low"},
+  "C4": {"mood": "seek", "visible_need": "Nearby badge shows a flying insect above a blue-green pool. Exact need and badge attribution are uncertain.", "confidence": "low"},
+  "C5": {"mood": "settle", "visible_need": null, "evidence": "Stump-like creature on its pad. Nearby badge may belong to C4.", "confidence": "low"}
+}

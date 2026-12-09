@@ -7,7 +7,7 @@
 // when one more would go over, the least important one standing gives up its place.
 import type * as THREE from 'three';
 import { PROPS, type PropKind } from '../../content/props.ts';
-import { buildProp, createProps, jitterAt, scatter, type Jitter, type Props } from '../../features/props/index.ts';
+import { buildProp, createProps, jitterAt, scatter, type Jitter, type Props } from '../../features/props/runtime.ts';
 import type { GameView } from '../shell/view.ts';
 
 /** Draw calls the props may use, the two for their shadows included. */

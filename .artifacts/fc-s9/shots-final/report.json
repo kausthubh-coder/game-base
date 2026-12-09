@@ -1,0 +1,140 @@
+{
+  "spawn": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "scene": {
+      "flags": {
+        "quality": "medium"
+      },
+      "at": "spawn",
+      "camera": {
+        "mode": "tilt"
+      },
+      "time": 0.5,
+      "weather": "clear",
+      "seed": 7
+    },
+    "counters": {
+      "drawCalls": 86,
+      "triangles": 211394,
+      "quality": "medium"
+    },
+    "scriptBytes": 4040431,
+    "difference": 0.005202546296296296
+  },
+  "town": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "scene": {
+      "flags": {
+        "quality": "medium"
+      },
+      "at": "town.square",
+      "camera": {
+        "mode": "tilt"
+      },
+      "time": 0.5,
+      "weather": "clear",
+      "seed": 7
+    },
+    "counters": {
+      "drawCalls": 67,
+      "triangles": 186491,
+      "quality": "medium"
+    },
+    "scriptBytes": 4040431,
+    "difference": 0.019226466049382718
+  },
+  "farm": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "scene": {
+      "flags": {
+        "quality": "medium"
+      },
+      "at": "gus.field",
+      "camera": {
+        "mode": "free",
+        "yaw": 262,
+        "pitch": 22,
+        "distance": 11
+      },
+      "time": 0.5,
+      "weather": "clear",
+      "seed": 7
+    },
+    "counters": {
+      "drawCalls": 76,
+      "triangles": 247686,
+      "quality": "medium"
+    },
+    "scriptBytes": 4040431,
+    "difference": 0.00017361111111111112
+  },
+  "river": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "scene": {
+      "flags": {
+        "quality": "medium"
+      },
+      "at": "river.bank",
+      "camera": {
+        "mode": "free",
+        "yaw": 30,
+        "pitch": 8,
+        "distance": 11
+      },
+      "time": 0.5,
+      "weather": "clear",
+      "seed": 7
+    },
+    "counters": {
+      "drawCalls": 102,
+      "triangles": 254716,
+      "quality": "medium"
+    },
+    "scriptBytes": 4040431,
+    "difference": 0.0021624228395061727
+  },
+  "night": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "scene": {
+      "flags": {
+        "quality": "medium"
+      },
+      "at": "town.square",
+      "camera": {
+        "mode": "tilt"
+      },
+      "time": 0.9,
+      "weather": "clear",
+      "seed": 7
+    },
+    "counters": {
+      "drawCalls": 69,
+      "triangles": 186613,
+      "quality": "medium"
+    },
+    "scriptBytes": 4040431,
+    "difference": 0.018562885802469137
+  },
+  "rain": {
+    "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+    "scene": {
+      "flags": {
+        "quality": "medium"
+      },
+      "at": "spawn",
+      "camera": {
+        "mode": "tilt"
+      },
+      "time": 0.5,
+      "weather": "rain",
+      "seed": 7
+    },
+    "counters": {
+      "drawCalls": 86,
+      "triangles": 212597,
+      "quality": "medium"
+    },
+    "scriptBytes": 4040431,
+    "difference": 0.017417052469135802
+  }
+}

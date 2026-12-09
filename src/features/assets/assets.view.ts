@@ -194,6 +194,8 @@ export const browserIO: AssetIO = {
     context.drawImage(bitmap, 0, 0);
     bitmap.close();
     const image = context.getImageData(0, 0, canvas.width, canvas.height);
+    // Give the canvas's own copy back now rather than at the next collection: every file is decoded at once.
+    canvas.width = canvas.height = 0;
     return { width: image.width, height: image.height, data: image.data };
   },
 };
@@ -227,22 +229,33 @@ function buildAtlas(sprites: Iterable<SpriteAsset>, maxSize: number, filter: 'sm
   const list = [...sprites];
   const packed = packAtlas(list.map((s) => ({ id: s.name, width: s.pixels.width, height: s.pixels.height })), { maxSize, align: ATLAS_ALIGN });
   const { width, height, pages } = packed;
-  const data = new Uint8Array(width * height * 4 * pages);
   const places = new Map<string, AtlasPlace>();
-  packed.placements.forEach((spot, i) => {
-    const source = list[i].pixels;
-    for (let y = 0; y < source.height; y++) {
-      const from = y * source.width * 4;
-      data.set(source.data.subarray(from, from + source.width * 4), ((spot.page * height + spot.y + y) * width + spot.x) * 4);
-    }
-    places.set(spot.id, { page: spot.page, x: spot.x, y: spot.y, width: spot.width, height: spot.height });
-  });
-  // A clear pixel must carry no color: the mipmaps average color times alpha, and the shader divides the alpha back out.
-  for (let i = 0; i < data.length; i += 4) {
-    if (data[i + 3] === 0) data[i] = data[i + 1] = data[i + 2] = 0;
-  }
+  for (const spot of packed.placements) places.set(spot.id, { page: spot.page, x: spot.x, y: spot.y, width: spot.width, height: spot.height });
 
-  const texture = new THREE.DataArrayTexture(data, width, height, pages);
+  /** Every sheet copied to its place on its page. */
+  const pack = (): Uint8Array => {
+    const data = new Uint8Array(width * height * 4 * pages);
+    packed.placements.forEach((spot, i) => {
+      const source = list[i].pixels;
+      for (let y = 0; y < source.height; y++) {
+        const from = y * source.width * 4;
+        data.set(source.data.subarray(from, from + source.width * 4), ((spot.page * height + spot.y + y) * width + spot.x) * 4);
+      }
+    });
+    // A clear pixel must carry no color: the mipmaps average color times alpha, and the shader divides the alpha back out.
+    for (let i = 0; i < data.length; i += 4) {
+      if (data[i + 3] === 0) data[i] = data[i + 1] = data[i + 2] = 0;
+    }
+    return data;
+  };
+
+  // The packed pages are as big as every sheet together (two 4096 pages, 128 MB, in 2026-11) and are only read when
+  // they are sent to the graphics chip. So they are dropped once sent, and packed again from the sheets, which the
+  // game keeps anyway, if three.js ever sends them again.
+  let data: Uint8Array | null = pack();
+  const texture = new THREE.DataArrayTexture(null, width, height, pages);
+  texture.image = { width, height, depth: pages, get data() { return (data ??= pack()); } };
+  texture.onUpdate = () => { data = null; };
   texture.format = THREE.RGBAFormat;
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.magFilter = THREE.NearestFilter;

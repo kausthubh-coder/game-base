@@ -1,0 +1,356 @@
+$ biome lint .
+tools/sprites/story-config.mjs:33:14 lint/complexity/useLiteralKeys  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  i The computed expression can be simplified without the use of a string literal.
+  
+    31 │ storySprites['hero-call'] = {size:128,anchor:[64,120],height:110,worldHeight:2,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+    32 │ storySprites['leaftail-fight'] = {size:96,anchor:[48,88],height:68,worldHeight:.85,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+  > 33 │ storySprites['pebblepup'] = {size:96,anchor:[48,88],height:68,worldHeight:.9,idle:2,walk:4,cols:4,rows:6};
+       │              ^^^^^^^^^^^
+    34 │ storySprites['pebblepup-fight'] = {size:96,anchor:[48,88],height:68,worldHeight:.9,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+    35 │ // END fight-lab hero and pets.
+  
+  i A literal key is easier to read, and tools such as type checkers and minifiers can understand the property name.
+  
+  i Unsafe fix: Use a literal key instead.
+  
+    31 31 │   storySprites['hero-call'] = {size:128,anchor:[64,120],height:110,worldHeight:2,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+    32 32 │   storySprites['leaftail-fight'] = {size:96,anchor:[48,88],height:68,worldHeight:.85,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+    33    │ - storySprites['pebblepup']·=·{size:96,anchor:[48,88],height:68,worldHeight:.9,idle:2,walk:4,cols:4,rows:6};
+       33 │ + storySprites.pebblepup·=·{size:96,anchor:[48,88],height:68,worldHeight:.9,idle:2,walk:4,cols:4,rows:6};
+    34 34 │   storySprites['pebblepup-fight'] = {size:96,anchor:[48,88],height:68,worldHeight:.9,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+    35 35 │   // END fight-lab hero and pets.
+  
+
+tools/sprites/story-config.mjs:40:14 lint/complexity/useLiteralKeys  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  i The computed expression can be simplified without the use of a string literal.
+  
+    38 │ storySprites['hero-cut-back'] = {size:128,anchor:[64,120],height:108,worldHeight:2,cols:4,rows:3,animations:{cut:{frames:4,fps:10,rows:{front:0,back:1,side:2}}}};
+    39 │ // Verdant Stag: front, back, right profile. Boss sheets use 384-square cells.
+  > 40 │ storySprites['stag'] = {size:384,anchor:[192,364],height:320,worldHeight:13.2,cols:4,rows:3,animations:{idle:{frames:4,fps:3,rows:{front:0,back:1,side:2}}}};
+       │              ^^^^^^
+    41 │ storySprites['stag-fight'] = {size:384,anchor:[192,364],height:320,worldHeight:13.2,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+    42 │ storySprites['stag-free'] = {size:384,anchor:[192,364],height:320,worldHeight:13.2,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+  
+  i A literal key is easier to read, and tools such as type checkers and minifiers can understand the property name.
+  
+  i Unsafe fix: Use a literal key instead.
+  
+    38 38 │   storySprites['hero-cut-back'] = {size:128,anchor:[64,120],height:108,worldHeight:2,cols:4,rows:3,animations:{cut:{frames:4,fps:10,rows:{front:0,back:1,side:2}}}};
+    39 39 │   // Verdant Stag: front, back, right profile. Boss sheets use 384-square cells.
+    40    │ - storySprites['stag']·=·{size:384,anchor:[192,364],height:320,worldHeight:13.2,cols:4,rows:3,animations:{idle:{frames:4,fps:3,rows:{front:0,back:1,side:2}}}};
+       40 │ + storySprites.stag·=·{size:384,anchor:[192,364],height:320,worldHeight:13.2,cols:4,rows:3,animations:{idle:{frames:4,fps:3,rows:{front:0,back:1,side:2}}}};
+    41 41 │   storySprites['stag-fight'] = {size:384,anchor:[192,364],height:320,worldHeight:13.2,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+    42 42 │   storySprites['stag-free'] = {size:384,anchor:[192,364],height:320,worldHeight:13.2,cols:4,rows:3,animations:{poses:{frames:4,fps:1,rows:{front:0,back:1,side:2}}}};
+  
+
+assets-src/concept/prompts-3.json lint ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! The size of the file is 7.8 MiB, which exceeds the configured maximum of 1.0 MiB for this project.
+    Use the `files.maxSize` configuration to change the maximum size of files processed, or `files.includes` to ignore the file.
+  
+
+convex/model/limits.ts:11:17 lint/complexity/useRegexLiterals  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Use a regular expression literal instead of the RegExp constructor.
+  
+    10 │ /** Control characters, and the invisible ones that hide or reorder text. */
+  > 11 │ const CONTROL = new RegExp('[\\u0000-\\u001f\\u007f\\u200b-\\u200f\\u2028-\\u202e\\ufeff]', 'g');
+       │                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    12 │ 
+    13 │ /** A name as it is stored: no control characters, single spaces, trimmed and cut to `max`. Empty when nothing is left. */
+  
+  i Regular expression literals avoid some escaping required in a string literal, and are easier to analyze statically.
+  
+  i Safe fix: Use a literal notation instead.
+  
+     9  9 │   
+    10 10 │   /** Control characters, and the invisible ones that hide or reorder text. */
+    11    │ - const·CONTROL·=·new·RegExp('[\\u0000-\\u001f\\u007f\\u200b-\\u200f\\u2028-\\u202e\\ufeff]',·'g');
+       11 │ + const·CONTROL·=·/[\u0000-\u001f\u007f\u200b-\u200f\u2028-\u202e\ufeff]/g;
+    12 12 │   
+    13 13 │   /** A name as it is stored: no control characters, single spaces, trimmed and cut to `max`. Empty when nothing is left. */
+  
+
+index.html:68:8 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+     66 │       // The files stage, before any of the game's code runs: the code and every file the built page preloads,
+     67 │       // counted as each arrives. main.ts takes over from where this leaves the bar (data-main).
+   > 68 │       (function () {
+        │        ^^^^^^^^^^^^^
+   > 69 │         var el = document.getElementById('loading');
+         ...
+  > 121 │         show();
+  > 122 │       })();
+        │       ^
+    123 │     </script>
+    124 │     <script type="module" src="/src/features/assets/cache.ts"></script>
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+     2  2 │         // The files stage, before any of the game's code runs: the code and every file the built page preloads,
+     3  3 │         // counted as each arrives. main.ts takes over from where this leaves the bar (data-main).
+     4    │ - ······(function·()·{
+        4 │ + ······(()·=>·{
+     5  5 │           var el = document.getElementById('loading');
+     6  6 │           var bar = el.querySelector('.ld-bar'), pct = el.querySelector('.ld-pct'), line = el.querySelector('.ld-line');
+  
+
+index.html:73:113 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    71 │         var share = +el.dataset.filesShare, codeShare = +el.dataset.codeShare;
+    72 │         var code = {}, files = {}, codeN = 0, fileN = 0, gotCode = 0, gotFiles = 0, seen = {}, last = Date.now();
+  > 73 │         document.querySelectorAll('script[type=module][src],link[rel=modulepreload],link[rel=preload]').forEach(function (n) {
+       │                                                                                                                 ^^^^^^^^^^^^^^
+  > 74 │           var url = new URL(n.src || n.href, location.href).href, isCode = n.tagName === 'SCRIPT' || n.rel === 'modulepreload';
+  > 75 │           if (isCode && !code[url]) { code[url] = 1; codeN++; } else if (!isCode && !files[url]) { files[url] = 1; fileN++; }
+  > 76 │         });
+       │         ^
+    77 │         function show() {
+    78 │           if (el.dataset.main) return;
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+     7  7 │           var share = +el.dataset.filesShare, codeShare = +el.dataset.codeShare;
+     8  8 │           var code = {}, files = {}, codeN = 0, fileN = 0, gotCode = 0, gotFiles = 0, seen = {}, last = Date.now();
+     9    │ - ········document.querySelectorAll('script[type=module][src],link[rel=modulepreload],link[rel=preload]').forEach(function·(n)·{
+        9 │ + ········document.querySelectorAll('script[type=module][src],link[rel=modulepreload],link[rel=preload]').forEach((n)·=>·{
+    10 10 │             var url = new URL(n.src || n.href, location.href).href, isCode = n.tagName === 'SCRIPT' || n.rel === 'modulepreload';
+    11 11 │             if (isCode && !code[url]) { code[url] = 1; codeN++; } else if (!isCode && !files[url]) { files[url] = 1; fileN++; }
+  
+
+index.html:86:27 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    84 │         }
+    85 │         function count(entries) {
+  > 86 │           entries.forEach(function (e) {
+       │                           ^^^^^^^^^^^^^^
+  > 87 │             if (seen[e.name]) return;
+  > 88 │             if (code[e.name]) { seen[e.name] = 1; gotCode++; last = Date.now(); }
+  > 89 │             else if (files[e.name]) { seen[e.name] = 1; gotFiles++; last = Date.now(); }
+  > 90 │           });
+       │           ^
+    91 │           show();
+    92 │         }
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    20 20 │           }
+    21 21 │           function count(entries) {
+    22    │ - ··········entries.forEach(function·(e)·{
+       22 │ + ··········entries.forEach((e)·=>·{
+    23 23 │               if (seen[e.name]) return;
+    24 24 │               if (code[e.name]) { seen[e.name] = 1; gotCode++; last = Date.now(); }
+  
+
+index.html:101:65 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+     99 │           if (failed) el.setAttribute('data-failed', ''); else el.setAttribute('data-stalled', '');
+    100 │         }
+  > 101 │         el.querySelector('.ld-retry').addEventListener('click', function () { location.reload(); });
+        │                                                                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    102 │         try {
+    103 │           count(performance.getEntriesByType('resource'));
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    35 35 │             if (failed) el.setAttribute('data-failed', ''); else el.setAttribute('data-stalled', '');
+    36 36 │           }
+    37    │ - ········el.querySelector('.ld-retry').addEventListener('click',·function·()·{·location.reload();·});
+       37 │ + ········el.querySelector('.ld-retry').addEventListener('click',·()·=>·{·location.reload();·});
+    38 38 │           try {
+    39 39 │             count(performance.getEntriesByType('resource'));
+  
+
+index.html:104:35 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    102 │         try {
+    103 │           count(performance.getEntriesByType('resource'));
+  > 104 │           new PerformanceObserver(function (l) { count(l.getEntries()); }).observe({ type: 'resource', buffered: true });
+        │                                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    105 │         } catch (e) { /* no resource timing: the bar waits for main.ts */ }
+    106 │         // The game's code did not arrive: nothing else will ever move the bar.
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    38 38 │           try {
+    39 39 │             count(performance.getEntriesByType('resource'));
+    40    │ - ··········new·PerformanceObserver(function·(l)·{·count(l.getEntries());·}).observe({·type:·'resource',·buffered:·true·});
+       40 │ + ··········new·PerformanceObserver((l)·=>·{·count(l.getEntries());·}).observe({·type:·'resource',·buffered:·true·});
+    41 41 │           } catch (e) { /* no resource timing: the bar waits for main.ts */ }
+    42 42 │           // The game's code did not arrive: nothing else will ever move the bar.
+  
+
+index.html:107:35 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    105 │         } catch (e) { /* no resource timing: the bar waits for main.ts */ }
+    106 │         // The game's code did not arrive: nothing else will ever move the bar.
+  > 107 │         addEventListener('error', function (e) {
+        │                                   ^^^^^^^^^^^^^^
+  > 108 │           var t = e.target;
+  > 109 │           if (t && t.tagName === 'SCRIPT') { stop('The game did not load.', 'Its code could not be fetched. Check the connection and retry.', true); el.querySelector('.ld-retry').focus(); }
+  > 110 │         }, true);
+        │         ^
+    111 │         var watch = setInterval(function () {
+    112 │           if (el.dataset.main || !el.isConnected) return clearInterval(watch);
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    41 41 │           } catch (e) { /* no resource timing: the bar waits for main.ts */ }
+    42 42 │           // The game's code did not arrive: nothing else will ever move the bar.
+    43    │ - ········addEventListener('error',·function·(e)·{
+       43 │ + ········addEventListener('error',·(e)·=>·{
+    44 44 │             var t = e.target;
+    45 45 │             if (t && t.tagName === 'SCRIPT') { stop('The game did not load.', 'Its code could not be fetched. Check the connection and retry.', true); el.querySelector('.ld-retry').focus(); }
+  
+
+index.html:111:33 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    109 │           if (t && t.tagName === 'SCRIPT') { stop('The game did not load.', 'Its code could not be fetched. Check the connection and retry.', true); el.querySelector('.ld-retry').focus(); }
+    110 │         }, true);
+  > 111 │         var watch = setInterval(function () {
+        │                                 ^^^^^^^^^^^^^
+  > 112 │           if (el.dataset.main || !el.isConnected) return clearInterval(watch);
+  > 113 │           if (Date.now() - last > 20000 && !el.hasAttribute('data-failed')) stop('Still loading, slower than usual.', 'You can wait, or retry.', false);
+  > 114 │         }, 1000);
+        │         ^
+    115 │         // The two faces, so the words here are set in them as soon as they arrive (the built page preloads both).
+    116 │         try {
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    45 45 │             if (t && t.tagName === 'SCRIPT') { stop('The game did not load.', 'Its code could not be fetched. Check the connection and retry.', true); el.querySelector('.ld-retry').focus(); }
+    46 46 │           }, true);
+    47    │ - ········var·watch·=·setInterval(function·()·{
+       47 │ + ········var·watch·=·setInterval(()·=>·{
+    48 48 │             if (el.dataset.main || !el.isConnected) return clearInterval(watch);
+    49 49 │             if (Date.now() - last > 20000 && !el.hasAttribute('data-failed')) stop('Still loading, slower than usual.', 'You can wait, or retry.', false);
+  
+
+index.html:117:68 lint/complexity/useArrowFunction  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! This function expression can be turned into an arrow function.
+  
+    115 │         // The two faces, so the words here are set in them as soon as they arrive (the built page preloads both).
+    116 │         try {
+  > 117 │           [['Fraunces', 'fraunces'], ['Nunito', 'nunito']].forEach(function (f) {
+        │                                                                    ^^^^^^^^^^^^^^
+  > 118 │             document.fonts.add(new FontFace(f[0], 'url(' + new URL('fonts/' + f[1] + '.woff2', document.baseURI).href + ')', { weight: '400 800', display: 'swap' }));
+  > 119 │           });
+        │           ^
+    120 │         } catch (e) { /* the system faces stand in */ }
+    121 │         show();
+  
+  i Function expressions that don't use this can be turned into arrow functions.
+  
+  i Safe fix: Use an arrow function instead.
+  
+    51 51 │           // The two faces, so the words here are set in them as soon as they arrive (the built page preloads both).
+    52 52 │           try {
+    53    │ - ··········[['Fraunces',·'fraunces'],·['Nunito',·'nunito']].forEach(function·(f)·{
+       53 │ + ··········[['Fraunces',·'fraunces'],·['Nunito',·'nunito']].forEach((f)·=>·{
+    54 54 │               document.fonts.add(new FontFace(f[0], 'url(' + new URL('fonts/' + f[1] + '.woff2', document.baseURI).href + ')', { weight: '400 800', display: 'swap' }));
+    55 55 │             });
+  
+
+src/features/props/builders/group-3.ts:1:8 lint/style/useImportType  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━
+
+  ! All these imports are only used as types.
+  
+  > 1 │ import * as THREE from 'three';
+      │        ^^^^^^^^^^^^^^^^^^^^^^^
+    2 │ import { P } from '../palette.ts';
+    3 │ import { Shape } from '../shape.ts';
+  
+  i Importing the types with import type ensures that they are removed by the compilers and avoids loading unnecessary modules.
+  
+  i Safe fix: Use import type.
+  
+    1 │ import·type·*·as·THREE·from·'three';
+      │        +++++                        
+
+src/game/views/machine-bounds.ts:1:8 lint/style/useImportType  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! All these imports are only used as types.
+  
+  > 1 │ import * as THREE from 'three';
+      │        ^^^^^^^^^^^^^^^^^^^^^^^
+    2 │ 
+    3 │ /** Refresh bounds after animation/placement, for both the eye and shadow camera tests. */
+  
+  i Importing the types with import type ensures that they are removed by the compilers and avoids loading unnecessary modules.
+  
+  i Safe fix: Use import type.
+  
+    1 │ import·type·*·as·THREE·from·'three';
+      │        +++++                        
+
+tools/asset-build.mjs:23:34 lint/suspicious/noTemplateCurlyInString ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  ! Unexpected template string placeholder.
+  
+    21 │       // This legacy loader constructs image URLs rather than reading the manifest. Adapt it only in builds.
+    22 │       if (!id.endsWith('/src/features/painted/textures.ts')) return;
+  > 23 │       const needle = 'img.src = `${base}${name}.webp`;';
+       │                                  ^^^^^^^
+    24 │       if (!code.includes(needle)) throw Error('Painted texture URL adapter needs updating');
+    25 │       return code.replace(needle, `img.src = new URL('../' + ${JSON.stringify(painted)}[name], new URL(base, document.baseURI)).href;`);
+  
+  i Turn the string into a template string.
+  
+
+tools/load-measure.mjs:14:62 lint/complexity/noAdjacentSpacesInRegex  FIXABLE  ━━━━━━━━━━━━━━━━━━━━━
+
+  ! This regular expression contains unclear uses of consecutive spaces.
+  
+    12 │ const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png','.webp':'image/webp','.woff2':'font/woff2', '.svg':'image/svg+xml', '.mp3':'audio/mpeg' };
+    13 │ const headers = await readFile(resolve(folder, '_headers'), 'utf8').catch(() => '');
+  > 14 │ const immutable = new Set([...headers.matchAll(/^([^\n *]+)\n  Cache-Control: public, max-age=31536000, immutable/gm)].map(m => m[1]));
+       │                                                              ^^
+    15 │ let hits = [], timeline = [], visitStart = Date.now();
+    16 │ const server = createServer(async (req,res) => {
+  
+  i It's hard to visually count the amount of spaces.
+  
+  i Safe fix: Use a quantifier instead.
+  
+    12 12 │   const types = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.json':'application/json', '.png':'image/png','.webp':'image/webp','.woff2':'font/woff2', '.svg':'image/svg+xml', '.mp3':'audio/mpeg' };
+    13 13 │   const headers = await readFile(resolve(folder, '_headers'), 'utf8').catch(() => '');
+    14    │ - const·immutable·=·new·Set([...headers.matchAll(/^([^\n·*]+)\n··Cache-Control:·public,·max-age=31536000,·immutable/gm)].map(m·=>·m[1]));
+       14 │ + const·immutable·=·new·Set([...headers.matchAll(/^([^\n·*]+)\n·{2}Cache-Control:·public,·max-age=31536000,·immutable/gm)].map(m·=>·m[1]));
+    15 15 │   let hits = [], timeline = [], visitStart = Date.now();
+    16 16 │   const server = createServer(async (req,res) => {
+  
+
+Checked 2125 files in 879ms. No fixes applied.
+Found 14 warnings.
+Found 2 infos.

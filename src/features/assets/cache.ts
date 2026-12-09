@@ -16,6 +16,16 @@ export const afterGameFrame: Promise<void> = typeof document === 'undefined' ? P
   requestAnimationFrame(wait);
 }));
 
+// Something the player is waiting on (the opening film's first shots) can hold the game's own background
+// downloads, the recorded sounds, so they do not share the line with it. A hold lets go after 15 s at most.
+let held: Promise<unknown> = Promise.resolve();
+export function holdBackgroundLoads(until: Promise<unknown>, maxMs = 15_000): void {
+  const capped = Promise.race([until, new Promise(resolve => setTimeout(resolve, maxMs))]).catch(() => undefined);
+  held = Promise.all([held, capped]);
+}
+/** Settles once nothing holds the background downloads. */
+export const backgroundLoadsFree = (): Promise<unknown> => held;
+
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   const params = new URLSearchParams(location.search);
   const disabled = params.has('nosw') || (navigator.webdriver && !params.has('sw'));

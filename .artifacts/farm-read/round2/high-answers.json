@@ -1,0 +1,17 @@
+{
+  "T1": {"tile": "Grassy ground", "state": "Unoccupied"},
+  "T2": {"tile": "Gray stone slab", "state": "Appears bare", "uncertainty": "Partly obscured by the overhead hand marker"},
+  "T3": {"tile": "Moss-covered stone pad", "state": "Empty"},
+  "T4": {"tile": "Moss-covered stone pad", "state": "Occupied by a mossling"},
+  "T5": {"tile": "Blue sprig in a shallow water tile", "state": "Upright with circular ripples", "uncertainty": "Exact plant identity unclear"},
+  "T6": {"tile": "Brown square-topped stalks in grass", "state": "Upright", "uncertainty": "Plant identity and growth stage unclear"},
+  "T7": {"tile": "Gray placed box", "state": "Slanted top appears raised", "uncertainty": "Function and open state unclear"},
+  "T8": {"tile": "Dark grassy bank", "state": "Unoccupied"},
+  "T9": {"tile": "Wooden crate", "state": "Lid appears raised", "uncertainty": "Open state unclear"},
+  "T10": {"tile": "Water channel", "state": "Flowing"},
+  "C1": {"mood": "blocked", "visible_need": "Moss-fiber-like icon beside a stop hand", "uncertainty": "Meaning of the small icon unclear"},
+  "C2": {"mood": "seek", "visible_need": "Flying insect over a lily-pad-like symbol", "uncertainty": "Exact need unclear"},
+  "C3": {"mood": "blocked", "visible_need": "Moss-fiber-like icon beside a stop hand", "uncertainty": "Meaning of the small icon unclear"},
+  "C4": {"mood": "rest", "visible_need": null, "uncertainty": "Low confidence. Creature appears hunkered on its pad with no distinct overhead cue."},
+  "C5": {"mood": "seek", "visible_need": "Flying insect over a lily-pad-like symbol", "uncertainty": "Exact need unclear"}
+}

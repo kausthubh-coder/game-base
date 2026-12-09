@@ -1,0 +1,11 @@
+$ bun tools/shots.mjs all --check
+Built scripts: 4055366 bytes
+Chrome renderer: ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+spawn: 87 draw calls, 211399 triangles, 1.15% pixels differ
+town: 67 draw calls, 186485 triangles, 1.92% pixels differ
+farm: 76 draw calls, 247686 triangles, 0.02% pixels differ
+river: 102 draw calls, 254716 triangles, 0.23% pixels differ
+night: 69 draw calls, 186613 triangles, 1.86% pixels differ
+rain: 87 draw calls, 212601 triangles, 2.48% pixels differ
+PASS: 6 scenes
+build: reusing /Users/dabot/.t3/worktrees/game-base/t3-ff40df6e-f438b9f1befdbb5c/.artifacts/builds/befb0103409e

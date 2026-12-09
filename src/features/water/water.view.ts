@@ -84,7 +84,7 @@ void main() {
   vec2 q = (floor(p * PIX) + 0.5) / PIX;
   float t = uTime;
   // The side of a water block is falling water.
-  vec2 flow = side ? vec2(0.0, 2.4) : vFlow;
+  vec2 flow = side ? vec2(0.0, -2.4) : vFlow;
 
   // Depth and shoreline from the picture of the land.
   vec2 column = side ? vWorld.xz : q;
@@ -98,7 +98,7 @@ void main() {
   float n2 = vnoise(q * 3.1 - flow * t * 1.8 - vec2(t * 0.1, -t * 0.08) + 7.0);
   float n = n1 * 0.6 + n2 * 0.4;
   // Bright ripple lines along the contours of the noise.
-  float lines = smoothstep(0.035, 0.0, abs(n - 0.5)) + 0.6 * smoothstep(0.02, 0.0, abs(n - 0.68));
+  float lines = (1.0 - smoothstep(0.0, 0.035, abs(n - 0.5))) + 0.6 * (1.0 - smoothstep(0.0, 0.02, abs(n - 0.68)));
   float sparkle = step(0.994, hash21(floor(p * PIX) + floor(t * 3.0) * 17.0)) * step(0.55, n);
 
   // Deeper is darker, with a hint of the sky.
@@ -109,7 +109,7 @@ void main() {
   // Foam where the water meets land, and a thin line lapping a little way out.
   float foam = smoothstep(0.2, 0.27, shore + (n - 0.5) * 0.5);
   float lap = 0.1 + 0.04 * sin(t * 1.3 + q.x * 2.0 + q.y * 1.7);
-  foam = max(foam, 0.6 * smoothstep(0.035, 0.0, abs(shore + (n - 0.5) * 0.12 - lap)));
+  foam = max(foam, 0.6 * (1.0 - smoothstep(0.0, 0.035, abs(shore + (n - 0.5) * 0.12 - lap))));
   color = mix(color, vec3(0.92, 0.98, 1.0), foam * 0.85);
 
   // Rings where rain lands: in each cell of two grids a ring grows from a new point, over and over.
@@ -124,7 +124,7 @@ void main() {
       float age = clock - turn;
       vec2 center = cell + 0.4 + 0.2 * vec2(hash21(cell + turn), hash21(cell + turn + 5.3));
       float falls = step(hash21(cell - turn), uRain);
-      rings += smoothstep(0.07, 0.0, abs(length(g - center) - age * 0.4)) * (1.0 - age) * falls;
+      rings += (1.0 - smoothstep(0.0, 0.07, abs(length(g - center) - age * 0.4))) * (1.0 - age) * falls;
     }
   }
   // Rings from feet and thrown things.
@@ -135,8 +135,8 @@ void main() {
       if (ripple.w > 0.0 && age >= 0.0 && age < 1.6) {
         float d = length(q - ripple.xy);
         float fade = (1.0 - age / 1.6) * ripple.w;
-        rings += smoothstep(0.09, 0.0, abs(d - (0.15 + age * 1.3))) * fade * 1.2;
-        rings += smoothstep(0.07, 0.0, abs(d - age * 0.8)) * fade * 0.6;
+        rings += (1.0 - smoothstep(0.0, 0.09, abs(d - (0.15 + age * 1.3)))) * fade * 1.2;
+        rings += (1.0 - smoothstep(0.0, 0.07, abs(d - age * 0.8))) * fade * 0.6;
       }
     }
   }

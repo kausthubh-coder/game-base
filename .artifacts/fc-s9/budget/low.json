@@ -1,0 +1,411 @@
+{
+  "renderer": "ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)",
+  "quality": "low",
+  "limit": {
+    "draws": 10,
+    "tris": 15000
+  },
+  "draws": 8,
+  "tris": 9583,
+  "valid": true,
+  "passed": true,
+  "errors": [],
+  "samples": [
+    {
+      "target": {
+        "id": "moss",
+        "x": -56,
+        "z": -244,
+        "actors": 4,
+        "goods": 1,
+        "parts": 6
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 538,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 8957
+    },
+    {
+      "target": {
+        "id": "wheat",
+        "x": -40,
+        "z": -244,
+        "actors": 1,
+        "goods": 8,
+        "parts": 5
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 560,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 8979
+    },
+    {
+      "target": {
+        "id": "thistle",
+        "x": -24,
+        "z": -244,
+        "actors": 1,
+        "goods": 1,
+        "parts": 16
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 708,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 9127
+    },
+    {
+      "target": {
+        "id": "bait",
+        "x": -8,
+        "z": -244,
+        "actors": 3,
+        "goods": 3,
+        "parts": 4
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 660,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 9079
+    },
+    {
+      "target": {
+        "id": "fox",
+        "x": -56,
+        "z": -232,
+        "actors": 4,
+        "goods": 1,
+        "parts": 2
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 772,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 9191
+    },
+    {
+      "target": {
+        "id": "gearling",
+        "x": -40,
+        "z": -232,
+        "actors": 3,
+        "goods": 0,
+        "parts": 4
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 5,
+          "triangles": 8479,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 1036,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 8,
+      "triangles": 9515
+    },
+    {
+      "target": {
+        "id": "pond",
+        "x": -24,
+        "z": -232,
+        "actors": 6,
+        "goods": 4,
+        "parts": 4
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 1164,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 9583
+    },
+    {
+      "target": {
+        "id": "bees",
+        "x": -8,
+        "z": -232,
+        "actors": 6,
+        "goods": 1,
+        "parts": 5
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 916,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 9335
+    },
+    {
+      "target": {
+        "id": "trap",
+        "x": -56,
+        "z": -220,
+        "actors": 3,
+        "goods": 1,
+        "parts": 4
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 546,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 8965
+    },
+    {
+      "target": {
+        "id": "rootsnare",
+        "x": -40,
+        "z": -220,
+        "actors": 1,
+        "goods": 2,
+        "parts": 4
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 5,
+          "triangles": 8479,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 690,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 8,
+      "triangles": 9169
+    },
+    {
+      "target": {
+        "id": "bramble",
+        "x": -24,
+        "z": -220,
+        "actors": 3,
+        "goods": 7,
+        "parts": 16
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 5,
+          "triangles": 8479,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 856,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 8,
+      "triangles": 9335
+    },
+    {
+      "target": {
+        "id": "kitchen",
+        "x": -8,
+        "z": -220,
+        "actors": 2,
+        "goods": 8,
+        "parts": 6
+      },
+      "quality": "low",
+      "addsUp": true,
+      "rows": [
+        {
+          "feature": "farm parts",
+          "drawCalls": 4,
+          "triangles": 8419,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        },
+        {
+          "feature": "farmland",
+          "drawCalls": 3,
+          "triangles": 722,
+          "shadowCalls": 0,
+          "shadowTriangles": 0
+        }
+      ],
+      "creatures": 38,
+      "goods": 37,
+      "placed": 84,
+      "drawCalls": 7,
+      "triangles": 9141
+    }
+  ]
+}

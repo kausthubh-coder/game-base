@@ -1,0 +1,14 @@
+Chrome renderer: ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+renderer ANGLE (Apple, ANGLE Metal Renderer: Apple M4, Unspecified Version)
+moss V1: 10 got (10 made) in 5 min; land {"pips":2,"perMinute":2,"handsFree":false,"living":true,"good":"moss_fiber"}; tag {"id":"moss","name":"Mossling stones","sub":"· 2.0 a min","icon":true,"pips":2,"totalPips":3,"handsFree":false,"label":"Mossling stones: 2.0 Moss fiber a minute, 2 of 3 pips"}
+  .artifacts/farm-read/low/moss-V1.png
+moss V2: 24 got (24 made) in 5 min; land {"pips":2,"perMinute":5.333333333333333,"handsFree":true,"living":true,"good":"moss_fiber"}; tag {"id":"moss","name":"Mossling stones","sub":"· 5.3 a min","icon":true,"pips":2,"totalPips":3,"handsFree":true,"label":"Mossling stones: 5.3 Moss fiber a minute, 2 of 3 pips, hands-free"}
+  .artifacts/farm-read/low/moss-V2.png
+moss V3: 50 got (50 made) in 5 min; land {"pips":3,"perMinute":10.333333333333334,"handsFree":true,"living":true,"good":"moss_fiber"}; tag {"id":"moss","name":"Mossling stones","sub":"· 10 a min","icon":true,"pips":3,"totalPips":3,"handsFree":true,"label":"Mossling stones: 10 Moss fiber a minute, 3 of 3 pips, hands-free"}
+  .artifacts/farm-read/low/moss-V3.png
+check 3 low: 10 tiles and 5 creatures marked in .artifacts/farm-read/low/read-low-marked.png; the truth is in read-low-truth.json, not printed
+  .artifacts/farm-read/low/farm-panel.png
+  .artifacts/farm-read/low/make-pill.png
+  .artifacts/farm-read/low/bench.png
+  .artifacts/farm-read/low/kit.png
+PASS

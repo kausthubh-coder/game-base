@@ -1,0 +1,826 @@
+{
+  "before": {
+    "seconds": 2149.5499999996,
+    "timeOfDay": 0.9866472222217506,
+    "day": 2,
+    "goods": [
+      {
+        "id": 8,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 6,
+        "z": -231,
+        "state": "resting"
+      },
+      {
+        "id": 15,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 5,
+        "z": -229,
+        "state": "resting"
+      },
+      {
+        "id": 21,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 10,
+        "z": -232,
+        "state": "resting"
+      }
+    ],
+    "creatures": [
+      {
+        "id": "land:frog:11",
+        "kind": "frog",
+        "x": 11,
+        "z": -231,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:19",
+        "kind": "frog",
+        "x": 14,
+        "z": -230,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:5",
+        "kind": "frog",
+        "x": 18,
+        "z": -229,
+        "state": "seek"
+      },
+      {
+        "id": "land:mossling:1",
+        "kind": "mossling",
+        "x": 6,
+        "z": -231,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:10",
+        "kind": "mossling",
+        "x": 10,
+        "z": -232,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:18",
+        "kind": "mossling",
+        "x": 13,
+        "z": -231,
+        "state": "rest"
+      },
+      {
+        "id": "land:mossling:3",
+        "kind": "mossling",
+        "x": 5,
+        "z": -229,
+        "state": "blocked"
+      },
+      {
+        "id": "land:thistlehog:16",
+        "kind": "thistlehog",
+        "x": -18,
+        "z": -242.5,
+        "state": "go"
+      }
+    ],
+    "chests": [
+      {
+        "x": 11,
+        "z": -232,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 11,
+        "z": -230,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 13,
+        "z": -232,
+        "stacks": [
+          {
+            "id": "moss_fiber",
+            "count": 6
+          }
+        ],
+        "count": 6
+      }
+    ],
+    "found": [
+      {
+        "id": "moss",
+        "pips": 2,
+        "living": true,
+        "handsFree": true
+      }
+    ],
+    "moss": {
+      "made": 22,
+      "got": 19
+    },
+    "ditches": [
+      {
+        "x": 8,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 9,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -231,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 11,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 12,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 14,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 15,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 16,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 17,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      }
+    ]
+  },
+  "after": {
+    "seconds": 2149.5499999996,
+    "timeOfDay": 0.9866472222217506,
+    "day": 2,
+    "goods": [
+      {
+        "id": 8,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 6,
+        "z": -231,
+        "state": "resting"
+      },
+      {
+        "id": 15,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 5,
+        "z": -229,
+        "state": "resting"
+      },
+      {
+        "id": 21,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 10,
+        "z": -232,
+        "state": "resting"
+      }
+    ],
+    "creatures": [
+      {
+        "id": "land:frog:11",
+        "kind": "frog",
+        "x": 11,
+        "z": -231,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:19",
+        "kind": "frog",
+        "x": 14,
+        "z": -230,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:5",
+        "kind": "frog",
+        "x": 18,
+        "z": -229,
+        "state": "seek"
+      },
+      {
+        "id": "land:mossling:1",
+        "kind": "mossling",
+        "x": 6,
+        "z": -231,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:10",
+        "kind": "mossling",
+        "x": 10,
+        "z": -232,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:18",
+        "kind": "mossling",
+        "x": 13,
+        "z": -231,
+        "state": "rest"
+      },
+      {
+        "id": "land:mossling:3",
+        "kind": "mossling",
+        "x": 5,
+        "z": -229,
+        "state": "blocked"
+      },
+      {
+        "id": "land:thistlehog:16",
+        "kind": "thistlehog",
+        "x": -18,
+        "z": -242.5,
+        "state": "go"
+      }
+    ],
+    "chests": [
+      {
+        "x": 11,
+        "z": -232,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 11,
+        "z": -230,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 13,
+        "z": -232,
+        "stacks": [
+          {
+            "id": "moss_fiber",
+            "count": 6
+          }
+        ],
+        "count": 6
+      }
+    ],
+    "found": [
+      {
+        "id": "moss",
+        "pips": 2,
+        "living": true,
+        "handsFree": true
+      }
+    ],
+    "moss": {
+      "made": 30,
+      "got": 26
+    },
+    "ditches": [
+      {
+        "x": 8,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 9,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -231,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 11,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 12,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 14,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 15,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 16,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 17,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      }
+    ]
+  },
+  "later": {
+    "seconds": 2179.499999999709,
+    "timeOfDay": 0.024916666666159992,
+    "day": 2,
+    "goods": [
+      {
+        "id": 8,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 6,
+        "z": -231,
+        "state": "resting"
+      },
+      {
+        "id": 15,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 5,
+        "z": -229,
+        "state": "resting"
+      },
+      {
+        "id": 21,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 10,
+        "z": -232,
+        "state": "resting"
+      }
+    ],
+    "creatures": [
+      {
+        "id": "land:frog:11",
+        "kind": "frog",
+        "x": 11,
+        "z": -231,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:19",
+        "kind": "frog",
+        "x": 14,
+        "z": -230,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:5",
+        "kind": "frog",
+        "x": 18,
+        "z": -229,
+        "state": "seek"
+      },
+      {
+        "id": "land:mossling:1",
+        "kind": "mossling",
+        "x": 6,
+        "z": -231,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:10",
+        "kind": "mossling",
+        "x": 10,
+        "z": -232,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:18",
+        "kind": "mossling",
+        "x": 13,
+        "z": -231,
+        "state": "rest"
+      },
+      {
+        "id": "land:mossling:3",
+        "kind": "mossling",
+        "x": 5,
+        "z": -229,
+        "state": "blocked"
+      },
+      {
+        "id": "land:thistlehog:16",
+        "kind": "thistlehog",
+        "x": -17,
+        "z": -243.1,
+        "state": "go"
+      }
+    ],
+    "chests": [
+      {
+        "x": 11,
+        "z": -232,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 11,
+        "z": -230,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 13,
+        "z": -232,
+        "stacks": [
+          {
+            "id": "moss_fiber",
+            "count": 7
+          }
+        ],
+        "count": 7
+      }
+    ],
+    "found": [
+      {
+        "id": "moss",
+        "pips": 2,
+        "living": true,
+        "handsFree": true
+      }
+    ],
+    "moss": {
+      "made": 23,
+      "got": 20
+    },
+    "ditches": [
+      {
+        "x": 8,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 9,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -231,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 11,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 12,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 14,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 15,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 16,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 17,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      }
+    ]
+  },
+  "afterLater": {
+    "seconds": 2179.499999999709,
+    "timeOfDay": 0.024916666666159992,
+    "day": 2,
+    "goods": [
+      {
+        "id": 8,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 6,
+        "z": -231,
+        "state": "resting"
+      },
+      {
+        "id": 15,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 5,
+        "z": -229,
+        "state": "resting"
+      },
+      {
+        "id": 21,
+        "item": "moss_fiber",
+        "count": 1,
+        "x": 10,
+        "z": -232,
+        "state": "resting"
+      }
+    ],
+    "creatures": [
+      {
+        "id": "land:frog:11",
+        "kind": "frog",
+        "x": 11,
+        "z": -231,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:19",
+        "kind": "frog",
+        "x": 14,
+        "z": -230,
+        "state": "seek"
+      },
+      {
+        "id": "land:frog:5",
+        "kind": "frog",
+        "x": 18,
+        "z": -229,
+        "state": "seek"
+      },
+      {
+        "id": "land:mossling:1",
+        "kind": "mossling",
+        "x": 6,
+        "z": -231,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:10",
+        "kind": "mossling",
+        "x": 10,
+        "z": -232,
+        "state": "blocked"
+      },
+      {
+        "id": "land:mossling:18",
+        "kind": "mossling",
+        "x": 13,
+        "z": -231,
+        "state": "rest"
+      },
+      {
+        "id": "land:mossling:3",
+        "kind": "mossling",
+        "x": 5,
+        "z": -229,
+        "state": "blocked"
+      },
+      {
+        "id": "land:thistlehog:16",
+        "kind": "thistlehog",
+        "x": -17,
+        "z": -243.1,
+        "state": "go"
+      }
+    ],
+    "chests": [
+      {
+        "x": 11,
+        "z": -232,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 11,
+        "z": -230,
+        "stacks": [],
+        "count": 0
+      },
+      {
+        "x": 13,
+        "z": -232,
+        "stacks": [
+          {
+            "id": "moss_fiber",
+            "count": 7
+          }
+        ],
+        "count": 7
+      }
+    ],
+    "found": [
+      {
+        "id": "moss",
+        "pips": 2,
+        "living": true,
+        "handsFree": true
+      }
+    ],
+    "moss": {
+      "made": 31,
+      "got": 27
+    },
+    "ditches": [
+      {
+        "x": 8,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 9,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -231,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 10,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 11,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 12,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -230,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 13,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 14,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 15,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 16,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      },
+      {
+        "x": 17,
+        "z": -229,
+        "water": "wet",
+        "block": 21
+      }
+    ]
+  }
+}

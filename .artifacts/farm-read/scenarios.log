@@ -1,0 +1,59 @@
+pass  act1                        115 inputs,   1450 steps, 0.14 s, state 199b89c834e148
+pass  first-night                   8 inputs,  13000 steps, 0.43 s, state 018cf2a6550b2b
+Farm               Good          V1 (target) V2 (target) V3 (target) V2/V1 V3/V2 ratio
+Mossling stones    moss_fiber       5 (  5)   13 ( 13)   50 ( 50)   2.6   3.8 holds
+Wheat field        wheat           40 ( 40)   80 ( 80)  207 (207)   2.0   2.6 holds
+Thistle run        quill            5 (  5)   15 ( 15)   78 ( 78)   3.0   5.2 holds
+Bait field         copper           5 (  5)   19 ( 19)   89 ( 89)   3.8   4.7 holds
+Fox hedge          carrot_seeds     5 (  5)   53 ( 53)  105 (105)  10.6   2.0 holds
+Gearling pit       gear_spring      2 (  2)   35 ( 35)  159 (159)  17.5   4.5 holds
+Lamp pond          frog_slick       5 (  5)   15 ( 15)   46 ( 46)   3.0   3.1 holds
+Bee boxes          honey            5 (  5)   41 ( 41)  234 (234)   8.2   5.7 holds
+Lamp trap          glow_dust        5 (  5)   50 ( 50)   98 ( 98)  10.0   2.0 holds
+Rootsnare patch    vine_rope        6 (  6)   11 ( 11)   19 ( 19)   1.8   1.7 holds
+Bramble’s furrow   tusk_tip         2 (  2)    4 (  4)    8 (  8)   2.0   2.0 holds
+The kitchen        bread           20 ( 20)   66 ( 66)  103 (103)   3.3   1.6 holds
+Sorting store      wheat | rest   274 wheat in the big chest, 8 tusk_tip in the other sorted
+pass  farming-lab                  13 inputs, 222000 steps, 0.18 s, state 11e5e125
+pass  farm-roster                  12 inputs,  32583 steps, 0.03 s, state 89076158
+farm-campaign  moss V1: 10 got (10 made) in 5 min, 2 pips, farms save 26.6 KB
+farm-campaign  moss V2: 25 got (25 made) in 5 min, 2 pips, hands-free, farms save 30.7 KB
+farm-campaign  moss V3: 48 got (48 made) in 5 min, 3 pips, hands-free, farms save 37.1 KB
+farm-campaign  not built on the land yet: field, quill, copper, seed, spring, pond, bee, dust, rope, plough
+pass  farm-campaign                 3 inputs,  19840 steps, 0.59 s, state 89f4bd15
+wild-farms  Fox hedge V1: 10 got (10 earned) in 5 min, living, 1 pips
+wild-farms  Thistle run V1: 5 got (5 earned) in 5 min, living, 1 pips
+wild-farms  Lamp pond V1: 5 got (5 earned) in 5 min, living, 1 pips
+pass  wild-farms                    3 inputs,  18060 steps, 0.56 s, state 65d7e72b
+pass  stone-by-quest-5             12 inputs,     60 steps, 0.04 s, state 05c0ceef531730
+pass  stone-by-quest-8             19 inputs,     80 steps, 0.05 s, state 0e69b992e8591a
+pass  wheat-three-nights           62 inputs,  36627 steps, 1.09 s, state 1b0b7eef2b6cf1
+pass  wheat-save-load              64 inputs,  36627 steps, 1.78 s, state 15b2d24daf847d
+pass  build-stroke                 17 inputs,     40 steps, 0.06 s, state 17a2c28722caad
+pass  workbench-crafting           26 inputs,     40 steps, 0.05 s, state 1fbd789b707adf
+pass  fell-a-tree                  10 inputs,    238 steps, 0.08 s, state 1e213f875e91ac
+pass  befriend-a-pet               11 inputs,    753 steps, 0.08 s, state 0cb6ccb4895e94
+pass  town-is-protected            15 inputs,     20 steps, 0.07 s, state 1fb0759493f7f3
+pass  bridge-rails                 10 inputs,    821 steps, 0.14 s, state 148c7f5d56ae39
+pass  grant-day                    73 inputs,    657 steps, 0.13 s, state 1f35768fe6f295
+pass  settlement-kitchen           41 inputs,   1561 steps, 0.15 s, state 13b707c6d0ad79
+pass  settlement-dinner            37 inputs,  12274 steps, 0.75 s, state 1788fcbf7fc473
+pass  story-blessing               14 inputs,     92 steps, 0.05 s, state 0d479c51a3feea
+pass  story-vaults                  9 inputs,     41 steps, 0.04 s, state 0f823ab605f5f2
+pass  story-dinner                 13 inputs,  12299 steps, 0.49 s, state 02252da150c5ca
+pass  fights-in-the-world          29 inputs,    923 steps, 0.13 s, state 12573a0defde4e
+pass  greywood-arrival              7 inputs,     64 steps, 0.06 s, state 001adf839e335e
+pass  calm-by-the-heartstone       68 inputs,   3596 steps, 0.25 s, state 0f6b40c3ae126d
+pass  land-follows-the-story       21 inputs,    100 steps, 0.04 s, state 0c72f9594ec431
+pass  goods-granary                22 inputs,    121 steps, 0.10 s, state 0062579b57c50a
+pass  goods-pump                   27 inputs,    228 steps, 0.05 s, state 16d1335817571b
+pass  goods-market-day             16 inputs,   2653 steps, 0.17 s, state 0215a551c82bb9
+pass  goods-ledger                 20 inputs,  15209 steps, 0.56 s, state 01a094ee557f46
+pass  ruins-pump-house             45 inputs,    699 steps, 0.13 s, state 1ddd257ec8a063
+pass  ruins-gallery-and-seeds      82 inputs,   1115 steps, 0.24 s, state 0aee7d65c863df
+pass  ruins-rootworks              93 inputs,    975 steps, 0.23 s, state 180b95bc7ed6fe
+pass  ruins-shrines                40 inputs,    584 steps, 0.15 s, state 172f76017fd3bc
+pass  nothing-set-down-on-a-crop   17 inputs,     40 steps, 0.04 s, state 1ad8133e9e76cb
+pass  nothing-left-floating        17 inputs,     52 steps, 0.04 s, state 1667bfa6dd8f88
+pass  leaves-are-no-roof            9 inputs,  12269 steps, 0.38 s, state 102238e5ebf716
+37 of 37 scenarios passed in 9.54 s

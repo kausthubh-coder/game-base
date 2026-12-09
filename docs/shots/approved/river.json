@@ -16,9 +16,9 @@
     "seed": 7
   },
   "counters": {
-    "drawCalls": 87,
-    "triangles": 323303,
+    "drawCalls": 101,
+    "triangles": 254438,
     "quality": "medium"
   },
-  "scriptBytes": 2372161
+  "scriptBytes": 3829231
 }
