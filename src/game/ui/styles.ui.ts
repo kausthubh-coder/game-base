@@ -459,6 +459,10 @@ export const STYLES = /* css */ `
 .gu-title-round > * { width: 26px; height: 26px; filter: brightness(1.5); }
 .gu-title-round:hover { background: rgb(22 26 38 / 0.8); box-shadow: inset 0 0 0 1px var(--gold-bright), 0 0 12px rgb(240 212 138 / 0.35); }
 .gu-title-round:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
+.gu-title-made { display: inline-flex; align-items: center; gap: var(--s2); align-self: center; margin-left: var(--s2); padding: 0 var(--s4); min-height: 44px; border-radius: 999px; color: var(--gold-bright); font-weight: 800; font-size: 15px; text-decoration: none; background: rgb(22 26 38 / 0.6); box-shadow: inset 0 0 0 1px var(--glass-line), var(--glass-shadow); }
+.gu-title-made-mark { width: 8px; height: 8px; background: currentColor; transform: rotate(45deg); }
+.gu-title-made:hover { background: rgb(22 26 38 / 0.8); box-shadow: inset 0 0 0 1px var(--gold-bright), 0 0 12px rgb(240 212 138 / 0.35); }
+.gu-title-made:focus-visible { outline: 2px solid var(--gold-bright); outline-offset: 3px; }
 
 /* ---- over the game: prompt, hints, toasts, the ring. Night glass with a gold hairline, so the world shows around them. ---- */
 .gu-over { position: absolute; inset: 0; }

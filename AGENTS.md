@@ -61,6 +61,7 @@ What to build next, one line a task: `docs/backlog.md`.
 | `bunx wrangler dev` | The built game as the Worker serves it, on port 5540 (`server/README.md`) |
 | `bun tools/play-cloud-save.mjs` | Two browsers, one real Clerk sign-in: the save goes up from one and comes down on the other, and a conflict is asked about. Needs `.env.local`. `--url <address>` plays a deployed copy. |
 | `bunx convex dev --once` | Pushes `convex/` to the dev deployment (`convex/README.md`) |
+| `bun tools/build-log/export.ts && bun --env-file=.env.local tools/build-log/publish.ts` | Refreshes `/built/`, the "how it was built" page: reads every game-base thread from T3 on the Mac mini, scrubs keys and private details (the export stops on a hit), and sends the changed transcripts to the R2 bucket `game-base-build-log`. |
 | `bun tools/build.mjs` | The one shared production build of this checkout, made again only when a source changed. Prints the folder to serve. |
 | `bun tools/leftovers.mjs` | The game's servers, play sessions and Chromes still running, with their checkout. `--stop` stops this checkout's. |
 | `bun tools/clean.mjs` | What builds and captures can be removed and remade. `--yes` removes them. Keep `.artifacts/` under 300 MB. |

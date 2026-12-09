@@ -74,6 +74,9 @@ export function titlePanel(ctx: UiContext, account: boolean): PanelView {
       add(foot,
         round('settings', 'Settings', () => ctx.ui.open('settings'), 'title:settings'),
         account && round('account', 'Account', () => ctx.ui.open('account'), 'title:account'),
+        // The page with every thread that made the game (built/index.html), in a new tab so the title stays.
+        h('a', { class: 'gu-title-made', href: './built/', target: '_blank', rel: 'noopener', 'data-key': 'title:built' },
+          h('span', { class: 'gu-title-made-mark', 'aria-hidden': true }), 'See how it was built'),
       );
       body.replaceChildren(h('h1', { class: 'gu-chapter gu-title-name' }, h('small', { class: 'gu-title-act' }, 'Act 1 · First-half beta'), 'The Mark'), menu);
       if (!asking) body.append(h('p', { class: 'gu-menu-note' }, 'This beta covers the story through the Lamp Gallery. Later chapters are unfinished.'), foot);

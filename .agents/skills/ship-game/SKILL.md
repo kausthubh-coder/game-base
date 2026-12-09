@@ -16,6 +16,7 @@ The live copy is https://game-base.kausthubh2007.workers.dev. A push to `main` t
 | The code | `git push origin HEAD:main` | `kausthubh-coder/game-base` on GitHub |
 | The database's functions | The deploy job: `bunx convex deploy` | Convex project `game-base`, production deployment `rare-lion-700` |
 | The game's files | The deploy job: `bun run deploy` | One Cloudflare Worker, `game-base` |
+| The "how it was built" data | By hand on the Mac mini: `bun tools/build-log/export.ts`, then `bun --env-file=.env.local tools/build-log/publish.ts` | R2 bucket `game-base-build-log`, served by the Worker at `/built/data/` |
 
 Clerk has nothing to deploy. The live copy uses Clerk's development instance until the game has a domain, so sign-in shows Clerk's development badge.
 

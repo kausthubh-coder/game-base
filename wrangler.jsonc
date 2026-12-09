@@ -10,6 +10,10 @@
     "binding": "ASSETS"
   },
 
+  // The "how it was built" page's data: every thread's transcript, sent from the Mac mini by
+  // tools/build-log/publish.ts and served by server/index.ts at /built/data/.
+  "r2_buckets": [{ "binding": "BUILD_LOG", "bucket_name": "game-base-build-log" }],
+
   // The world server's Durable Object is gone with multiplayer. This tombstone retires its namespace and the
   // worlds stored in it on the next deploy; Cloudflare refuses a deploy that drops the class without it.
   "exports": {
