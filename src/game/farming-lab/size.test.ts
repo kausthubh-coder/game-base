@@ -48,7 +48,9 @@ describe('the rules at the size of the land', () => {
     console.log(
       `128 x 48: ${Math.round(perSecond)} steps a second, ${r.s.actors.length} creatures, ${r.s.goods.length} loose goods, ${r.s.events.length} events`,
     );
-    expect(perSecond).toBeGreaterThanOrEqual(8000);
+    // GitHub's shared runners measured 6,388 to 9,969 steps a second for one commit (Dec 3-4), so there the floor
+    // is 5,000: it still catches the rules getting twice as slow without failing on a busy runner.
+    expect(perSecond).toBeGreaterThanOrEqual(process.env.CI ? 5000 : 8000);
   });
 
   test('working the 128 by 48 board out again with 30 lamps takes under 1 ms', () => {
