@@ -636,18 +636,27 @@ function showReader(id: string): void {
       ['think', 'Thinking', (i) => i.k === 'think'],
       ['tool', 'Tools and searches', (i) => i.k === 'tool' || i.k === 'search'],
     ];
-    let which = 'all', shown = 250;
+    let which = 'all', shown = 0;
+    // Everything folds each run of tool calls between two messages into one row, the way T3 Code does. A filter
+    // for one kind of call lists those calls as rows; thinking and the conversation show as text.
+    let units: HTMLElement[] = [];
     const draw = () => {
-      const test = KINDS.find((k) => k[0] === which)![2];
-      const items = full.items.filter(test);
-      log.replaceChildren(...items.slice(0, shown).map(itemView));
-      if (!items.length) log.append(h('p', { class: 'txt', style: { color: '#6b6f7e' } }, 'Nothing of this kind in this thread.'));
-      if (items.length > shown) log.append(h('button', { class: 'pill log-more', type: 'button', onclick: () => { shown += 400; draw(); } }, `Show more (${nf.format(items.length - shown)} left)`));
+      if (!shown) {
+        const test = KINDS.find((k) => k[0] === which)![2];
+        const items = full.items.filter(test);
+        units = which === 'all' ? foldWork(items)
+          : which === 'talk' || which === 'think' ? items.map(itemView)
+          : items.length ? [h('div', { class: 'wl-flat' }, ...items.map(workRow))] : [];
+        shown = 250;
+      }
+      log.replaceChildren(...units.slice(0, shown));
+      if (!units.length) log.append(h('p', { class: 'txt', style: { color: '#6b6f7e' } }, 'Nothing of this kind in this thread.'));
+      if (units.length > shown) log.append(h('button', { class: 'pill log-more', type: 'button', onclick: () => { shown += 400; draw(); } }, `Show more (${nf.format(units.length - shown)} left)`));
     };
     filters.replaceChildren(...KINDS.map(([k, label, test]) => {
       const n = full.items.filter(test).length;
       return h('button', { class: 'chip', type: 'button', 'aria-pressed': String(k === which), onclick: (e: Event) => {
-        which = k; shown = 250;
+        which = k; shown = 0;
         for (const c of filters.children) c.setAttribute('aria-pressed', String(c === e.currentTarget));
         draw();
       } }, `${label} ${nf.format(n)}`);
@@ -656,9 +665,6 @@ function showReader(id: string): void {
   }).catch((e) => { log.replaceChildren(h('p', { class: 'txt' }, `This thread could not be loaded (${e.message}).`)); });
 }
 
-function box(kind: string, summary: string, extra: Child, body: Node | null): HTMLElement {
-  return h('details', { class: 'box' }, h('summary', {}, h('span', { class: 'k' }, kind), h('span', { class: 's' }, summary), extra), body);
-}
 function pre(text: string, diff = false): HTMLElement {
   const el = h('pre');
   if (!diff) { el.textContent = text; return el; }
@@ -676,18 +682,13 @@ function itemView(i: Item): HTMLElement {
     case 'say': return h('div', { class: 'it say' }, at, h('div', { class: 'body txt' }, i.text));
     case 'think': return h('div', { class: 'it think' }, h('div', { class: 'txt' }, i.text));
     case 'ask': return h('div', { class: 'it brief' }, at, h('div', { class: 'body' }, h('div', { class: 'who' }, 'A question for Kausthubh'), h('div', { class: 'txt' }, i.text)));
-    case 'run': return h('div', { class: 'it' }, box('run', i.cmd.split('\n')[0], h('span', { class: `x ${i.exit && i.exit !== 0 ? 'bad' : ''}` }, i.exit != null ? `exit ${i.exit}` : ''),
-      pre(`$ ${i.cmd}\n\n${i.out || '(no output)'}`)));
-    case 'edit': return h('div', { class: 'it' }, box('edit', i.path, h('span', { class: 'x' }, `+${i.add} −${i.del}`), pre(i.diff, true)));
-    case 'tool': return h('div', { class: 'it' }, box(i.name, i.title || i.name, null, pre(`${i.in}\n\n${i.out}`.trim())));
-    case 'search': return h('div', { class: 'it' }, box('search', i.q.join(' · '), h('span', { class: 'x' }, `${i.hits.length} results`),
-      h('pre', {}, ...i.hits.map((r: { title: string; url: string }) => `${r.title}\n  ${r.url}\n`))));
+    case 'run': case 'edit': case 'tool': case 'search': return h('div', { class: 'wl' }, workRow(i));
     case 'helper': {
       const child = i.child ? byId.get(i.child) : null;
       return h('div', { class: 'it helper' }, at, h('div', { class: 'card' },
         h('h4', {}, `◆ Sent a helper: ${i.title}`),
         child && h('p', {}, `${modelInfo(child.model).name} · ${hours(child.agentMs)} working · ${usd(child.cost)}`),
-        i.result && h('p', {}, i.result),
+        i.result && h('p', {}, helperResult(i.result)),
         child && h('button', { class: 'pill primary', type: 'button', onclick: () => openThread(child.id) }, 'Read this helper\'s thread →')));
     }
     case 'plan': return h('div', { class: 'it' }, h('ul', { class: 'plan' }, ...i.steps.map((st: { text: string; done: boolean }) => h('li', { class: st.done ? 'done' : '' }, st.text))));
@@ -695,3 +696,197 @@ function itemView(i: Item): HTMLElement {
     default: return h('div');
   }
 }
+
+// ---- the work log: tool calls between two messages, folded the way T3 Code folds them -----------------------
+// One row says what a run of calls did ("Ran 12 commands and read 4 files"). Open it for one line per call; open a
+// line for its input and output. Thinking in the run is counted only when the run is all thinking.
+type Action = 'command' | 'edit' | 'read' | 'code-search' | 'search' | 'browser' | 'delegate' | 'wait' | 'other';
+const WORK = new Set(['run', 'edit', 'tool', 'search', 'think', 'helper']);
+
+const ICONS: Record<Action | 'think' | 'mixed' | 'image' | 'fail' | 'chev', string> = {
+  command: '<polyline points="4 17 10 11 4 5"/><line x1="12" x2="20" y1="19" y2="19"/>',
+  edit: '<path d="M21.17 6.81a1 1 0 0 0-3.98-3.99L3.84 16.17a2 2 0 0 0-.5.83l-1.32 4.35a.5.5 0 0 0 .62.62l4.35-1.32a2 2 0 0 0 .83-.5z"/>',
+  read: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M8 13h8M8 17h5"/>',
+  'code-search': '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+  search: '<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>',
+  browser: '<rect width="20" height="16" x="2" y="4" rx="2"/><path d="M2 9h20"/>',
+  delegate: '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  wait: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  other: '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+  think: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6M10 22h4"/>',
+  mixed: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  image: '<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  fail: '<path d="M18 6 6 18M6 6l12 12"/>',
+  chev: '<path d="m9 18 6-6-6-6"/>',
+};
+function icon(name: keyof typeof ICONS, cls = 'ico'): HTMLElement {
+  const el = h('span', { class: cls, 'aria-hidden': true });
+  el.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[name]}</svg>`;
+  return el;
+}
+
+// Codex wraps each command in `/bin/zsh -lc '…'`; the reader shows what ran inside it.
+function shownCommand(cmd: string): string {
+  const m = /^\/bin\/(?:ba|z)?sh -lc (['"])([\s\S]*)\1$/.exec(cmd.trim());
+  return m ? (m[1] === "'" ? m[2].replace(/'"'"'|'\\''/g, "'") : m[2].replace(/\\(["\\$`])/g, '$1')) : cmd.trim();
+}
+function commandAction(cmd: string): Action {
+  const c = shownCommand(cmd).replace(/^(?:cd \S+\s*(?:&&|;)\s*)+/, '');
+  const w = c.split(/\s+/)[0];
+  if (/^(cat|head|tail|nl|less|bat)$/.test(w) || (w === 'sed' && /\s-n\b/.test(c))) return 'read';
+  if (/^(rg|grep|fd|find|ag)$/.test(w) || /^git grep\b/.test(c)) return 'code-search';
+  return 'command';
+}
+const toolBase = (name: string) => name.replace(/^mcp__[^_]+(?:[-\w]*?)__/, '').replace(/^[\w-]+\./, '');
+function toolAction(i: Item): Action {
+  const n = toolBase(i.name);
+  if (n === 'Read' || n === 'view_image') return 'read';
+  if (n === 'Grep' || n === 'Glob') return 'code-search';
+  if (n === 'WebFetch' || n === 'WebSearch') return 'search';
+  if (/^preview_|^browser/.test(n)) return 'browser';
+  if (n === 'delegate_task' || n === 'Agent' || n === 'Task') return 'delegate';
+  if (n === 't3_background_wait' || n === 't3_thread_wait') return 'wait';
+  return 'other';
+}
+function actionOf(i: Item): Action {
+  if (i.k === 'run') return commandAction(i.cmd);
+  if (i.k === 'edit') return 'edit';
+  if (i.k === 'search') return 'search';
+  if (i.k === 'helper') return 'delegate';
+  return toolAction(i);
+}
+const failedCall = (i: Item) => i.k === 'run' && i.exit != null && i.exit !== 0;
+
+// Paths inside a T3 worktree read from the repo's root; the home folder reads as ~.
+const shortPath = (p: string) => p.replace(/^(?:~|\/Users\/[^/]+)\/\.claude\/projects\/[^/]+\//, '~/.claude/…/').replace(/^(?:~|\/Users\/[^/]+)\/\.t3\/worktrees\/[^/]+\/[^/]+\//, '').replace(/^\/Users\/[^/]+\//, '~/');
+const jsonIn = (i: Item): Record<string, any> => { try { return JSON.parse(i.in) ?? {}; } catch { return {}; } };
+const TOOL_LABELS: Record<string, string> = {
+  t3_background_wait: 'Waited for background work', t3_thread_wait: 'Waited for a thread', delegate_task: 'Delegated a task',
+  t3_thread_read: 'Read a thread', t3_thread_send: 'Sent a message to a thread', t3_thread_launch: 'Started a thread',
+  t3_thread_configure: 'Configured a thread', t3_thread_list: 'Listed threads', task_status: 'Checked a task', task_cancel: 'Cancelled a task',
+  html_preview: 'Previewed a page', html_render: 'Showed a page', send_to_user: 'Sent a message to Kausthubh',
+  orchestrator_capabilities: 'Checked which models can help', t3_pending_request: 'Checked a waiting request',
+  ToolSearch: 'Loaded tools', TaskStop: 'Stopped a task', Monitor: 'Watched a command', imagegen: 'Made an image',
+};
+function rowLabel(i: Item): Child {
+  const code = (t: string) => h('code', {}, t);
+  switch (i.k) {
+    case 'run': return code(shownCommand(i.cmd).split('\n')[0]);
+    case 'edit': return h('span', {}, 'Edited ', code(shortPath(i.path)));
+    case 'search': return `Searched the web for “${i.q.join('”, “')}”`;
+    case 'think': return h('span', { class: 'thought' }, i.text.replace(/\s+/g, ' ').trim() || 'Thought');
+    case 'helper': return `Sent a helper: ${i.title}`;
+  }
+  const n = toolBase(i.name), args = jsonIn(i);
+  if (n === 'Read') return h('span', {}, 'Read ', code(shortPath(args.file_path ?? i.title.replace(/^Read /, ''))));
+  if (n === 'view_image') return h('span', {}, 'Viewed ', code(shortPath(args.path ?? 'an image')));
+  if (n === 'Skill') return h('span', {}, 'Loaded the skill ', code(args.skill ?? i.title.replace(/^Skill: /, '')));
+  if (n === 'Grep' || n === 'Glob') return h('span', {}, 'Searched for ', code(args.pattern ?? i.title));
+  if (n === 'ToolSearch' && args.query) return h('span', {}, 'Loaded tools ', code(String(args.query).replace(/^select:/, '')));
+  if (/^preview_/.test(n)) return `Used the browser: ${n.slice(8).replace(/_/g, ' ')}`;
+  const label = TOOL_LABELS[n];
+  if (label) return i.title && i.title !== i.name ? `${label}: ${i.title}` : label;
+  return i.title || n.replace(/_/g, ' ').replace(/^./, (c) => c.toUpperCase());
+}
+function rowDetail(i: Item): HTMLElement {
+  switch (i.k) {
+    case 'run': return pre(`$ ${shownCommand(i.cmd)}\n\n${i.out || '(no output)'}${i.exit != null ? `\n\nexit ${i.exit}` : ''}`);
+    case 'edit': return pre(i.diff || '(no diff kept)', true);
+    case 'think': return h('div', { class: 'txt' }, i.text);
+    case 'search': return h('pre', {}, ...i.hits.map((r: { title: string; url: string }) => `${r.title}\n  ${r.url}\n`));
+    case 'helper': {
+      const child = i.child ? byId.get(i.child) : null;
+      return h('div', { class: 'wh' }, h('div', { class: 'txt' }, helperResult(i.result) || 'It sent back no summary.'),
+        child && h('button', { class: 'pill primary', type: 'button', onclick: () => openThread(child.id) }, 'Read this helper\'s thread →'));
+    }
+    default: return pre(`${i.in}\n\n${i.out}`.trim() || '(nothing kept)');
+  }
+}
+
+// One call: a line that opens to its input and output, built the first time it opens.
+function workRow(i: Item): HTMLElement {
+  const failed = failedCall(i);
+  const child = i.k === 'helper' && i.child ? byId.get(i.child) : null;
+  const trailing = child ? h('span', { class: 'n' }, `${modelInfo(child.model).name} · ${usd(child.cost)}`)
+    : i.k === 'edit' ? h('span', { class: 'n' }, h('span', { class: 'add' }, `+${i.add}`), ' ', h('span', { class: 'del' }, `−${i.del}`))
+    : i.k === 'search' ? h('span', { class: 'n' }, `${i.hits.length} results`) : null;
+  const ico = i.k === 'think' ? 'think' : i.k === 'tool' && toolBase(i.name) === 'view_image' ? 'image' : actionOf(i);
+  const d = h('details', { class: `wr${failed ? ' bad' : ''}` },
+    h('summary', { title: failed ? `Failed with exit ${i.exit}` : null }, icon(ico), h('span', { class: 'l' }, rowLabel(i)),
+      trailing, failed && icon('fail', 'ico fail'), icon('chev', 'ico chev')));
+  d.addEventListener('toggle', () => { if (d.open && d.childElementCount === 1) d.append(h('div', { class: 'wd' }, rowDetail(i))); });
+  return d;
+}
+
+const ACTION_LABEL: Record<Action, (n: number) => string> = {
+  command: (n) => `Ran ${n} ${n === 1 ? 'command' : 'commands'}`,
+  edit: (n) => `Changed ${n} ${n === 1 ? 'file' : 'files'}`,
+  read: (n) => `Read ${n} ${n === 1 ? 'file' : 'files'}`,
+  'code-search': (n) => `Searched code ${n} ${n === 1 ? 'time' : 'times'}`,
+  search: (n) => `Searched the web ${n} ${n === 1 ? 'time' : 'times'}`,
+  browser: (n) => `Used the browser ${n} ${n === 1 ? 'time' : 'times'}`,
+  delegate: (n) => `Sent ${n} ${n === 1 ? 'helper' : 'helpers'}`,
+  wait: (n) => (n === 1 ? 'Waited for background work' : `Waited for background work ${n} times`),
+  other: (n) => `Used ${n} ${n === 1 ? 'tool' : 'tools'}`,
+};
+// T3 Code's summary: the two weightiest kinds of call in the order they came, then a count of the rest.
+// Commands, edits and delegations weigh most, reads and searches next, other tools least.
+const WEIGHT: Record<Action, number> = { command: 0, edit: 0, delegate: 0, read: 1, 'code-search': 1, search: 1, browser: 1, wait: 1, other: 2 };
+function summarize(items: Item[]): { text: string; icon: keyof typeof ICONS } {
+  const calls = items.filter((i) => i.k !== 'think');
+  if (!calls.length) return { text: items.length === 1 ? 'Thought' : `Thought (×${items.length})`, icon: 'think' };
+  const groups = new Map<Action, Item[]>();
+  for (const i of calls) { const a = actionOf(i); groups.set(a, [...(groups.get(a) ?? []), i]); }
+  const rows = [...groups].map(([a, list], index) => ({
+    a, index, calls: list.length,
+    count: a === 'edit' ? new Set(list.map((i) => i.path)).size : list.length,
+  }));
+  const picked = [...rows].sort((x, y) => WEIGHT[x.a] - WEIGHT[y.a] || x.index - y.index).slice(0, 2).sort((x, y) => x.index - y.index);
+  const labels = picked.map((r) => ACTION_LABEL[r.a](r.count));
+  const rest = calls.length - picked.reduce((n, r) => n + r.calls, 0);
+  if (rest > 0) labels.push(`performed ${rest} other ${rest === 1 ? 'action' : 'actions'}`);
+  const words = labels.map((l, k) => (k ? l.charAt(0).toLowerCase() + l.slice(1) : l));
+  const text = words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')}, and ${words.at(-1)}`;
+  return { text, icon: groups.size === 1 ? picked[0].a : 'mixed' };
+}
+
+// A run of calls: one row that opens to a short list of its calls. The list scrolls past about twelve lines and
+// grows by the height of each call opened inside it, so an opened call never hides the ones around it.
+function workGroup(items: Item[]): HTMLElement {
+  const calls = items.filter((i) => i.k !== 'think');
+  if (items.length === 1 && calls.length === 1) return h('div', { class: 'wl' }, workRow(items[0]));
+  const { text, icon: ico } = summarize(items);
+  const failed = calls.length > 0 && failedCall(calls.at(-1)!);
+  const list = h('div', { class: calls.length ? 'wl-list' : 'wl-thoughts' });
+  const d = h('details', { class: `wg${failed ? ' bad' : ''}` },
+    h('summary', {}, icon(ico), h('span', { class: 'l' }, text), failed && icon('fail', 'ico fail'),
+      h('span', { class: 't' }, clockFmt.format(items[0].at)), icon('chev', 'ico chev')),
+    list);
+  d.addEventListener('toggle', () => {
+    if (!d.open || list.childElementCount) return;
+    list.append(...(calls.length ? items.map(workRow) : items.map((i) => h('div', { class: 'txt' }, i.text))));
+  });
+  list.addEventListener('toggle', () => {
+    let extra = 0;
+    for (const open of list.querySelectorAll<HTMLElement>('details.wr[open] > .wd')) extra += open.offsetHeight;
+    list.style.maxHeight = extra ? `calc(min(20rem, 50dvh) + ${extra}px)` : '';
+  }, true);
+  return h('div', { class: 'wl' }, d);
+}
+
+function foldWork(items: Item[]): HTMLElement[] {
+  const out: HTMLElement[] = [];
+  let run: Item[] = [];
+  const flush = () => { if (run.length) out.push(workGroup(run)); run = []; };
+  items.forEach((i, k) => {
+    // T3's delegate_task call is followed by the helper it started; the helper's row stands for both.
+    if (i.k === 'tool' && toolBase(i.name) === 'delegate_task' && items[k + 1]?.k === 'helper') return;
+    if (WORK.has(i.k)) run.push(i);
+    else { flush(); out.push(itemView(i)); }
+  });
+  flush();
+  return out;
+}
+
+// Claude's helpers open their report with a tag naming the tools they used; the reader leaves it out.
+const helperResult = (text: string | undefined) => (text ?? '').replace(/<tools-used-before-summary>[\s\S]*?<\/tools-used-before-summary>\s*/g, '').trim();
