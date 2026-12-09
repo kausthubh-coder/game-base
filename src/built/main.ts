@@ -677,11 +677,11 @@ function pre(text: string, diff = false): HTMLElement {
 function itemView(i: Item): HTMLElement {
   const at = h('div', { class: 'at' }, clockFmt.format(i.at));
   switch (i.k) {
-    case 'you': return h('div', { class: 'it you' }, at, h('div', { class: 'body' }, h('div', { class: 'who' }, 'Kausthubh'), h('div', { class: 'txt' }, i.text)));
-    case 'brief': return h('div', { class: 'it brief' }, at, h('div', { class: 'body' }, h('div', { class: 'who' }, 'The brief'), h('div', { class: 'txt' }, i.text)));
-    case 'say': return h('div', { class: 'it say' }, at, h('div', { class: 'body txt' }, i.text));
-    case 'think': return h('div', { class: 'it think' }, h('div', { class: 'txt' }, i.text));
-    case 'ask': return h('div', { class: 'it brief' }, at, h('div', { class: 'body' }, h('div', { class: 'who' }, 'A question for Kausthubh'), h('div', { class: 'txt' }, i.text)));
+    case 'you': return h('div', { class: 'it you' }, h('div', { class: 'body' }, who('Kausthubh', i.at), md(i.text)));
+    case 'brief': return h('div', { class: 'it brief' }, h('div', { class: 'body' }, who('The brief', i.at), folded(md(i.text), i.text.length > 900, 'Show the whole brief')));
+    case 'say': return h('div', { class: 'it say' }, md(i.text));
+    case 'think': return h('div', { class: 'it think' }, md(i.text, 'md thought'));
+    case 'ask': return h('div', { class: 'it brief' }, h('div', { class: 'body' }, who('A question for Kausthubh', i.at), md(i.text)));
     case 'run': case 'edit': case 'tool': case 'search': return h('div', { class: 'wl' }, workRow(i));
     case 'helper': {
       const child = i.child ? byId.get(i.child) : null;
@@ -692,7 +692,7 @@ function itemView(i: Item): HTMLElement {
         child && h('button', { class: 'pill primary', type: 'button', onclick: () => openThread(child.id) }, 'Read this helper\'s thread →')));
     }
     case 'plan': return h('div', { class: 'it' }, h('ul', { class: 'plan' }, ...i.steps.map((st: { text: string; done: boolean }) => h('li', { class: st.done ? 'done' : '' }, st.text))));
-    case 'note': return h('div', { class: 'it note' }, h('div', { class: 'txt' }, diamond(), i.text));
+    case 'note': return h('div', { class: 'it note' }, h('div', { class: 'txt' }, diamond(), h('span', { class: 'md' }, ...inline(i.text))));
     default: return h('div');
   }
 }
@@ -774,7 +774,7 @@ function rowLabel(i: Item): Child {
     case 'run': return code(shownCommand(i.cmd).split('\n')[0]);
     case 'edit': return h('span', {}, 'Edited ', code(shortPath(i.path)));
     case 'search': return `Searched the web for “${i.q.join('”, “')}”`;
-    case 'think': return h('span', { class: 'thought' }, i.text.replace(/\s+/g, ' ').trim() || 'Thought');
+    case 'think': return h('span', { class: 'thought' }, i.text.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim() || 'Thought');
     case 'helper': return `Sent a helper: ${i.title}`;
   }
   const n = toolBase(i.name), args = jsonIn(i);
@@ -792,11 +792,11 @@ function rowDetail(i: Item): HTMLElement {
   switch (i.k) {
     case 'run': return pre(`$ ${shownCommand(i.cmd)}\n\n${i.out || '(no output)'}${i.exit != null ? `\n\nexit ${i.exit}` : ''}`);
     case 'edit': return pre(i.diff || '(no diff kept)', true);
-    case 'think': return h('div', { class: 'txt' }, i.text);
+    case 'think': return md(i.text, 'md thought');
     case 'search': return h('pre', {}, ...i.hits.map((r: { title: string; url: string }) => `${r.title}\n  ${r.url}\n`));
     case 'helper': {
       const child = i.child ? byId.get(i.child) : null;
-      return h('div', { class: 'wh' }, h('div', { class: 'txt' }, helperResult(i.result) || 'It sent back no summary.'),
+      return h('div', { class: 'wh' }, folded(md(helperResult(i.result) || 'It sent back no summary.'), (i.result ?? '').length > 1200, 'Show the whole report'),
         child && h('button', { class: 'pill primary', type: 'button', onclick: () => openThread(child.id) }, 'Read this helper\'s thread →'));
     }
     default: return pre(`${i.in}\n\n${i.out}`.trim() || '(nothing kept)');
@@ -864,7 +864,7 @@ function workGroup(items: Item[]): HTMLElement {
     list);
   d.addEventListener('toggle', () => {
     if (!d.open || list.childElementCount) return;
-    list.append(...(calls.length ? items.map(workRow) : items.map((i) => h('div', { class: 'txt' }, i.text))));
+    list.append(...(calls.length ? items.map(workRow) : items.map((i) => md(i.text, 'md thought'))));
   });
   list.addEventListener('toggle', () => {
     let extra = 0;
@@ -890,3 +890,114 @@ function foldWork(items: Item[]): HTMLElement[] {
 
 // Claude's helpers open their report with a tag naming the tools they used; the reader leaves it out.
 const helperResult = (text: string | undefined) => (text ?? '').replace(/<tools-used-before-summary>[\s\S]*?<\/tools-used-before-summary>\s*/g, '').trim();
+
+// ---- markdown --------------------------------------------------------------------------------------------------
+// The agents write markdown. The reader draws it the way T3 Code does: headings, lists, tables, code, links and
+// file references. It builds elements and sets text, never HTML, so nothing in a transcript can run on the page.
+const who = (name: string, at: number) => h('div', { class: 'who' }, name, h('span', { class: 'when' }, clockFmt.format(at)));
+function folded(body: HTMLElement, long: boolean, label: string): HTMLElement {
+  if (!long) return body;
+  const box = h('div', { class: 'fold' }, body);
+  const more = h('button', { class: 'fold-more', type: 'button', onclick: () => { box.classList.add('open'); more.remove(); } }, label);
+  box.append(more);
+  return box;
+}
+
+const LIST_ITEM = /^(\s*)([-*+]|(\d+)[.)])\s+(.*)$/;
+const TABLE_RULE = /^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$/;
+function md(text: string, cls = 'md'): HTMLElement {
+  const root = h('div', { class: cls });
+  const lines = text.replace(/\r\n?/g, '\n').split('\n');
+  const n = lines.length;
+  const isTable = (k: number) => lines[k].includes('|') && k + 1 < n && TABLE_RULE.test(lines[k + 1]);
+  const startsBlock = (k: number) => /^\s*(```|~~~|#{1,6}\s|>|([-*_])(\s*\2){2,}\s*$)/.test(lines[k]) || LIST_ITEM.test(lines[k]) || isTable(k);
+  const cells = (l: string) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map((c) => c.trim());
+  let k = 0;
+  while (k < n) {
+    const l = lines[k];
+    let m: RegExpExecArray | null;
+    if (!l.trim()) { k++; continue; }
+    if ((m = /^\s*(```|~~~)/.exec(l))) {
+      const body: string[] = [];
+      for (k++; k < n && !lines[k].trim().startsWith(m[1]); k++) body.push(lines[k]);
+      k++;
+      root.append(h('pre', { class: 'code' }, body.join('\n')));
+    } else if ((m = /^(#{1,6})\s+(.*?)\s*#*\s*$/.exec(l))) {
+      root.append(h(m[1].length <= 2 ? 'h3' : 'h4', {}, ...inline(m[2])));
+      k++;
+    } else if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) {
+      root.append(h('hr'));
+      k++;
+    } else if (isTable(k)) {
+      const head = cells(l);
+      const rows: string[][] = [];
+      for (k += 2; k < n && lines[k].includes('|') && lines[k].trim(); k++) rows.push(cells(lines[k]));
+      root.append(h('div', { class: 'tbl' }, h('table', {},
+        h('thead', {}, h('tr', {}, ...head.map((c) => h('th', {}, ...inline(c))))),
+        h('tbody', {}, ...rows.map((r) => h('tr', {}, ...head.map((_, c) => h('td', {}, ...inline(r[c] ?? '')))))))));
+    } else if (/^\s*>/.test(l)) {
+      const body: string[] = [];
+      for (; k < n && /^\s*>/.test(lines[k]); k++) body.push(lines[k].replace(/^\s*>\s?/, ''));
+      root.append(h('blockquote', {}, md(body.join('\n'), 'md')));
+    } else if (LIST_ITEM.test(l)) {
+      const items: { indent: number; ordered: boolean; start: number; text: string }[] = [];
+      while (k < n) {
+        const li = LIST_ITEM.exec(lines[k]);
+        if (li) { items.push({ indent: li[1].length, ordered: li[3] != null, start: Number(li[3] ?? 1), text: li[4] }); k++; }
+        else if (lines[k].trim() && /^\s+/.test(lines[k]) && !/^\s*(```|~~~)/.test(lines[k])) { items[items.length - 1].text += ` ${lines[k].trim()}`; k++; }
+        else if (!lines[k].trim() && k + 1 < n && LIST_ITEM.test(lines[k + 1])) k++;
+        else break;
+      }
+      root.append(buildList(items, 0, items[0].indent)[0]);
+    } else {
+      const para: string[] = [l.trim()];
+      for (k++; k < n && lines[k].trim() && !startsBlock(k); k++) para.push(lines[k].trim());
+      root.append(h('p', {}, ...inline(para.join(' '))));
+    }
+  }
+  return root;
+}
+function buildList(items: { indent: number; ordered: boolean; start: number; text: string }[], at: number, indent: number): [HTMLElement, number] {
+  const first = items[at];
+  const list = h(first.ordered ? 'ol' : 'ul', first.ordered && first.start !== 1 ? { start: first.start } : {});
+  let i = at;
+  while (i < items.length && items[i].indent >= indent) {
+    const task = /^\[( |x|X)\]\s+/.exec(items[i].text);
+    const li = h('li', task ? { class: task[1] === ' ' ? 'task' : 'task done' } : {}, ...inline(task ? items[i].text.slice(task[0].length) : items[i].text));
+    list.append(li);
+    i++;
+    if (i < items.length && items[i].indent > indent) {
+      const [sub, next] = buildList(items, i, items[i].indent);
+      li.append(sub);
+      i = next;
+    }
+  }
+  return [list, i];
+}
+
+// Inline marks: `code`, images and links, **bold**, *italic*, and bare web addresses. A link to a file on the Mac
+// mini cannot open here, so it shows as the file's name.
+const INLINE = /(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)|!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)|\*\*(.+?)\*\*|__(.+?)__|(?<![\w*])\*(?!\s)([^*\n]+?)\*(?![\w*])|(?<![\w_])_(?!\s)([^_\n]+?)_(?![\w_])|(https?:\/\/[^\s<>()]*[^\s<>().,;:!?'"*])/g;
+const isWeb = (url: string) => /^https?:\/\//.test(url);
+const fileName = (path: string) => shortPath(path.replace(/^file:\/\//, '').replace(/[?#].*$/, ''));
+function inline(text: string): (Node | string)[] {
+  const out: (Node | string)[] = [];
+  let last = 0;
+  for (const m of text.matchAll(INLINE)) {
+    out.push(text.slice(last, m.index));
+    last = m.index! + m[0].length;
+    if (m[1]) out.push(h('code', {}, m[2]));
+    else if (m[4] != null) {
+      const label = m[3] || fileName(m[4]).split('/').pop()!;
+      out.push(isWeb(m[4]) ? h('a', { class: 'ref', href: m[4], target: '_blank', rel: 'noopener noreferrer' }, icon('image', 'ico'), label)
+        : h('span', { class: 'ref', title: fileName(m[4]) }, icon('image', 'ico'), label));
+    } else if (m[6] != null) {
+      out.push(isWeb(m[6]) ? h('a', { href: m[6], target: '_blank', rel: 'noopener noreferrer' }, ...inline(m[5]))
+        : h('span', { class: 'ref', title: fileName(m[6]) }, icon('read', 'ico'), ...inline(m[5].replace(/^`|`$/g, ''))));
+    } else if (m[7] ?? m[8]) out.push(h('strong', {}, ...inline((m[7] ?? m[8])!)));
+    else if (m[9] ?? m[10]) out.push(h('em', {}, ...inline((m[9] ?? m[10])!)));
+    else if (m[11]) out.push(h('a', { href: m[11], target: '_blank', rel: 'noopener noreferrer' }, m[11]));
+  }
+  out.push(text.slice(last));
+  return out.filter((x) => x !== '');
+}
